@@ -123,7 +123,16 @@ class MidiControllerManager(
             return
         }
         try {
-            mgr.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, deviceCallback, mainHandler)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                mgr.registerDeviceCallback(
+                    MidiManager.TRANSPORT_MIDI_BYTE_STREAM,
+                    { cmd -> mainHandler.post(cmd) },
+                    deviceCallback
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                mgr.registerDeviceCallback(deviceCallback, mainHandler)
+            }
         } catch (_: Exception) {
         }
         scanAndConnect()
@@ -131,11 +140,11 @@ class MidiControllerManager(
 
     fun scanAndConnect() {
         val mgr = midiManager ?: return
-        val devices: Set<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mgr.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
+        val devices: List<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            mgr.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
         } else {
             @Suppress("DEPRECATION")
-            mgr.devices ?: emptySet()
+            mgr.devices?.toList() ?: emptyList()
         }
 
         val target = devices.firstOrNull { it.outputPortCount > 0 } ?: devices.firstOrNull()
