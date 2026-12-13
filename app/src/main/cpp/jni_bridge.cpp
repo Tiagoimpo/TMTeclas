@@ -10,10 +10,15 @@ extern "C" {
 
 JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeStartEngine(JNIEnv* /*env*/, jobject /*thiz*/) {
-    if (!gEngine) {
-        gEngine = new AudioEngine();
+    try {
+        if (!gEngine) {
+            gEngine = new AudioEngine();
+        }
+        if (gEngine) {
+            gEngine->start();
+        }
+    } catch (...) {
     }
-    gEngine->start();
 }
 
 JNIEXPORT void JNICALL
