@@ -37,6 +37,7 @@ android {
     }
 
     buildFeatures {
+        prefab = true
         compose = true
     }
 
