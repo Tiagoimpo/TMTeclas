@@ -87,7 +87,7 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerPreset(JNIEnv* /*env*/, jobject 
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(JNIEnv* /*env*/, jobject /*thiz*/, jint slot, jstring path) {
+Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(JNIEnv* env, jobject /*thiz*/, jint slot, jstring path) {
     if (!gEngine || path == nullptr) return;
     const char* chars = env->GetStringUTFChars(path, nullptr);
     if (chars != nullptr) {

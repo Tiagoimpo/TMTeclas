@@ -282,7 +282,7 @@ void AudioEngine::noteOn(int slot, int midiNote, int velocity) {
 
     if (s.formatType == 1 && s.sfHandle != nullptr) {
         int preset = std::max(0, s.presetIndex.load());
-        int presetCount = tsf_get_preset_count(s.sfHandle);
+        int presetCount = tsf_get_presetcount(s.sfHandle);
         if (presetCount > 0 && preset >= presetCount) {
             preset = preset % presetCount;
         }
@@ -436,7 +436,7 @@ void AudioEngine::setLayerSoundPath(int slot, const std::string& path) {
             s.formatType = 1;
             s.soundPath = path;
             s.presetIndex.store(0);
-            LOGI("Slot %d carregou SF2: %s (presets: %d)", slot, path.c_str(), tsf_get_preset_count(handle));
+            LOGI("Slot %d carregou SF2: %s (presets: %d)", slot, path.c_str(), tsf_get_presetcount(handle));
             return;
         }
         LOGW("Falha ao carregar SF2 em %s; mantendo fallback sintético", path.c_str());
