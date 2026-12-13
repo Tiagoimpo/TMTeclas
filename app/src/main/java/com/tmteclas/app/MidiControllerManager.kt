@@ -4,41 +4,62 @@ import android.content.Context
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.media.midi.MidiReceiver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 
+data class LastMidiEvent(
+    val controlType: String, // "CC" ou "NOTE"
+    val controlNumber: Int,
+    val channel: Int,
+    val value: Int,
+    val summary: String
+)
+
 class MidiControllerManager(
-    context: Context,
-    private val onControllerStatusChange: (String) -> Unit = {},
-    private val onCcEvent: (controllerNumber: Int, value: Int) -> Unit = { _, _ -> }
+    private val context: Context,
+    private val onControllerStatusChange: (String) -> Unit,
+    private val onMidiControlChange: (cc: Int, channel: Int, value: Int) -> Unit,
+    private val onMidiNoteOn: (note: Int, channel: Int, velocity: Int) -> Unit,
+    private val onMidiNoteOff: (note: Int, channel: Int) -> Unit,
+    private val onLastMidiEvent: (LastMidiEvent) -> Unit
 ) {
-    private val midiManager = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
 
-    private val receiver = object : MidiReceiver() {
+    private val portReceiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
             var i = offset
             val end = offset + count
             while (i < end) {
                 val statusByte = msg[i].toInt() and 0xFF
                 if (statusByte >= 0xF8) {
+                    // Mensagens de tempo em tempo real de 1 byte
                     i += 1
                     continue
                 }
-                val command = statusByte and 0xF0
+                if (statusByte < 0x80) {
+                    i += 1
+                    continue
+                }
+
+                val msgType = statusByte and 0xF0
                 val channel = statusByte and 0x0F
 
-                when (command) {
+                when (msgType) {
                     0x90 -> {
                         if (i + 2 < end) {
                             val note = msg[i + 1].toInt() and 0x7F
-                            val velocity = msg[i + 2].toInt() and 0x7F
-                            if (velocity > 0) {
-                                AudioBridge.nativeNoteOn(channel, note, velocity)
-                            } else {
-                                AudioBridge.nativeNoteOff(channel, note)
+                            val vel = msg[i + 2].toInt() and 0x7F
+                            mainHandler.post {
+                                onLastMidiEvent(LastMidiEvent("NOTE", note, channel, vel, "Nota $note • Vel $vel • Ch ${channel + 1}"))
+                                if (vel > 0) {
+                                    onMidiNoteOn(note, channel, vel)
+                                } else {
+                                    onMidiNoteOff(note, channel)
+                                }
                             }
                             i += 3
                         } else {
@@ -48,7 +69,11 @@ class MidiControllerManager(
                     0x80 -> {
                         if (i + 2 < end) {
                             val note = msg[i + 1].toInt() and 0x7F
-                            AudioBridge.nativeNoteOff(channel, note)
+                            val vel = msg[i + 2].toInt() and 0x7F
+                            mainHandler.post {
+                                onLastMidiEvent(LastMidiEvent("NOTE", note, channel, 0, "Nota $note OFF • Ch ${channel + 1}"))
+                                onMidiNoteOff(note, channel)
+                            }
                             i += 3
                         } else {
                             break
@@ -58,12 +83,10 @@ class MidiControllerManager(
                         if (i + 2 < end) {
                             val cc = msg[i + 1].toInt() and 0x7F
                             val value = msg[i + 2].toInt() and 0x7F
-                            if (cc == 64) {
-                                AudioBridge.nativeSetSustain(value >= 64)
-                            } else if (cc == 120 || cc == 123) {
-                                AudioBridge.nativeAllNotesOff()
+                            mainHandler.post {
+                                onLastMidiEvent(LastMidiEvent("CC", cc, channel, value, "CC $cc: $value • Ch ${channel + 1}"))
+                                onMidiControlChange(cc, channel, value)
                             }
-                            mainHandler.post { onCcEvent(cc, value) }
                             i += 3
                         } else {
                             break
@@ -72,7 +95,7 @@ class MidiControllerManager(
                     0xC0, 0xD0 -> {
                         i += 2
                     }
-                    0xE0 -> {
+                    0xE0, 0xA0 -> {
                         i += 3
                     }
                     else -> {
@@ -85,57 +108,76 @@ class MidiControllerManager(
 
     private val deviceCallback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(device: MidiDeviceInfo) {
-            connectDevice(device)
+            mainHandler.post { scanAndConnect() }
         }
 
         override fun onDeviceRemoved(device: MidiDeviceInfo) {
-            mainHandler.post { onControllerStatusChange("Controlador MIDI desconectado") }
+            mainHandler.post { scanAndConnect() }
         }
     }
 
-    fun startScanning() {
-        val manager = midiManager ?: run {
-            onControllerStatusChange("Serviço MIDI indisponível neste dispositivo")
+    fun start() {
+        val mgr = midiManager
+        if (mgr == null) {
+            onControllerStatusChange("MIDI indisponível neste aparelho")
+            return
+        }
+        try {
+            mgr.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, deviceCallback, mainHandler)
+        } catch (_: Exception) {
+        }
+        scanAndConnect()
+    }
+
+    fun scanAndConnect() {
+        val mgr = midiManager ?: return
+        val devices: Set<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            mgr.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
+        } else {
+            @Suppress("DEPRECATION")
+            mgr.devices ?: emptySet()
+        }
+
+        val target = devices.firstOrNull { it.outputPortCount > 0 } ?: devices.firstOrNull()
+        if (target == null) {
+            openDevice?.close()
+            openDevice = null
+            onControllerStatusChange("Controlador MIDI desconectado")
             return
         }
 
-        val existingDevices = manager.devices
-        if (existingDevices.isNotEmpty()) {
-            connectDevice(existingDevices.first())
-        } else {
-            onControllerStatusChange("Aguardando Launchkey 61 MK4 via USB...")
+        val props = target.properties
+        val label = props.getString(MidiDeviceInfo.PROPERTY_NAME)
+            ?: props.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
+            ?: "Controlador MIDI"
+
+        if (target.outputPortCount <= 0) {
+            onControllerStatusChange("$label detectado (sem portas de saída)")
+            return
         }
 
-        manager.registerDeviceCallback(deviceCallback, mainHandler)
-    }
-
-    fun connectDevice(deviceInfo: MidiDeviceInfo) {
-        val manager = midiManager ?: return
-        val name = deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
-            ?: "Controlador USB MIDI"
-
-        manager.openDevice(deviceInfo, { device ->
+        mgr.openDevice(target, { device ->
             if (device == null) {
-                mainHandler.post { onControllerStatusChange("Falha ao abrir $name") }
+                mainHandler.post { onControllerStatusChange("Falha ao abrir $label") }
                 return@openDevice
             }
             openDevice?.close()
             openDevice = device
 
             var boundPorts = 0
-            for (portIndex in 0 until deviceInfo.outputPortCount) {
-                val port = device.openOutputPort(portIndex)
-                if (port != null) {
-                    port.connect(receiver)
+            for (portIndex in 0 until target.outputPortCount) {
+                val outPort = device.openOutputPort(portIndex)
+                if (outPort != null) {
+                    outPort.connect(portReceiver)
                     boundPorts++
                 }
             }
 
             mainHandler.post {
                 if (boundPorts > 0) {
-                    onControllerStatusChange("Ligado: $name ($boundPorts porta(s))")
+                    onControllerStatusChange("Auto-MIDI: $label ($boundPorts porta(s))")
                 } else {
-                    onControllerStatusChange("$name detetado (sem portas de saída)")
+                    onControllerStatusChange("$label conectado (sem porta aberta)")
                 }
             }
         }, mainHandler)

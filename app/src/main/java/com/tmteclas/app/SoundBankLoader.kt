@@ -1,43 +1,384 @@
 package com.tmteclas.app
 
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
+
+data class ImportedToneItem(
+    val id: String,
+    val displayName: String,
+    val folderPath: String,
+    val internalPath: String,
+    val format: String,
+    val status: String = "OK",
+    val sizeBytes: Long = 0L
+)
+
+data class ImportProgressState(
+    val isImporting: Boolean = false,
+    val totalFound: Int = 0,
+    val processedCount: Int = 0,
+    val currentLabel: String = "",
+    val statusSummary: String = "Pronto (Offline)"
+)
+
+data class MidiMappingRule(
+    val id: String,
+    val controlType: String, // "CC" ou "NOTE"
+    val controlNumber: Int,
+    val channel: Int,
+    val targetAction: String, // "SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC", "TRIGGER_NOTE"
+    val slotIndex: Int = 0
+)
 
 object SoundBankLoader {
-    val supportedExtensions = setOf("sf2", "sf3", "sfz", "dspreset", "wav")
+    private const val ROOT_DIR_NAME = "tmteclas_library"
+    private const val INDEX_FILE_NAME = "library_index.json"
+    private const val MIDI_FILE_NAME = "midi_mappings.json"
 
-    data class SoundPreset(
-        val name: String,
-        val path: String,
-        val format: String
-    )
-
-    fun scanDirectory(directoryPath: String): List<SoundPreset> {
-        val dir = File(directoryPath)
-        if (!dir.exists() || !dir.isDirectory) {
-            return emptyList()
-        }
-
-        return dir.walkTopDown()
-            .filter { it.isFile }
-            .mapNotNull { file ->
-                val ext = file.extension.lowercase()
-                if (ext in supportedExtensions) {
-                    SoundPreset(
-                        name = file.nameWithoutExtension,
-                        path = file.absolutePath,
-                        format = ext.uppercase()
-                    )
-                } else {
-                    null
-                }
-            }
-            .sortedBy { it.name.lowercase() }
-            .toList()
+    fun getLibraryRoot(context: Context): File {
+        return File(context.filesDir, ROOT_DIR_NAME).apply { mkdirs() }
     }
 
-    fun assignPresetToSlot(slot: Int, preset: SoundPreset) {
-        AudioBridge.nativeSetLayerSoundPath(slot, preset.path)
-        AudioBridge.nativeSetLayerVolume(slot, 0.85f)
-        AudioBridge.nativeSetLayerMute(slot, false)
+    fun isSupportedToneFile(name: String): Boolean {
+        val lower = name.lowercase(Locale.ROOT)
+        return lower.endsWith(".sf2") || lower.endsWith(".wav")
+    }
+
+    fun sanitizeSegment(raw: String): String {
+        val cleaned = raw.replace(Regex("[\\/:*?\"<>|]"), "_").trim()
+        return if (cleaned.isEmpty()) "Geral" else cleaned
+    }
+
+    fun loadSavedTones(context: Context): List<ImportedToneItem> {
+        val indexFile = File(getLibraryRoot(context), INDEX_FILE_NAME)
+        val result = mutableListOf<ImportedToneItem>()
+        if (indexFile.exists()) {
+            try {
+                val arr = JSONArray(indexFile.readText(Charsets.UTF_8))
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val path = obj.optString("internalPath", "")
+                    val file = File(path)
+                    if (file.exists() && file.length() > 0L) {
+                        result.add(
+                            ImportedToneItem(
+                                id = obj.optString("id", path),
+                                displayName = obj.optString("displayName", file.name),
+                                folderPath = obj.optString("folderPath", "Raiz"),
+                                internalPath = path,
+                                format = obj.optString("format", file.extension.uppercase(Locale.ROOT)),
+                                status = "OK",
+                                sizeBytes = file.length()
+                            )
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        if (result.isEmpty()) {
+            // Varre arquivos já salvos no armazenamento interno caso o índice tenha sido resetado
+            val root = getLibraryRoot(context)
+            root.walkTopDown().filter { it.isFile && isSupportedToneFile(it.name) }.forEach { f ->
+                val relParent = f.parentFile?.relativeTo(root)?.path?.takeIf { it.isNotBlank() } ?: "Raiz"
+                result.add(
+                    ImportedToneItem(
+                        id = f.absolutePath,
+                        displayName = f.nameWithoutExtension,
+                        folderPath = relParent,
+                        internalPath = f.absolutePath,
+                        format = f.extension.uppercase(Locale.ROOT),
+                        status = "OK",
+                        sizeBytes = f.length()
+                    )
+                )
+            }
+        }
+        return result.sortedBy { "${it.folderPath}/${it.displayName}".lowercase(Locale.ROOT) }
+    }
+
+    fun saveTonesIndex(context: Context, items: List<ImportedToneItem>) {
+        val arr = JSONArray()
+        for (item in items) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("displayName", item.displayName)
+                    put("folderPath", item.folderPath)
+                    put("internalPath", item.internalPath)
+                    put("format", item.format)
+                    put("status", item.status)
+                    put("sizeBytes", item.sizeBytes)
+                }
+            )
+        }
+        File(getLibraryRoot(context), INDEX_FILE_NAME).writeText(arr.toString(2), Charsets.UTF_8)
+    }
+
+    suspend fun importSingleFile(
+        context: Context,
+        uri: Uri,
+        onProgress: (ImportProgressState) -> Unit
+    ): List<ImportedToneItem> = withContext(Dispatchers.IO) {
+        val current = loadSavedTones(context).toMutableList()
+        var displayName = "Timbre"
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0 && cursor.moveToFirst()) {
+                displayName = cursor.getString(idx) ?: displayName
+            }
+        }
+        if (!isSupportedToneFile(displayName)) {
+            displayName = "$displayName.sf2"
+        }
+
+        onProgress(
+            ImportProgressState(
+                isImporting = true,
+                totalFound = 1,
+                processedCount = 0,
+                currentLabel = displayName,
+                statusSummary = "Lendo arquivo em segundo plano..."
+            )
+        )
+
+        val destDir = File(getLibraryRoot(context), "Importados").apply { mkdirs() }
+        val safeName = sanitizeSegment(displayName)
+        val destFile = File(destDir, safeName)
+
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(destFile, false).use { output ->
+                val buf = ByteArray(65536)
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    output.write(buf, 0, read)
+                }
+                output.flush()
+            }
+        }
+
+        val item = ImportedToneItem(
+            id = destFile.absolutePath,
+            displayName = destFile.nameWithoutExtension,
+            folderPath = "Importados",
+            internalPath = destFile.absolutePath,
+            format = destFile.extension.uppercase(Locale.ROOT),
+            status = "OK",
+            sizeBytes = destFile.length()
+        )
+        current.removeAll { it.internalPath == item.internalPath }
+        current.add(item)
+        saveTonesIndex(context, current)
+
+        val updated = loadSavedTones(context)
+        onProgress(
+            ImportProgressState(
+                isImporting = false,
+                totalFound = 1,
+                processedCount = 1,
+                currentLabel = item.displayName,
+                statusSummary = "OK • Salvo no app (Offline)"
+            )
+        )
+        updated
+    }
+
+    suspend fun importFolderTree(
+        context: Context,
+        treeUri: Uri,
+        onProgress: (ImportProgressState) -> Unit
+    ): List<ImportedToneItem> = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
+        val rootFolderName = sanitizeSegment(rootDocId.substringAfterLast(':').substringAfterLast('/').ifBlank { "Pasta_Timbres" })
+
+        data class DiscoveredEntry(
+            val docUri: Uri,
+            val name: String,
+            val relativeFolder: String,
+            val isDirectory: Boolean
+        )
+
+        val toneEntries = mutableListOf<DiscoveredEntry>()
+
+        onProgress(
+            ImportProgressState(
+                isImporting = true,
+                totalFound = 0,
+                processedCount = 0,
+                currentLabel = rootFolderName,
+                statusSummary = "Varrendo pastas e subpastas..."
+            )
+        )
+
+        fun scanDir(parentDocId: String, currentRelFolder: String) {
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+            resolver.query(
+                childrenUri,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE
+                ),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+
+                while (cursor.moveToNext()) {
+                    val childId = if (idCol >= 0) cursor.getString(idCol) else continue
+                    val childName = if (nameCol >= 0) (cursor.getString(nameCol) ?: "Item") else "Item"
+                    val mime = if (mimeCol >= 0) (cursor.getString(mimeCol) ?: "") else ""
+                    val isDir = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                    val childDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
+
+                    if (isDir) {
+                        val nextRel = "$currentRelFolder/${sanitizeSegment(childName)}"
+                        scanDir(childId, nextRel)
+                    } else if (isSupportedToneFile(childName)) {
+                        toneEntries.add(
+                            DiscoveredEntry(
+                                docUri = childDocUri,
+                                name = childName,
+                                relativeFolder = currentRelFolder,
+                                isDirectory = false
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        scanDir(rootDocId, rootFolderName)
+
+        val total = toneEntries.size
+        val existing = loadSavedTones(context).toMutableList()
+        var done = 0
+
+        for (entry in toneEntries) {
+            done++
+            onProgress(
+                ImportProgressState(
+                    isImporting = true,
+                    totalFound = total,
+                    processedCount = done,
+                    currentLabel = entry.name,
+                    statusSummary = "Baixando para o app ($done/$total)..."
+                )
+            )
+
+            val destFolder = File(getLibraryRoot(context), entry.relativeFolder).apply { mkdirs() }
+            val destFile = File(destFolder, sanitizeSegment(entry.name))
+
+            try {
+                resolver.openInputStream(entry.docUri)?.use { input ->
+                    FileOutputStream(destFile, false).use { output ->
+                        val buffer = ByteArray(65536)
+                        while (true) {
+                            val bytesRead = input.read(buffer)
+                            if (bytesRead <= 0) break
+                            output.write(buffer, 0, bytesRead)
+                        }
+                        output.flush()
+                    }
+                }
+                if (destFile.exists() && destFile.length() > 0L) {
+                    val item = ImportedToneItem(
+                        id = destFile.absolutePath,
+                        displayName = destFile.nameWithoutExtension,
+                        folderPath = entry.relativeFolder,
+                        internalPath = destFile.absolutePath,
+                        format = destFile.extension.uppercase(Locale.ROOT),
+                        status = "OK",
+                        sizeBytes = destFile.length()
+                    )
+                    existing.removeAll { it.internalPath == item.internalPath }
+                    existing.add(item)
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        saveTonesIndex(context, existing)
+        val finalList = loadSavedTones(context)
+
+        onProgress(
+            ImportProgressState(
+                isImporting = false,
+                totalFound = total,
+                processedCount = total,
+                currentLabel = rootFolderName,
+                statusSummary = if (total > 0) "OK • $total timbre(s) salvos na galeria" else "Nenhum .sf2 ou .wav encontrado"
+            )
+        )
+        finalList
+    }
+
+    fun loadMidiMappings(context: Context): List<MidiMappingRule> {
+        val file = File(getLibraryRoot(context), MIDI_FILE_NAME)
+        val defaults = listOf(
+            MidiMappingRule("vol_1", "CC", 7, 0, "SLOT_VOL", 0),
+            MidiMappingRule("vol_2", "CC", 74, 0, "SLOT_VOL", 1),
+            MidiMappingRule("vol_3", "CC", 71, 0, "SLOT_VOL", 2),
+            MidiMappingRule("vol_4", "CC", 76, 0, "SLOT_VOL", 3),
+            MidiMappingRule("vol_5", "CC", 77, 0, "SLOT_VOL", 4),
+            MidiMappingRule("vol_6", "CC", 93, 0, "SLOT_VOL", 5),
+            MidiMappingRule("vol_7", "CC", 73, 0, "SLOT_VOL", 6),
+            MidiMappingRule("vol_8", "CC", 75, 0, "SLOT_VOL", 7),
+            MidiMappingRule("sus_1", "CC", 64, 0, "SUSTAIN", 0)
+        )
+        if (!file.exists()) {
+            saveMidiMappings(context, defaults)
+            return defaults
+        }
+        return try {
+            val arr = JSONArray(file.readText(Charsets.UTF_8))
+            val out = mutableListOf<MidiMappingRule>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                out.add(
+                    MidiMappingRule(
+                        id = o.optString("id", "rule_$i"),
+                        controlType = o.optString("controlType", "CC"),
+                        controlNumber = o.optInt("controlNumber", 0),
+                        channel = o.optInt("channel", 0),
+                        targetAction = o.optString("targetAction", "SLOT_VOL"),
+                        slotIndex = o.optInt("slotIndex", 0)
+                    )
+                )
+            }
+            if (out.isEmpty()) defaults else out
+        } catch (_: Exception) {
+            defaults
+        }
+    }
+
+    fun saveMidiMappings(context: Context, rules: List<MidiMappingRule>) {
+        val arr = JSONArray()
+        for (r in rules) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", r.id)
+                    put("controlType", r.controlType)
+                    put("controlNumber", r.controlNumber)
+                    put("channel", r.channel)
+                    put("targetAction", r.targetAction)
+                    put("slotIndex", r.slotIndex)
+                }
+            )
+        }
+        File(getLibraryRoot(context), MIDI_FILE_NAME).writeText(arr.toString(2), Charsets.UTF_8)
     }
 }
