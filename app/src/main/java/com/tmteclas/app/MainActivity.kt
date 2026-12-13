@@ -3,25 +3,13 @@ package com.tmteclas.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 object AudioBridge {
     init {
@@ -59,16 +47,83 @@ class MainActivity : ComponentActivity() {
         ).also { it.startScanning() }
 
         setContent {
-            var midiStatus by remember { mutableStateOf("A aguardar controlador MIDI...") }
+            var midiStatus by remember { mutableStateOf("A aguardar Launchkey 61 MK4...") }
             var lastCcText by remember { mutableStateOf("CC: --") }
+            var masterVolume by remember { mutableFloatStateOf(0.85f) }
+            var selectedSlot by remember { mutableIntStateOf(0) }
+
+            val layers = remember {
+                mutableStateListOf<LayerUiState>().apply {
+                    for (i in 0 until 8) {
+                        add(
+                            LayerUiState(
+                                index = i,
+                                label = "SLOT ${i + 1}",
+                                volume = if (i == 0) 0.85f else 0.0f,
+                                muted = false,
+                                transpose = 0
+                            )
+                        )
+                    }
+                }
+            }
+
+            fun applyFaderOrKnobCc(cc: Int, value: Int) {
+                val norm = (value.coerceIn(0, 127)) / 127f
+                // Faders CC 41..48 controlam Slots 1..8; CC 49 controla Master
+                if (cc in 41..48) {
+                    val slotIdx = cc - 41
+                    layers[slotIdx] = layers[slotIdx].copy(volume = norm, muted = false)
+                    AudioBridge.nativeSetLayerVolume(slotIdx, norm)
+                    AudioBridge.nativeSetLayerMute(slotIdx, false)
+                } else if (cc == 49) {
+                    masterVolume = norm
+                    AudioBridge.nativeSetMasterVolume(norm)
+                }
+            }
 
             statusCallback = { midiStatus = it }
-            ccCallback = { cc, valInt -> lastCcText = "CC $cc: $valInt" }
+            ccCallback = { cc, valInt ->
+                lastCcText = "CC $cc: $valInt"
+                applyFaderOrKnobCc(cc, valInt)
+            }
 
-            TMTeclasCoreScreen(
+            TMTeclasStageScreen(
                 engineStarted = started,
                 midiStatus = midiStatus,
-                lastCcText = lastCcText
+                lastCcText = lastCcText,
+                masterVolume = masterVolume,
+                selectedSlot = selectedSlot,
+                layers = layers,
+                onSelectSlot = { selectedSlot = it },
+                onToggleMute = { idx ->
+                    val nextMute = !layers[idx].muted
+                    layers[idx] = layers[idx].copy(muted = nextMute)
+                    AudioBridge.nativeSetLayerMute(idx, nextMute)
+                },
+                onChangeLayerVolume = { idx, vol ->
+                    layers[idx] = layers[idx].copy(volume = vol, muted = false)
+                    AudioBridge.nativeSetLayerVolume(idx, vol)
+                    AudioBridge.nativeSetLayerMute(idx, false)
+                },
+                onChangeTranspose = { idx, semi ->
+                    val clamped = semi.coerceIn(-24, 24)
+                    layers[idx] = layers[idx].copy(transpose = clamped)
+                    AudioBridge.nativeSetLayerTranspose(idx, clamped)
+                },
+                onChangeMasterVolume = { vol ->
+                    masterVolume = vol
+                    AudioBridge.nativeSetMasterVolume(vol)
+                },
+                onTriggerQuickPad = { note, vel ->
+                    AudioBridge.nativeNoteOn(0, note, vel)
+                },
+                onReleaseQuickPad = { note ->
+                    AudioBridge.nativeNoteOff(0, note)
+                },
+                onPanicAllNotesOff = {
+                    AudioBridge.nativeAllNotesOff()
+                }
             )
         }
     }
@@ -77,57 +132,5 @@ class MainActivity : ComponentActivity() {
         midiManager?.stop()
         AudioBridge.nativeStop()
         super.onDestroy()
-    }
-}
-
-@Composable
-fun TMTeclasCoreScreen(
-    engineStarted: Boolean,
-    midiStatus: String,
-    lastCcText: String
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF0A0D12)),
-        color = Color(0xFF0A0D12)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "TM TECLAS",
-                color = Color(0xFF00E5FF),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineLarge
-            )
-            Text(
-                text = if (engineStarted) {
-                    "Motor de Áudio Oboe Ativo • 8 Camadas Prontas"
-                } else {
-                    "A aguardar inicialização do motor de áudio"
-                },
-                color = Color(0xFFE0E6ED),
-                fontSize = 16.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            Text(
-                text = midiStatus,
-                color = Color(0xFF7AE582),
-                fontSize = 14.sp,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-            Text(
-                text = lastCcText,
-                color = Color(0xFF9AA5B1),
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
     }
 }
