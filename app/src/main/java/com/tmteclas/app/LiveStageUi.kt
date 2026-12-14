@@ -479,6 +479,14 @@ fun TMTeclasStageScreen(
                 }
             }
         }
+
+        // Teclado virtual integrado
+        KeyboardPadUi(
+            defaultOctaveStart = 60,
+            defaultVelocity = 110,
+            onNoteOn = { note, vel -> onTriggerQuickPad(note, vel) },
+            onNoteOff = { note -> onReleaseQuickPad(note) }
+        )
     }
 
     // Modal da Galeria Offline + Importação de Arquivo e Pasta
