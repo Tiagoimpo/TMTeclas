@@ -70,7 +70,13 @@ public:
 
     void configure(float sampleRate, float bassDb, float midDb, float trebleDb) noexcept {
         setSampleRate(sampleRate);
-        setGainsDb(bassDb, midDb, trebleDb);
+        const float b = std::clamp(bassDb, -18.0f, 18.0f);
+        const float m = std::clamp(midDb, -18.0f, 18.0f);
+        const float t = std::clamp(trebleDb, -18.0f, 18.0f);
+        lastBass_ = b;
+        lastMid_ = m;
+        lastTreble_ = t;
+        updateCoefficients(b, m, t);
     }
 
     // Realtime mono-compatible entry point for OboeAudioStream
