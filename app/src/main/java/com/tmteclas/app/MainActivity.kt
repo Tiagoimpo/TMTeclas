@@ -74,7 +74,9 @@ class MainActivity : ComponentActivity() {
             previousHandler?.uncaughtException(thread, throwable)
         }
 
+        AppCrashHandler.install(this)
         super.onCreate(savedInstanceState)
+        try { window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } catch (_: Throwable) {}
 
         requestPlaybackFocus()
         safeAudio { AudioBridge.nativeStartEngine() }

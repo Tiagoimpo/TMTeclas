@@ -1,3 +1,4 @@
+// TMTECLAS_NULL_GUARD
 #include <jni.h>
 #include <string>
 #include "AudioEngine.h"
