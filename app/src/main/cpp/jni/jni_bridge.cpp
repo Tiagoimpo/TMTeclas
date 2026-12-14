@@ -3,7 +3,7 @@
 #include "../audio/OboeAudioStream.h"
 
 namespace {
-tm::audio::OboeAudioStream gAudio;
+tmt::audio::OboeAudioStream gAudio;
 } // namespace
 
 extern "C" {

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <mutex>
 
-namespace tm::voices {
+namespace tmt::voices {
 
 constexpr int kMaxVoices = 64;
 
@@ -45,4 +45,4 @@ private:
     uint64_t counter_ = 0;
 };
 
-} // namespace tm::voices
+} // namespace tmt::voices

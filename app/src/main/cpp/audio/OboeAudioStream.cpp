@@ -6,7 +6,7 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
-namespace tm::audio {
+namespace tmt::audio {
 
 namespace {
 constexpr double kTwoPi = 6.28318530717958647692;
@@ -155,7 +155,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     }
     std::fill(synthMono.begin(), synthMono.begin() + numFrames, 0.0f);
 
-    voices_.forEachActiveVoice([&](tm::voices::SynthVoice& v) {
+    voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
         if (v.releasing) {
             v.env -= releaseStep;
             if (v.env <= 0.0f) {
@@ -203,17 +203,17 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         float eqSample = eq_.process(monoSample);
         float panL = 0.0f;
         float panR = 0.0f;
-        tm::dsp::AudioDsp::applyPan(eqSample, 0.0f, panL, panR);
+        tmt::dsp::AudioDsp::applyPan(eqSample, 0.0f, panL, panR);
 
         float revL = 0.0f;
         float revR = 0.0f;
         reverb_.processStereo(panL, panR, revL, revR);
 
-        out[i * 2] = tm::dsp::AudioDsp::softLimit(revL * masterVol);
-        out[i * 2 + 1] = tm::dsp::AudioDsp::softLimit(revR * masterVol);
+        out[i * 2] = tmt::dsp::AudioDsp::softLimit(revL * masterVol);
+        out[i * 2 + 1] = tmt::dsp::AudioDsp::softLimit(revR * masterVol);
     }
 
     return oboe::DataCallbackResult::Continue;
 }
 
-} // namespace tm::audio
+} // namespace tmt::audio

@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace tm::audio {
+namespace tmt::audio {
 
 class OboeAudioStream : public oboe::AudioStreamDataCallback {
 public:
@@ -49,11 +49,11 @@ private:
     std::atomic<bool> running_{false};
 
     tmt::core::EngineCore core_;
-    tm::voices::VoiceManager voices_;
-    tm::dsp::Eq3Band eq_;
-    tm::dsp::StereoReverb reverb_;
-    tm::sf::SoundFontRegistry registry_;
-    tm::sf::SoundFontLoader sfLoader_;
+    tmt::voices::VoiceManager voices_;
+    tmt::dsp::Eq3Band eq_;
+    tmt::dsp::StereoReverb reverb_;
+    tmt::sf::SoundFontRegistry registry_;
+    tmt::sf::SoundFontLoader sfLoader_;
 
     std::atomic<float> eqBass_{0.0f};
     std::atomic<float> eqMid_{0.0f};
@@ -62,4 +62,4 @@ private:
     std::vector<float> sfScratch_;
 };
 
-} // namespace tm::audio
+} // namespace tmt::audio

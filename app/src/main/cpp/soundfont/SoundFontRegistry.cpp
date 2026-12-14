@@ -1,6 +1,6 @@
 #include "SoundFontRegistry.h"
 
-namespace tm::sf {
+namespace tmt::sf {
 
 void SoundFontRegistry::registerPath(int slotIndex, const std::string& path) {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -21,4 +21,4 @@ void SoundFontRegistry::clear() {
     slotPaths_.clear();
 }
 
-} // namespace tm::sf
+} // namespace tmt::sf

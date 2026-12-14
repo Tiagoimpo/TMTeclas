@@ -1,7 +1,7 @@
 #include "AudioDsp.h"
 #include <algorithm>
 
-namespace tm::dsp {
+namespace tmt::dsp {
 
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
@@ -164,4 +164,4 @@ float AudioDsp::softLimit(float x) {
     return std::tanh(x);
 }
 
-} // namespace tm::dsp
+} // namespace tmt::dsp

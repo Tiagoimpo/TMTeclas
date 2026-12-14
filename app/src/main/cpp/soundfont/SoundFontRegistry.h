@@ -4,7 +4,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace tm::sf {
+namespace tmt::sf {
 
 class SoundFontRegistry {
 public:
@@ -17,4 +17,4 @@ private:
     std::unordered_map<int, std::string> slotPaths_;
 };
 
-} // namespace tm::sf
+} // namespace tmt::sf

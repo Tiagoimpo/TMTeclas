@@ -12,7 +12,7 @@
 #  define TM_HAS_TSF 0
 #endif
 
-namespace tm::sf {
+namespace tmt::sf {
 
 SoundFontLoader::~SoundFontLoader() {
     unload();
@@ -139,4 +139,4 @@ void SoundFontLoader::renderSamples(float* stereoBuffer, int numFrames) {
     }
 }
 
-} // namespace tm::sf
+} // namespace tmt::sf

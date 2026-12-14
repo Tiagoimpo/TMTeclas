@@ -1,6 +1,6 @@
 #include "VoiceManager.h"
 
-namespace tm::voices {
+namespace tmt::voices {
 
 int VoiceManager::pickSlot(int midiNote, int layer) {
     for (int i = 0; i < kMaxVoices; ++i) {
@@ -91,4 +91,4 @@ int VoiceManager::activeVoiceCount() {
     return count;
 }
 
-} // namespace tm::voices
+} // namespace tmt::voices

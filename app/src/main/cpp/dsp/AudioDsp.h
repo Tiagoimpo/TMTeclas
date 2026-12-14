@@ -3,7 +3,7 @@
 #include <cmath>
 #include <vector>
 
-namespace tm::dsp {
+namespace tmt::dsp {
 
 class BiquadFilter {
 public:
@@ -62,4 +62,4 @@ public:
     static float softLimit(float x);
 };
 
-} // namespace tm::dsp
+} // namespace tmt::dsp

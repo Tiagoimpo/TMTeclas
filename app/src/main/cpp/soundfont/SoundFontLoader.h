@@ -5,7 +5,7 @@
 
 struct tsf;
 
-namespace tm::sf {
+namespace tmt::sf {
 
 struct SoundFontInfo {
     bool valid = false;
@@ -33,4 +33,4 @@ private:
     std::string loadedPath_;
 };
 
-} // namespace tm::sf
+} // namespace tmt::sf
