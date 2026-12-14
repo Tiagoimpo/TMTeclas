@@ -1,4 +1,3 @@
-// tm::core scope verified
 #include "EngineCore.h"
 
 namespace {
