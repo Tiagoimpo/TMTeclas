@@ -27,8 +27,17 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 object AudioBridge {
+    @Volatile
+    var nativeLoaded: Boolean = false
+        private set
+
     init {
-        System.loadLibrary("tmteclas_audio")
+        try {
+            System.loadLibrary("tmteclas_audio")
+            nativeLoaded = true
+        } catch (_: Throwable) {
+            nativeLoaded = false
+        }
     }
 
     external fun nativeStartEngine()
