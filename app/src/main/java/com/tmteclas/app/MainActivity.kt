@@ -79,7 +79,9 @@ class MainActivity : ComponentActivity() {
         requestPlaybackFocus()
         safeAudio { AudioBridge.nativeStartEngine() }
 
-        setContent {
+        // TMTECLAS_SETCONTENT_GUARD
+        try {
+            setContent {
         // TMTECLAS_DIRECT_UPDATE_BTN
         DirectApkUpdateButton()
             val context = LocalContext.current
@@ -398,6 +400,20 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
+        }
+        } catch (t: Throwable) {
+            android.util.Log.e("TMTECLAS_CRASH", "Erro no setContent", t)
+            try {
+                java.io.File(filesDir, "tmteclas_crash.txt").writeText(t.stackTraceToString())
+            } catch (_: Throwable) {}
+            try {
+                val tv = android.widget.TextView(this).apply {
+                    setPadding(48, 96, 48, 48)
+                    textSize = 14f
+                    text = "Erro ao iniciar TM TECLAS:\n\n" + t.stackTraceToString()
+                }
+                super.setContentView(tv)
+            } catch (_: Throwable) {}
         }
     }
 
