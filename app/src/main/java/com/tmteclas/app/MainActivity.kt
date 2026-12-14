@@ -46,6 +46,14 @@ object AudioBridge {
     external fun nativeSetMasterVolume(volume: Float)
 }
 
+
+    private inline fun safeAudio(block: () -> Unit) {
+        try {
+            block()
+        } catch (_: Throwable) {
+        }
+    }
+
 class MainActivity : ComponentActivity() {
     private var focusRequest: AudioFocusRequest? = null
 
@@ -53,7 +61,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         requestPlaybackFocus()
-        AudioBridge.nativeStartEngine()
+        safeAudio { AudioBridge.nativeStartEngine() }
 
         setContent {
             val context = LocalContext.current
@@ -98,14 +106,14 @@ class MainActivity : ComponentActivity() {
                 midiRules.clear()
                 midiRules.addAll(SoundBankLoader.loadMidiMappings(context))
 
-                AudioBridge.nativeStartEngine()
-                AudioBridge.nativeSetMasterVolume(masterVolume)
+                safeAudio { AudioBridge.nativeStartEngine() }
+                safeAudio { AudioBridge.nativeSetMasterVolume(masterVolume) }
                 for (layer in layers) {
-                    AudioBridge.nativeSetLayerEnabled(layer.index, layer.isEnabled)
-                    AudioBridge.nativeSetLayerVolume(layer.index, layer.volume)
-                    AudioBridge.nativeSetLayerPan(layer.index, layer.pan)
-                    AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones)
-                    AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath)
+                    safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, layer.isEnabled) }
+                    safeAudio { AudioBridge.nativeSetLayerVolume(layer.index, layer.volume) }
+                    safeAudio { AudioBridge.nativeSetLayerPan(layer.index, layer.pan) }
+                    safeAudio { AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones) }
+                    safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath) }
                 }
             }
 
@@ -116,14 +124,14 @@ class MainActivity : ComponentActivity() {
                         soundName = "Sinus / Base (Pronto)",
                         soundPath = ""
                     )
-                    AudioBridge.nativeSetLayerSoundPath(slotIndex, "")
+                    safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
                     return
                 }
                 layers[slotIndex] = layers[slotIndex].copy(
                     soundName = "${tone.displayName} (${tone.format})",
                     soundPath = tone.internalPath
                 )
-                AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
+                safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
             }
 
             fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
@@ -132,33 +140,33 @@ class MainActivity : ComponentActivity() {
                 when (rule.targetAction) {
                     "SLOT_VOL" -> {
                         layers[sIdx] = layers[sIdx].copy(volume = norm)
-                        AudioBridge.nativeSetLayerVolume(sIdx, norm)
+                        safeAudio { AudioBridge.nativeSetLayerVolume(sIdx, norm) }
                     }
                     "SLOT_TOGGLE" -> {
                         if (isNoteOn || value0To127 >= 64) {
                             val nextEnabled = !layers[sIdx].isEnabled
                             layers[sIdx] = layers[sIdx].copy(isEnabled = nextEnabled)
-                            AudioBridge.nativeSetLayerEnabled(sIdx, nextEnabled)
+                            safeAudio { AudioBridge.nativeSetLayerEnabled(sIdx, nextEnabled) }
                         }
                     }
                     "SLOT_SEMITONE" -> {
                         if (isNoteOn || value0To127 >= 64) {
                             val nextSemi = if (layers[sIdx].transposeSemitones >= 12) -12 else layers[sIdx].transposeSemitones + 1
                             layers[sIdx] = layers[sIdx].copy(transposeSemitones = nextSemi)
-                            AudioBridge.nativeSetLayerTranspose(sIdx, nextSemi)
+                            safeAudio { AudioBridge.nativeSetLayerTranspose(sIdx, nextSemi) }
                         }
                     }
                     "MASTER_VOL" -> {
                         masterVolume = norm
-                        AudioBridge.nativeSetMasterVolume(norm)
+                        safeAudio { AudioBridge.nativeSetMasterVolume(norm) }
                     }
                     "SUSTAIN" -> {
                         val down = if (rule.controlType == "CC") value0To127 >= 64 else isNoteOn
-                        AudioBridge.nativeSetSustain(down)
+                        safeAudio { AudioBridge.nativeSetSustain(down) }
                     }
                     "PANIC" -> {
                         if (isNoteOn || value0To127 >= 64) {
-                            AudioBridge.nativeAllNotesOff()
+                            safeAudio { AudioBridge.nativeAllNotesOff() }
                         }
                     }
                 }
@@ -240,7 +248,7 @@ class MainActivity : ComponentActivity() {
                             return@MidiControllerManager
                         }
                         if (cc == 64) {
-                            AudioBridge.nativeSetSustain(value >= 64)
+                            safeAudio { AudioBridge.nativeSetSustain(value >= 64) }
                         }
                         midiRules.filter { it.controlType == "CC" && it.controlNumber == cc }.forEach { rule ->
                             executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
@@ -260,7 +268,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                             for (layer in layers) {
                                 if (layer.isEnabled && layer.volume > 0.005f) {
-                                    AudioBridge.nativeNoteOn(layer.index, note, velocity)
+                                    safeAudio { AudioBridge.nativeNoteOn(layer.index, note, velocity) }
                                 }
                             }
                         }
@@ -269,7 +277,7 @@ class MainActivity : ComponentActivity() {
                         val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
                         if (noteRules.isEmpty()) {
                             for (layer in layers) {
-                                AudioBridge.nativeNoteOff(layer.index, note)
+                                safeAudio { AudioBridge.nativeNoteOff(layer.index, note) }
                             }
                         }
                     },
@@ -278,11 +286,11 @@ class MainActivity : ComponentActivity() {
             }
 
             DisposableEffect(Unit) {
-                AudioBridge.nativeStartEngine()
+                safeAudio { AudioBridge.nativeStartEngine() }
                 midiManager.start()
                 onDispose {
                     midiManager.stop()
-                    AudioBridge.nativeAllNotesOff()
+                    safeAudio { AudioBridge.nativeAllNotesOff() }
                 }
             }
 
@@ -307,43 +315,43 @@ class MainActivity : ComponentActivity() {
                         val s = idx.coerceIn(0, 7)
                         val next = !layers[s].isEnabled
                         layers[s] = layers[s].copy(isEnabled = next)
-                        AudioBridge.nativeSetLayerEnabled(s, next)
+                        safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
                     },
                     onChangeSlotVolume = { idx, vol ->
                         val s = idx.coerceIn(0, 7)
                         val v = vol.coerceIn(0f, 1f)
                         layers[s] = layers[s].copy(volume = v)
-                        AudioBridge.nativeSetLayerVolume(s, v)
+                        safeAudio { AudioBridge.nativeSetLayerVolume(s, v) }
                     },
                     onChangeSlotTranspose = { idx, semitones ->
                         val s = idx.coerceIn(0, 7)
                         val t = semitones.coerceIn(-24, 24)
                         layers[s] = layers[s].copy(transposeSemitones = t)
-                        AudioBridge.nativeSetLayerTranspose(s, t)
+                        safeAudio { AudioBridge.nativeSetLayerTranspose(s, t) }
                     },
                     onChangeMasterVolume = { vol ->
                         val v = vol.coerceIn(0f, 1f)
                         masterVolume = v
-                        AudioBridge.nativeSetMasterVolume(v)
+                        safeAudio { AudioBridge.nativeSetMasterVolume(v) }
                     },
                     onPanic = {
-                        AudioBridge.nativeAllNotesOff()
+                        safeAudio { AudioBridge.nativeAllNotesOff() }
                     },
                     onTriggerQuickPad = { note, vel ->
-                        AudioBridge.nativeStartEngine()
+                        safeAudio { AudioBridge.nativeStartEngine() }
                         val targetLayer = layers[selectedSlot]
                         if (!targetLayer.isEnabled) {
                             layers[selectedSlot] = targetLayer.copy(isEnabled = true)
-                            AudioBridge.nativeSetLayerEnabled(selectedSlot, true)
+                            safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
                         }
                         if (targetLayer.volume < 0.1f) {
                             layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
-                            AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f)
+                            safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
                         }
-                        AudioBridge.nativeNoteOn(selectedSlot, note, vel)
+                        safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                     },
                     onReleaseQuickPad = { note ->
-                        AudioBridge.nativeNoteOff(selectedSlot, note)
+                        safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
                     },
                     onImportSingleFile = {
                         singleFilePicker.launch(arrayOf("*/*"))
@@ -401,7 +409,7 @@ class MainActivity : ComponentActivity() {
                 (getSystemService(AUDIO_SERVICE) as? AudioManager)?.abandonAudioFocusRequest(req)
             }
         }
-        AudioBridge.nativeAllNotesOff()
-        AudioBridge.nativeStopEngine()
+        safeAudio { AudioBridge.nativeAllNotesOff() }
+        safeAudio { AudioBridge.nativeStopEngine() }
     }
 }
