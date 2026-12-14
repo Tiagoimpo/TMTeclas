@@ -6,52 +6,50 @@ float clamp01(float v) {
 }
 } // namespace
 
-namespace tm::core {
-
-void EngineCore::setSampleRate(int sampleRate) {
+void tm::core::EngineCore::setSampleRate(int sampleRate) {
     if (sampleRate > 0) {
         sampleRate_.store(sampleRate);
     }
 }
 
-int EngineCore::getSampleRate() const {
+int tm::core::EngineCore::getSampleRate() const {
     return sampleRate_.load();
 }
 
-void EngineCore::setMasterVolume(float volume) {
+void tm::core::EngineCore::setMasterVolume(float volume) {
     masterVolume_.store(clamp01(volume));
 }
 
-float EngineCore::getMasterVolume() const {
+float tm::core::EngineCore::getMasterVolume() const {
     return masterVolume_.load();
 }
 
-void EngineCore::setPitchBend(float semitones) {
+void tm::core::EngineCore::setPitchBend(float semitones) {
     float clamped = semitones < -24.0f ? -24.0f : (semitones > 24.0f ? 24.0f : semitones);
     pitchBendSemitones_.store(clamped);
 }
 
-float EngineCore::getPitchBend() const {
+float tm::core::EngineCore::getPitchBend() const {
     return pitchBendSemitones_.load();
 }
 
-void EngineCore::setSustain(bool down) {
+void tm::core::EngineCore::setSustain(bool down) {
     sustainDown_.store(down);
 }
 
-bool EngineCore::isSustainDown() const {
+bool tm::core::EngineCore::isSustainDown() const {
     return sustainDown_.load();
 }
 
-void EngineCore::setReverbMix(float mix) {
+void tm::core::EngineCore::setReverbMix(float mix) {
     reverbMix_.store(clamp01(mix));
 }
 
-float EngineCore::getReverbMix() const {
+float tm::core::EngineCore::getReverbMix() const {
     return reverbMix_.load();
 }
 
-void EngineCore::setLayerConfig(int layerIndex, const LayerConfig& cfg) {
+void tm::core::EngineCore::setLayerConfig(int layerIndex, const LayerConfig& cfg) {
     if (layerIndex < 0 || layerIndex >= kMaxLayers) return;
     layers_[layerIndex] = cfg;
     layers_[layerIndex].gain = clamp01(cfg.gain);
@@ -59,11 +57,9 @@ void EngineCore::setLayerConfig(int layerIndex, const LayerConfig& cfg) {
     layers_[layerIndex].reverbSend = clamp01(cfg.reverbSend);
 }
 
-LayerConfig EngineCore::getLayerConfig(int layerIndex) const {
+tm::core::LayerConfig tm::core::EngineCore::getLayerConfig(int layerIndex) const {
     if (layerIndex < 0 || layerIndex >= kMaxLayers) {
         return LayerConfig{};
     }
     return layers_[layerIndex];
 }
-
-} // namespace tm::core
