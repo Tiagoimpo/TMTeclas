@@ -48,7 +48,7 @@ private:
     std::shared_ptr<oboe::AudioStream> stream_;
     std::atomic<bool> running_{false};
 
-    tm::core::EngineCore core_;
+    tmt::core::EngineCore core_;
     tm::voices::VoiceManager voices_;
     tm::dsp::Eq3Band eq_;
     tm::dsp::StereoReverb reverb_;

@@ -1,6 +1,6 @@
 #include "EngineCore.h"
 
-namespace tm::core {
+namespace tmt::core {
 
 namespace {
 float clamp01(float v) {
@@ -69,4 +69,4 @@ LayerConfig EngineCore::getLayerConfig(int layerIndex) const {
     return layers_[layerIndex];
 }
 
-} // namespace tm::core
+} // namespace tmt::core

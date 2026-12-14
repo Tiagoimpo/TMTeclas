@@ -3,7 +3,7 @@
 #include <atomic>
 #include <cstdint>
 
-namespace tm::core {
+namespace tmt::core {
 
 constexpr int kMaxLayers = 8;
 
@@ -48,4 +48,4 @@ private:
     LayerConfig layers_[kMaxLayers];
 };
 
-} // namespace tm::core
+} // namespace tmt::core
