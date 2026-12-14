@@ -456,7 +456,9 @@ fun TMTeclasStageScreen(
                                                 val ev = awaitPointerEvent()
                                                 when (ev.type) {
                                                     PointerEventType.Press -> onTriggerQuickPad(note, 110)
-                                                    PointerEventType.Release -> onReleaseQuickPad(note)
+                                                    PointerEventType.Release,
+                                                    PointerEventType.Cancel,
+                                                    PointerEventType.Exit -> onReleaseQuickPad(note)
                                                     else -> {}
                                                 }
                                             }
