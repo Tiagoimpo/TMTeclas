@@ -305,6 +305,37 @@ class MainActivity : ComponentActivity() {
                     },
                     onLastMidiEvent = { ev -> lastMidiEvent = ev }
                 )
+                val crashFile = java.io.File(filesDir, "tmteclas_crash.txt")
+                var diagText by remember {
+                    mutableStateOf(
+                        listOfNotNull(
+                            AudioBridgeGuard.lastError?.takeIf { it.isNotBlank() }?.let { "AudioBridgeGuard: $it" },
+                            try { if (crashFile.exists()) crashFile.readText().takeIf { it.isNotBlank() } else null } catch (_: Throwable) { null }
+                        ).joinToString("\n\n").ifBlank { null }
+                    )
+                }
+                diagText?.let { errMsg ->
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { diagText = null },
+                        title = { androidx.compose.material3.Text("Diagnóstico TMTeclas") },
+                        text = {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                            ) {
+                                androidx.compose.material3.Text(errMsg, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                            }
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.Button(onClick = {
+                                try { crashFile.delete() } catch (_: Throwable) {}
+                                try { AudioBridgeGuard.lastError = null } catch (_: Throwable) {}
+                                diagText = null
+                            }) {
+                                androidx.compose.material3.Text("Limpar e continuar")
+                            }
+                        }
+                    )
+                }
             }
 
             DisposableEffect(Unit) {
