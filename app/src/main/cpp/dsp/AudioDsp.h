@@ -73,6 +73,7 @@ public:
         setGainsDb(bassDb, midDb, trebleDb);
     }
 
+    // Realtime mono-compatible entry point for OboeAudioStream
     float process(float sample) noexcept {
         float l = flushDenormal(sample);
         float r = l;
