@@ -457,9 +457,10 @@ fun TMTeclasStageScreen(
                                                 when (ev.type) {
                                                     PointerEventType.Press -> onTriggerQuickPad(note, 110)
                                                     PointerEventType.Release,
-                                                    PointerEventType.Cancel,
                                                     PointerEventType.Exit -> onReleaseQuickPad(note)
-                                                    else -> {}
+                                                    else -> if (ev.changes.none { it.pressed }) {
+                                                        onReleaseQuickPad(note)
+                                                    }
                                                 }
                                             }
                                         }
