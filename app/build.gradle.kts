@@ -12,8 +12,8 @@ android {
         applicationId = "com.tmteclas.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.0-alpha-b2-b3"
+        versionCode = 4
+        versionName = "1.0.4"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -27,6 +27,14 @@ android {
         }
     }
 
+    signingConfigs {
+        create("tmFixed") {
+            storeFile = file("tmteclas-debug.keystore")
+            storePassword = "tmteclas123"
+            keyAlias = "tmteclas"
+            keyPassword = "tmteclas123"
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
