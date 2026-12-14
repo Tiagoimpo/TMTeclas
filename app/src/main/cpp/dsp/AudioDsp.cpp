@@ -133,7 +133,7 @@ void AudioDsp::applyPan(float monoIn, float pan, float& outL, float& outR) {
 
 float AudioDsp::softLimit(float x) {
     const float clean = flushDenormal(x);
-    constexpr float kDrive = 1.15f;
+    constexpr float kDrive = 1.05f;
     return std::tanh(clean * kDrive) / std::tanh(kDrive);
 }
 
