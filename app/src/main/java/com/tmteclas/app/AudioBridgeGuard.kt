@@ -7,7 +7,7 @@ object AudioBridgeGuard {
     fun ensureLoaded(libName: String = "tmteclas_audio"): Boolean {
         if (isNativeReady) return true
         return try {
-            System.loadLibrary(libName)
+            try { System.loadLibrary(libName) } catch (t: Throwable) { android.util.Log.e("TMTECLAS_PRE_MAIN", "Falha ao carregar lib nativa", t) }
             isNativeReady = true
             lastError = null
             true

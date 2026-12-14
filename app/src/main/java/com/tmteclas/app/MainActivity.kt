@@ -33,7 +33,7 @@ object AudioBridge {
 
     init {
         try {
-            System.loadLibrary("tmteclas_audio")
+            try { System.loadLibrary("tmteclas_audio") } catch (t: Throwable) { android.util.Log.e("TMTECLAS_PRE_MAIN", "Falha ao carregar lib nativa", t) }
             nativeLoaded = true
         } catch (_: Throwable) {
             nativeLoaded = false
