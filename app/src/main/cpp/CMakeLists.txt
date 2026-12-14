@@ -3,26 +3,14 @@ project("tmtimbres")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(oboe REQUIRED CONFIG)
-
-set(TM_MODULAR_SOURCES
-    engine/VoiceManager.cpp
-    engine/EngineCore.cpp
-    dsp/AudioDsp.cpp
-    dsp/EqAndReverb.cpp
-    soundfont/SoundFontRegistry.cpp
-    soundfont/SoundFontLoader.cpp
-    jni/EngineDiagnosticsJni.cpp
-)
+find_library(log-lib log)
 
 add_library(
     tmtimbres
     SHARED
-    AudioEngine.cpp
-    jni_bridge.cpp
-    ${TM_MODULAR_SOURCES}
+    native_bridge.cpp
 )
 
 target_include_directories(
@@ -31,15 +19,8 @@ target_include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-if(MSVC)
-    target_compile_options(tmtimbres PRIVATE /W4)
-else()
-    target_compile_options(tmtimbres PRIVATE -Wall -Wextra -Wno-unused-parameter)
-endif()
-
 target_link_libraries(
     tmtimbres
     oboe::oboe
-    android
-    log
+    ${log-lib}
 )
