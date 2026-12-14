@@ -73,12 +73,7 @@ class MainActivity : ComponentActivity() {
             recordAndShowCrash(throwable)
             previousHandler?.uncaughtException(thread, throwable)
         }
-
-        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
-            try {
-                val file = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "tmteclas_crash.txt")
-                file.writeText(android.util.Log.getStackTraceString(throwable))
-            } catch (_: Throwable) {}
+catch (_: Throwable) {}
             try {
                 val fallback = java.io.File(filesDir, "tmteclas_crash.txt")
                 fallback.writeText(android.util.Log.getStackTraceString(throwable))
@@ -91,7 +86,11 @@ class MainActivity : ComponentActivity() {
 
         setContent {
         // TMTECLAS_DIRECT_UPDATE_BTN
-        DirectApkUpdateButton()
+        androidx.compose.foundation.layout.Column(
+            modifier = androidx.compose.ui.Modifier.padding(8.dp)
+        ) {
+            DirectApkUpdateButton()
+        }
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
 
