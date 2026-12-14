@@ -67,26 +67,6 @@ public:
         x1L_ = x1R_ = y1L_ = y1R_ = 0.0f;
     }
 
-
-    void configure(float sampleRate, float bassDb, float midDb, float trebleDb) noexcept {
-        setSampleRate(sampleRate);
-        const float b = std::clamp(bassDb, -18.0f, 18.0f);
-        const float m = std::clamp(midDb, -18.0f, 18.0f);
-        const float t = std::clamp(trebleDb, -18.0f, 18.0f);
-        lastBass_ = b;
-        lastMid_ = m;
-        lastTreble_ = t;
-        updateCoefficients(b, m, t);
-    }
-
-    // Realtime mono-compatible entry point for OboeAudioStream
-    float process(float sample) noexcept {
-        float l = flushDenormal(sample);
-        float r = l;
-        processStereo(l, r);
-        return l;
-    }
-
     void processStereo(float& ioL, float& ioR) noexcept {
         const float outL = flushDenormal(ioL - x1L_ + r_ * y1L_);
         x1L_ = flushDenormal(ioL);
@@ -130,6 +110,18 @@ public:
         lastMid_ = m;
         lastTreble_ = t;
         updateCoefficients(b, m, t);
+    }
+
+    void configure(float sampleRate, float bassDb, float midDb, float trebleDb) noexcept {
+        setSampleRate(sampleRate);
+        setGainsDb(bassDb, midDb, trebleDb);
+    }
+
+    float process(float sample) noexcept {
+        float l = flushDenormal(sample);
+        float r = l;
+        processStereo(l, r);
+        return l;
     }
 
     void processStereo(float& ioL, float& ioR) noexcept {
