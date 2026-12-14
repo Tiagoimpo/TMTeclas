@@ -12,8 +12,8 @@ android {
         applicationId = "com.tmteclas.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = 3
+        versionName = "0.1.0-alpha-b2-b3"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
