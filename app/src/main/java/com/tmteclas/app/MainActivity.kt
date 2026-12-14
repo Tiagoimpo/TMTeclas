@@ -67,6 +67,16 @@ class MainActivity : ComponentActivity() {
     private var focusRequest: AudioFocusRequest? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            try {
+                val file = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "tmteclas_crash.txt")
+                file.writeText(android.util.Log.getStackTraceString(throwable))
+            } catch (_: Throwable) {}
+            try {
+                val fallback = java.io.File(filesDir, "tmteclas_crash.txt")
+                fallback.writeText(android.util.Log.getStackTraceString(throwable))
+            } catch (_: Throwable) {}
+        }
         super.onCreate(savedInstanceState)
 
         requestPlaybackFocus()
