@@ -431,4 +431,19 @@ class MainActivity : ComponentActivity() {
         safeAudio { AudioBridge.nativeAllNotesOff() }
         safeAudio { AudioBridge.nativeStopEngine() }
     }
+
+    private fun recordAndShowCrash(throwable: Throwable) {
+        val trace = try {
+            android.util.Log.getStackTraceString(throwable)
+        } catch (_: Throwable) {
+            throwable.stackTraceToString()
+        }
+        try {
+            java.io.File(filesDir, "tmteclas_crash.txt").writeText(trace)
+        } catch (_: Throwable) {}
+        try {
+            val dl = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            java.io.File(dl, "tmteclas_crash.txt").writeText(trace)
+        } catch (_: Throwable) {}
+    }
 }
