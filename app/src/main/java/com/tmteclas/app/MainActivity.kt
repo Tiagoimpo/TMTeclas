@@ -73,12 +73,7 @@ class MainActivity : ComponentActivity() {
             recordAndShowCrash(throwable)
             previousHandler?.uncaughtException(thread, throwable)
         }
-catch (_: Throwable) {}
-            try {
-                val fallback = java.io.File(filesDir, "tmteclas_crash.txt")
-                fallback.writeText(android.util.Log.getStackTraceString(throwable))
-            } catch (_: Throwable) {}
-        }
+
         super.onCreate(savedInstanceState)
 
         requestPlaybackFocus()
