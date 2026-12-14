@@ -67,6 +67,13 @@ class MainActivity : ComponentActivity() {
     private var focusRequest: AudioFocusRequest? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+// TMTECLAS_GLOBAL_CRASH_HOOK
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            recordAndShowCrash(throwable)
+            previousHandler?.uncaughtException(thread, throwable)
+        }
+
         Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
             try {
                 val file = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "tmteclas_crash.txt")
@@ -83,6 +90,8 @@ class MainActivity : ComponentActivity() {
         safeAudio { AudioBridge.nativeStartEngine() }
 
         setContent {
+        // TMTECLAS_DIRECT_UPDATE_BTN
+        DirectApkUpdateButton()
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
 
