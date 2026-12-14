@@ -10,13 +10,25 @@ find_library(log-lib log)
 add_library(
     tmtimbres
     SHARED
-    native_bridge.cpp
+    core/EngineCore.cpp
+    voices/VoiceManager.cpp
+    dsp/AudioDsp.cpp
+    soundfont/SoundFontRegistry.cpp
+    soundfont/SoundFontLoader.cpp
+    audio/OboeAudioStream.cpp
+    jni/jni_bridge.cpp
 )
 
 target_include_directories(
     tmtimbres
     PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/voices
+    ${CMAKE_CURRENT_SOURCE_DIR}/dsp
+    ${CMAKE_CURRENT_SOURCE_DIR}/soundfont
+    ${CMAKE_CURRENT_SOURCE_DIR}/audio
+    ${CMAKE_CURRENT_SOURCE_DIR}/jni
 )
 
 target_link_libraries(
