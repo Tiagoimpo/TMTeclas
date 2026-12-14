@@ -432,6 +432,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun recordAndShowCrash(throwable: Throwable) {
+        android.util.Log.e("TMTECLAS_CRASH", "Uncaught exception", throwable)
         val trace = try {
             android.util.Log.getStackTraceString(throwable)
         } catch (_: Throwable) {
