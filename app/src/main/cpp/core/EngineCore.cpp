@@ -1,12 +1,12 @@
 #include "EngineCore.h"
 
-namespace tm::core {
-
 namespace {
 float clamp01(float v) {
     return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
 }
 } // namespace
+
+namespace tm::core {
 
 void EngineCore::setSampleRate(int sampleRate) {
     if (sampleRate > 0) {
