@@ -86,11 +86,7 @@ catch (_: Throwable) {}
 
         setContent {
         // TMTECLAS_DIRECT_UPDATE_BTN
-        androidx.compose.foundation.layout.Column(
-            modifier = androidx.compose.ui.Modifier.padding(8.dp)
-        ) {
-            DirectApkUpdateButton()
-        }
+        DirectApkUpdateButton()
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
 
