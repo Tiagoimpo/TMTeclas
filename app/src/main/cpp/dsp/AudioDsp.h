@@ -343,4 +343,6 @@ public:
     static float softLimit(float x);
 };
 
+
+using Eq3Band = BiquadEq3Band;
 } // namespace tmt::dsp
