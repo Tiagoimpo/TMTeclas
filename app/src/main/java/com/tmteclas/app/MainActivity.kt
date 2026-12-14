@@ -319,6 +319,27 @@ class MainActivity : ComponentActivity() {
                         onDismissRequest = { diagText = null },
                         title = { androidx.compose.material3.Text("Diagnóstico TMTeclas") },
                         text = {
+                            androidx.compose.material3.Text(
+                                text = errMsg,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                            )
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.Button(onClick = {
+                                try { crashFile.delete() } catch (_: Throwable) {}
+                                try { AudioBridgeGuard.lastError = null } catch (_: Throwable) {}
+                                diagText = null
+                            }) {
+                                androidx.compose.material3.Text("Limpar e continuar")
+                            }
+                        }
+                    )
+                }
+                diagText?.let { errMsg ->
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { diagText = null },
+                        title = { androidx.compose.material3.Text("Diagnóstico TMTeclas") },
+                        text = {
                             androidx.compose.foundation.layout.Box(
                                 modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
                             ) {
