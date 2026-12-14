@@ -10,7 +10,9 @@ import java.util.Locale
 
 object AppCrashHandler {
     private const val TAG = "TMTECLAS_FATAL"
-    @Volatile private var installed = false
+
+    @Volatile
+    private var installed = false
 
     fun install(context: Context) {
         if (installed) return
@@ -42,13 +44,15 @@ object AppCrashHandler {
         if (context != null) {
             try {
                 File(context.filesDir, "tmteclas_crash.txt").writeText(report)
-            } catch (_: Throwable) {}
+            } catch (_: Throwable) {
+            }
             try {
                 val dl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 if (dl != null) {
                     File(dl, "TMTECLAS_ULTIMO_ERRO.txt").writeText(report)
                 }
-            } catch (_: Throwable) {}
+            } catch (_: Throwable) {
+            }
         }
     }
 }
