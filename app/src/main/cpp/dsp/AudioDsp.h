@@ -67,6 +67,19 @@ public:
         x1L_ = x1R_ = y1L_ = y1R_ = 0.0f;
     }
 
+
+    void configure(float sampleRate, float bassDb, float midDb, float trebleDb) noexcept {
+        setSampleRate(sampleRate);
+        setGainsDb(bassDb, midDb, trebleDb);
+    }
+
+    float process(float sample) noexcept {
+        float l = flushDenormal(sample);
+        float r = l;
+        processStereo(l, r);
+        return l;
+    }
+
     void processStereo(float& ioL, float& ioR) noexcept {
         const float outL = flushDenormal(ioL - x1L_ + r_ * y1L_);
         x1L_ = flushDenormal(ioL);
