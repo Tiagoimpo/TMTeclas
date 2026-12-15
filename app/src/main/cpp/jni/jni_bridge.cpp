@@ -9,67 +9,67 @@ tmt::audio::OboeAudioStream gAudio;
 extern "C" {
 
 JNIEXPORT jboolean JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeInit(JNIEnv* /*env*/, jobject /*thiz*/) {
+Java_com_tmteclas_app_MainActivity_nativeInit(JNIEnv* /*env*/, jobject /*thiz*/) {
     return gAudio.start() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeRelease(JNIEnv* /*env*/, jobject /*thiz*/) {
+Java_com_tmteclas_app_MainActivity_nativeRelease(JNIEnv* /*env*/, jobject /*thiz*/) {
     gAudio.stop();
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeSetMasterVolume(JNIEnv* /*env*/, jobject /*thiz*/, jfloat volume) {
+Java_com_tmteclas_app_MainActivity_nativeSetMasterVolume(JNIEnv* /*env*/, jobject /*thiz*/, jfloat volume) {
     gAudio.setMasterVolume(volume);
 }
 
 JNIEXPORT jfloat JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeGetMasterVolume(JNIEnv* /*env*/, jobject /*thiz*/) {
+Java_com_tmteclas_app_MainActivity_nativeGetMasterVolume(JNIEnv* /*env*/, jobject /*thiz*/) {
     return gAudio.getMasterVolume();
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeIsRunning(JNIEnv* /*env*/, jobject /*thiz*/) {
+Java_com_tmteclas_app_MainActivity_nativeIsRunning(JNIEnv* /*env*/, jobject /*thiz*/) {
     return gAudio.isRunning() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeNoteOn(JNIEnv* /*env*/, jobject /*thiz*/, jint midiNote, jfloat velocity, jint layer) {
+Java_com_tmteclas_app_MainActivity_nativeNoteOn(JNIEnv* /*env*/, jobject /*thiz*/, jint midiNote, jfloat velocity, jint layer) {
     gAudio.noteOn(midiNote, velocity, layer);
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeNoteOff(JNIEnv* /*env*/, jobject /*thiz*/, jint midiNote) {
+Java_com_tmteclas_app_MainActivity_nativeNoteOff(JNIEnv* /*env*/, jobject /*thiz*/, jint midiNote) {
     gAudio.noteOff(midiNote);
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeSetPitchBend(JNIEnv* /*env*/, jobject /*thiz*/, jfloat semitones) {
+Java_com_tmteclas_app_MainActivity_nativeSetPitchBend(JNIEnv* /*env*/, jobject /*thiz*/, jfloat semitones) {
     gAudio.setPitchBend(semitones);
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeSetSustain(JNIEnv* /*env*/, jobject /*thiz*/, jboolean down) {
+Java_com_tmteclas_app_MainActivity_nativeSetSustain(JNIEnv* /*env*/, jobject /*thiz*/, jboolean down) {
     gAudio.setSustain(down == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeSetReverbMix(JNIEnv* /*env*/, jobject /*thiz*/, jfloat mix) {
+Java_com_tmteclas_app_MainActivity_nativeSetReverbMix(JNIEnv* /*env*/, jobject /*thiz*/, jfloat mix) {
     gAudio.setReverbMix(mix);
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeSetEq(JNIEnv* /*env*/, jobject /*thiz*/, jfloat bassDb, jfloat midDb, jfloat trebleDb) {
+Java_com_tmteclas_app_MainActivity_nativeSetEq(JNIEnv* /*env*/, jobject /*thiz*/, jfloat bassDb, jfloat midDb, jfloat trebleDb) {
     gAudio.setEq(bassDb, midDb, trebleDb);
 }
 
 JNIEXPORT jint JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeGetActiveVoiceCount(JNIEnv* /*env*/, jobject /*thiz*/) {
+Java_com_tmteclas_app_MainActivity_nativeGetActiveVoiceCount(JNIEnv* /*env*/, jobject /*thiz*/) {
     return gAudio.getActiveVoiceCount();
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeLoadSoundFont(JNIEnv* env, jobject /*thiz*/, jint slotIndex, jstring pathStr) {
+Java_com_tmteclas_app_MainActivity_nativeLoadSoundFont(JNIEnv* env, jobject /*thiz*/, jint slotIndex, jstring pathStr) {
     if (pathStr == nullptr) return JNI_FALSE;
     const char* chars = env->GetStringUTFChars(pathStr, nullptr);
     std::string path(chars ? chars : "");
@@ -80,12 +80,12 @@ Java_com_tmtimbres_app_NativeEngineBridge_nativeLoadSoundFont(JNIEnv* env, jobje
 }
 
 JNIEXPORT void JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeSetPreset(JNIEnv* /*env*/, jobject /*thiz*/, jint bank, jint preset) {
+Java_com_tmteclas_app_MainActivity_nativeSetPreset(JNIEnv* /*env*/, jobject /*thiz*/, jint bank, jint preset) {
     gAudio.setPreset(bank, preset);
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_tmtimbres_app_NativeEngineBridge_nativeIsSoundFontLoaded(JNIEnv* /*env*/, jobject /*thiz*/) {
+Java_com_tmteclas_app_MainActivity_nativeIsSoundFontLoaded(JNIEnv* /*env*/, jobject /*thiz*/) {
     return gAudio.isSoundFontLoaded() ? JNI_TRUE : JNI_FALSE;
 }
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project("tmtimbres")
+project("tmteclas_audio")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,7 +8,7 @@ find_package(oboe REQUIRED CONFIG)
 find_library(log-lib log)
 
 add_library(
-    tmtimbres
+    tmteclas_audio
     SHARED
     core/EngineCore.cpp
     voices/VoiceManager.cpp
@@ -20,7 +20,7 @@ add_library(
 )
 
 target_include_directories(
-    tmtimbres
+    tmteclas_audio
     PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/core
@@ -32,7 +32,7 @@ target_include_directories(
 )
 
 target_link_libraries(
-    tmtimbres
+    tmteclas_audio
     oboe::oboe
     ${log-lib}
 )
