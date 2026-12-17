@@ -1242,6 +1242,39 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = {
+                        if (!isStageLocked) {
+                            extraFaders.add("Canal Extra ${extraFaders.size + 1}")
+                        }
+                    },
+                    modifier = Modifier.expandOnPress(1.06f),
+                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("+ Canal", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Button(
+                    onClick = {
+                        if (!isStageLocked) {
+                            hiddenFaders.clear()
+                            extraFaders.clear()
+                        }
+                    },
+                    modifier = Modifier.expandOnPress(1.06f),
+                    colors = ButtonDefaults.buttonColors(containerColor = neutralBorder),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("Limpar", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1365,6 +1398,64 @@ fun ExclusiveVsFullScreenModal(
                                         fontSize = 10.sp
                                     )
                                 }
+
+                    val activeTimbre = channelTimbres[idx] ?: "Timbre Padrão"
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .background(
+                                        color = if (effectiveAudible && (isPlaying || track.volume > 0.05f)) track.accent else neutralBorder,
+                                        shape = CircleShape
+                                    )
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (effectiveAudible) "LED ATIVO" else "LED OFF",
+                                color = if (effectiveAudible) track.accent else OledPalette.TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Button(
+                            onClick = { if (!isStageLocked) timbrePickerForChannel = idx },
+                            modifier = Modifier.expandOnPress(1.06f),
+                            colors = ButtonDefaults.buttonColors(containerColor = neutralBorder),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "Timbre: $activeTimbre",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Button(
+                            onClick = {
+                                if (!isStageLocked && idx !in hiddenFaders) {
+                                    hiddenFaders.add(idx)
+                                }
+                            },
+                            modifier = Modifier.expandOnPress(1.06f),
+                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentRed.copy(alpha = 0.25f)),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("Excluir", color = OledPalette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                             }
                         }
                     }
