@@ -1,15 +1,5 @@
 package com.tmteclas.app
 
-@Volatile var cleanToneImportEnabled: Boolean = true
-
-fun clearResidualTailBeforeToneChange() {
-    if (!cleanToneImportEnabled) return
-    safeAudio {
-        AudioBridge.nativeSetSustain(false)
-        AudioBridge.nativeAllNotesOff()
-    }
-}
-
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -42,6 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+
+@Volatile var cleanToneImportEnabled: Boolean = true
+
+fun clearResidualTailBeforeToneChange() {
+    if (!cleanToneImportEnabled) return
+    safeAudio {
+        AudioBridge.nativeSetSustain(false)
+        AudioBridge.nativeAllNotesOff()
+    }
+}
 
 object AudioBridge {
     val nativeLoaded: Boolean
