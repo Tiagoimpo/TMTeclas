@@ -449,6 +449,7 @@ fun ExclusiveVsFullScreenModal(
     var statusText by remember { mutableStateOf("Cofre offline ativo • Importe áudio ou link para separar") }
 
     var isPlaying by remember { mutableStateOf(false) }
+    val stemFxEnabled = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
     var progress by remember { mutableFloatStateOf(0f) }
 
     // Loop A-B para ensaio e palco
@@ -499,7 +500,8 @@ fun ExclusiveVsFullScreenModal(
         if (stemPlayers.isNotEmpty()) {
             stems.forEach { t ->
                 val audible = !t.muted && (!hasAnySolo || t.solo)
-                val vol = if (audible) t.volume.coerceIn(0f, 1f) else 0f
+                val fxBoost = if (stemFxEnabled[t.id] == true) 1.15f else 1.0f
+                val vol = if (audible) (t.volume * fxBoost).coerceIn(0f, 1f) else 0f
                 runCatching {
                     stemPlayers[t.id]?.setVolume(vol, vol)
                 }
@@ -1335,6 +1337,28 @@ fun ExclusiveVsFullScreenModal(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 )
+                                val fxOn = stemFxEnabled[track.id] == true
+                                Button(
+                                    onClick = {
+                                        if (!isStageLocked) {
+                                            stemFxEnabled[track.id] = !fxOn
+                                            applyTrackMixToPlayer()
+                                        }
+                                    },
+                                    modifier = Modifier.expandOnPress(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (fxOn) track.accent else neutralBorder
+                                    ),
+                                    shape = RoundedCornerShape(6.dp),
+                                    contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = if (fxOn) "FX ON" else "FX",
+                                        color = if (fxOn) Color.Black else Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 10.sp
+                                    )
+                                }
                             }
                         }
                     }
