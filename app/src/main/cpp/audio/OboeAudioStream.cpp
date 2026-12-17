@@ -18,32 +18,46 @@ bool OboeAudioStream::start() {
         return true;
     }
 
-    oboe::AudioStreamBuilder builder;
-    builder.setDirection(oboe::Direction::Output)
-        ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
-        ->setSharingMode(oboe::SharingMode::Exclusive)
-        ->setFormat(oboe::AudioFormat::Float)
-        ->setChannelCount(oboe::ChannelCount::Stereo)
-        ->setDataCallback(this);
-
-    oboe::Result result = builder.openStream(stream_);
-    if (result != oboe::Result::OK || stream_ == nullptr) {
-        LOGE("Erro ao abrir Oboe: %s", oboe::convertToText(result));
+    auto tryOpenAndStart = [&](oboe::SharingMode mode) -> oboe::Result {
         stream_.reset();
-        return false;
-    }
+        oboe::AudioStreamBuilder builder;
+        builder.setDirection(oboe::Direction::Output)
+            ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
+            ->setSharingMode(mode)
+            ->setUsage(oboe::Usage::Media)
+            ->setContentType(oboe::ContentType::Music)
+            ->setFormat(oboe::AudioFormat::Float)
+            ->setChannelCount(oboe::ChannelCount::Stereo)
+            ->setDataCallback(this);
 
-    int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
-    core_.setSampleRate(sr);
-    reverb_.setSampleRate(static_cast<float>(sr));
-    reverb_.setMix(core_.getReverbMix());
-    eq_.configure(static_cast<float>(sr), eqBass_.load(), eqMid_.load(), eqTreble_.load());
+        oboe::Result res = builder.openStream(stream_);
+        if (res != oboe::Result::OK || stream_ == nullptr) {
+            stream_.reset();
+            return res;
+        }
 
-    result = stream_->requestStart();
+        int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
+        core_.setSampleRate(sr);
+        reverb_.setSampleRate(static_cast<float>(sr));
+        reverb_.setMix(core_.getReverbMix());
+        eq_.configure(static_cast<float>(sr), eqBass_.load(), eqMid_.load(), eqTreble_.load());
+
+        res = stream_->requestStart();
+        if (res != oboe::Result::OK) {
+            stream_->close();
+            stream_.reset();
+            return res;
+        }
+        return oboe::Result::OK;
+    };
+
+    oboe::Result result = tryOpenAndStart(oboe::SharingMode::Exclusive);
     if (result != oboe::Result::OK) {
-        LOGE("Erro ao iniciar Oboe: %s", oboe::convertToText(result));
-        stream_->close();
-        stream_.reset();
+        LOGI("Exclusive indisponivel (%s), tentando Shared...", oboe::convertToText(result));
+        result = tryOpenAndStart(oboe::SharingMode::Shared);
+    }
+    if (result != oboe::Result::OK || stream_ == nullptr) {
+        LOGE("Erro ao abrir/iniciar Oboe: %s", oboe::convertToText(result));
         return false;
     }
 
@@ -182,7 +196,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             if (v.phase >= kTwoPi) {
                 v.phase -= kTwoPi;
             }
-            synthMono[i] += wave * v.velocity * v.env * 0.18f;
+            synthMono[i] += wave * v.velocity * v.env * 0.36f;
         }
     });
 
@@ -209,8 +223,10 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         float revR = 0.0f;
         reverb_.processStereo(panL, panR, revL, revR);
 
-        out[i * 2] = tmt::dsp::AudioDsp::softLimit(revL * masterVol);
-        out[i * 2 + 1] = tmt::dsp::AudioDsp::softLimit(revR * masterVol);
+        constexpr float kLiveBoost = 2.0f;
+        const float ampGain = masterVol * kLiveBoost;
+        out[i * 2] = tmt::dsp::AudioDsp::softLimit(revL * ampGain);
+        out[i * 2 + 1] = tmt::dsp::AudioDsp::softLimit(revR * ampGain);
     }
 
     return oboe::DataCallbackResult::Continue;
