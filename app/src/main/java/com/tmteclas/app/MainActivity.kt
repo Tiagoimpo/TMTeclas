@@ -486,23 +486,35 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestPlaybackFocus() {
-        val am = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val attrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build()
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(attrs)
-                .setAcceptsDelayedFocusGain(true)
-                .build()
-            focusRequest = req
-            am.requestAudioFocus(req)
-        } else {
-            @Suppress("DEPRECATION")
-            am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
-        }
-    }
+      val am = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          val attrs = AudioAttributes.Builder()
+              .setUsage(AudioAttributes.USAGE_MEDIA)
+              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+              .build()
+          val listener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+              when (focusChange) {
+                  AudioManager.AUDIOFOCUS_LOSS,
+                  AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                      safeAudio { AudioBridge.nativeAllNotesOff() }
+                  }
+                  AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                      // Mantém o áudio estável ao vivo sem derrubar o motor
+                  }
+              }
+          }
+          val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+              .setAudioAttributes(attrs)
+              .setAcceptsDelayedFocusGain(true)
+              .setOnAudioFocusChangeListener(listener)
+              .build()
+          focusRequest = req
+          am.requestAudioFocus(req)
+      } else {
+          @Suppress("DEPRECATION")
+          am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+      }
+  }
 
     override fun onDestroy() {
         super.onDestroy()
