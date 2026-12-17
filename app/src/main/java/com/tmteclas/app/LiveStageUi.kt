@@ -140,6 +140,14 @@ private fun ConsoleKnob(
     size: Dp = 44.dp,
     valueText: String? = null
 ) {
+    val channelCustomTimbres = remember { androidx.compose.runtime.mutableStateMapOf<Int, String>() }
+    val hiddenChannelIndices = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
+    var showRestoreBar by remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    val hiddenStripChannels = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
+    var extraStripChannels by remember { androidx.compose.runtime.mutableStateOf(0) }
+    var activeTimbreChannel by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+
     val clamped = value.coerceIn(0f, 1f)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1917,6 +1925,15 @@ fun TMTeclasStageScreen(
                             color = OledPalette.AccentCyan,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "×",
+                            color = OledPalette.AccentRed,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                if (layer.index !in hiddenChannelIndices) hiddenChannelIndices.add(layer.index)
+                            }
                         )
                         Text(
                             text = "${(masterVolume * 100).roundToInt()}%",
