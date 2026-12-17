@@ -2,6 +2,9 @@ package com.tmteclas.app
 
 import android.content.Context
 import android.content.res.Configuration
+import android.media.AudioManager
+import android.media.midi.MidiManager
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,9 +110,12 @@ data class LayerUiState(
 
 private enum class StageTab(val label: String) {
     PALCO("PALCO"),
-    TIMBRES("TIMBRES"),
-    MIDI("MIDI"),
     TECLADO("TECLADO")
+}
+
+private enum class ConfigSection(val label: String) {
+    TIMBRES("PASTA TIMBRES"),
+    MIDI_AUDIO("PASTA MIDI & ÁUDIO")
 }
 
 private enum class KeyFormat(val label: String) {
@@ -528,7 +534,6 @@ private fun SecondIndependentKeyboardModal(
                     )
                 )
         ) {
-            // Fundo decorativo de palco / ondas luminosas por trás
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -568,7 +573,6 @@ private fun SecondIndependentKeyboardModal(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Topo do Segundo Teclado (Independente do MIDI externo)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -620,7 +624,6 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                // Barra de Timbres + Importar + Formato das Teclas
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -742,7 +745,6 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                // Knobs e Efeitos próprios do Segundo Teclado
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1420).copy(alpha = 0.88f)),
                     shape = RoundedCornerShape(10.dp),
@@ -802,7 +804,6 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                // Controles de tamanho e quantidade de teclas do Segundo Teclado
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -876,7 +877,6 @@ private fun SecondIndependentKeyboardModal(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Teclado principal do modal em tela cheia
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
                         val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
@@ -889,6 +889,433 @@ private fun SecondIndependentKeyboardModal(
                     keyFormat = keyFormat,
                     accentColor = OledPalette.AccentPurple
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TmTimbresConfigSheet(
+    activeSection: ConfigSection,
+    onSelectSection: (ConfigSection) -> Unit,
+    activeSlot: LayerUiState,
+    toneLibrary: List<ImportedToneItem>,
+    midiStatus: String,
+    lastMidiSummary: String,
+    midiLearnArmed: Boolean,
+    learnTargetAction: String,
+    learnTargetSlot: Int,
+    midiRules: List<MidiMappingRule>,
+    onImportSingleFile: () -> Unit,
+    onImportFolder: () -> Unit,
+    onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
+    onArmMidiLearn: (String, Int) -> Unit,
+    onCancelMidiLearn: () -> Unit,
+    onDeleteMidiRule: (String) -> Unit,
+    onRescanMidi: () -> Unit,
+    onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    var selectedAction by remember(learnTargetAction) { mutableStateOf(learnTargetAction) }
+    var selectedTargetSlot by remember(learnTargetSlot) { mutableIntStateOf(learnTargetSlot) }
+
+    val midiControllers = remember(context, midiStatus) {
+        val list = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val mm = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
+            val infos = mm?.devices ?: emptyArray()
+            infos.forEach { info ->
+                val name = info.properties.getString(MidiManager.UsbMidiDeviceInfo.PROPERTY_NAME)
+                    ?: info.properties.getString(MidiManager.UsbMidiDeviceInfo.PROPERTY_PRODUCT)
+                    ?: "Controlador MIDI #${info.id}"
+                list.add("$name (ID ${info.id})")
+            }
+        }
+        if (list.isEmpty()) list.add("Auto / Qualquer Controlador USB & BLE")
+        list
+    }
+    var selectedController by remember(midiControllers) { mutableStateOf(midiControllers.first()) }
+
+    val audioDevices = remember(context) {
+        val list = mutableListOf<String>()
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && am != null) {
+            val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            outs.forEach { dev ->
+                val label = dev.productName?.toString()?.takeIf { it.isNotBlank() }
+                    ?: when (dev.type) {
+                        android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Alto-falante do Aparelho"
+                        android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Fone com Fio"
+                        android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Headset com Fio"
+                        android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
+                        android.media.AudioDeviceInfo.TYPE_USB_DEVICE -> "Placa / Interface USB Áudio"
+                        android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Áudio Bluetooth"
+                        else -> "Saída de Áudio #${dev.id}"
+                    }
+                list.add("$label (ID ${dev.id})")
+            }
+        }
+        if (list.isEmpty()) list.add("Saída Padrão do Sistema")
+        list.distinct()
+    }
+    var selectedAudioDevice by remember(audioDevices) { mutableStateOf(audioDevices.first()) }
+
+    val latencyOptions = listOf("Ultra Baixa (2.5ms)", "Baixa (5ms)", "Estável (10ms)", "Segura (20ms)")
+    var selectedLatency by remember { mutableStateOf(latencyOptions[1]) }
+
+    val qualityOptions = listOf(
+        "Máxima 48kHz / 24-bit / 128 Vozes",
+        "Alta 48kHz / 16-bit / 64 Vozes",
+        "Padrão 44.1kHz / 16-bit / 32 Vozes"
+    )
+    var selectedQuality by remember { mutableStateOf(qualityOptions.first()) }
+
+    val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B111A)),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.5.dp, OledPalette.AccentAmber, RoundedCornerShape(12.dp))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Cabeçalho do painel expansível TM TIMBRES
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "TM TIMBRES",
+                        color = OledPalette.AccentAmber,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp
+                    )
+                    ConfigSection.entries.forEach { sec ->
+                        val active = activeSection == sec
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(if (active) OledPalette.AccentAmber else OledPalette.SurfaceActive)
+                                .clickable { onSelectSection(sec) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = sec.label,
+                                color = if (active) Color.Black else OledPalette.TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
+                }
+
+                IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "Fechar TM Timbres", tint = OledPalette.TextPrimary)
+                }
+            }
+
+            when (activeSection) {
+                ConfigSection.TIMBRES -> {
+                    Text(
+                        text = "Pasta de Timbres • ${activeSlot.title} (${activeSlot.soundName})",
+                        color = OledPalette.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onImportSingleFile,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Default.UploadFile, contentDescription = null, tint = Color.Black, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Arquivo", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
+                        Button(
+                            onClick = onImportFolder,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color.Black, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Pasta", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (activeSlot.soundPath.isEmpty()) OledPalette.SurfaceActive else OledPalette.Background)
+                            .clickable { onSelectToneForSlot(activeSlot.index, null) }
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Sinus / Base (Interno)", color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("USAR", color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().height(160.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        items(toneLibrary, key = { it.internalPath }) { item ->
+                            val selected = activeSlot.soundPath == item.internalPath
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (selected) OledPalette.SurfaceActive else OledPalette.Background)
+                                    .border(1.dp, if (selected) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                    .clickable { onSelectToneForSlot(activeSlot.index, item) }
+                                    .padding(8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = OledPalette.AccentCyan, modifier = Modifier.size(15.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Column {
+                                        Text(
+                                            text = "${item.displayName} [${item.format}]",
+                                            color = OledPalette.TextPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = item.folderPath,
+                                            color = OledPalette.TextSecondary,
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Text(item.status, color = OledPalette.AccentGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+
+                ConfigSection.MIDI_AUDIO -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(250.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Escolher Controlador MIDI
+                        Text("CONTROLADOR MIDI ($midiStatus)", color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            midiControllers.forEach { ctrl ->
+                                val active = selectedController == ctrl
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                        .clickable { selectedController = ctrl }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = ctrl,
+                                        color = if (active) Color.Black else OledPalette.TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                            IconButton(onClick = onRescanMidi, modifier = Modifier.size(28.dp)) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Rescanear MIDI", tint = OledPalette.AccentCyan)
+                            }
+                        }
+
+                        // Escolher Placa / Dispositivo de Áudio
+                        Text("PLACA / SAÍDA DE ÁUDIO", color = OledPalette.AccentGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            audioDevices.forEach { dev ->
+                                val active = selectedAudioDevice == dev
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (active) OledPalette.AccentGreen else OledPalette.SurfaceActive)
+                                        .clickable { selectedAudioDevice = dev }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = dev,
+                                        color = if (active) Color.Black else OledPalette.TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        // Controle de Áudio: Latência
+                        Text("LATÊNCIA DO MOTOR DE ÁUDIO", color = OledPalette.AccentAmber, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            latencyOptions.forEach { lat ->
+                                val active = selectedLatency == lat
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (active) OledPalette.AccentAmber else OledPalette.SurfaceActive)
+                                        .clickable { selectedLatency = lat }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = lat,
+                                        color = if (active) Color.Black else OledPalette.TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        // Controle de Áudio: Qualidade Máxima
+                        Text("QUALIDADE MÁXIMA (SAMPLE RATE & POLIFONIA)", color = OledPalette.AccentPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            qualityOptions.forEach { qual ->
+                                val active = selectedQuality == qual
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (active) OledPalette.AccentPurple else OledPalette.SurfaceActive)
+                                        .clickable { selectedQuality = qual }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = qual,
+                                        color = if (active) Color.White else OledPalette.TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = OledPalette.BorderSubtle)
+
+                        // MIDI Learn & Regras
+                        Text("MIDI LEARN ($lastMidiSummary)", color = OledPalette.TextSecondary, fontSize = 9.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            actions.forEach { act ->
+                                val active = selectedAction == act
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                        .clickable { selectedAction = act }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(act, color = if (active) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            for (s in 0..7) {
+                                val active = selectedTargetSlot == s
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (active) OledPalette.AccentGreen else OledPalette.SurfaceActive)
+                                        .clickable { selectedTargetSlot = s }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text("Slot ${s + 1}", color = if (active) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                if (midiLearnArmed) onCancelMidiLearn()
+                                else onArmMidiLearn(selectedAction, selectedTargetSlot)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (midiLearnArmed) OledPalette.AccentAmber else OledPalette.AccentGreen
+                            ),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = if (midiLearnArmed) "OUVINDO CONTROLE... (CANCELAR)" else "ATIVAR MIDI LEARN",
+                                color = Color.Black,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        midiRules.forEach { rule ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(OledPalette.Background)
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${rule.controlType} ${rule.controlNumber} -> ${rule.targetAction} [S${rule.slotIndex + 1}]",
+                                    color = OledPalette.TextPrimary,
+                                    fontSize = 10.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "Remover",
+                                    color = OledPalette.AccentRed,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clickable { onDeleteMidiRule(rule.id) }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -924,15 +1351,15 @@ fun TMTeclasStageScreen(
     onRescanMidi: () -> Unit
 ) {
     var currentTab by remember { mutableStateOf(StageTab.PALCO) }
-    var selectedAction by remember(learnTargetAction) { mutableStateOf(learnTargetAction) }
-    var selectedTargetSlot by remember(learnTargetSlot) { mutableIntStateOf(learnTargetSlot) }
+    var tmTimbresExpanded by remember { mutableStateOf(false) }
+    var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
+
     val fxBySlot = remember { mutableStateMapOf<Int, ChannelFxState>() }
     var masterReverb by remember { mutableFloatStateOf(0.28f) }
     var masterDelay by remember { mutableFloatStateOf(0.15f) }
     var masterChorus by remember { mutableFloatStateOf(0.12f) }
     var masterComp by remember { mutableFloatStateOf(0.40f) }
 
-    // Controles ao vivo da aba TECLADO
     var keyboardWhiteKeys by remember { mutableIntStateOf(14) }
     var keyboardOctaveShift by remember { mutableIntStateOf(0) }
     var keyboardHeightDp by remember { mutableIntStateOf(124) }
@@ -976,25 +1403,27 @@ fun TMTeclasStageScreen(
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        // Barra superior: TM TECLAS + PALCO + TECLADO + botão TM TIMBRES + PANIC
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .background(OledPalette.SurfaceCard)
                 .border(1.dp, OledPalette.BorderSubtle, RoundedCornerShape(10.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(modifier = Modifier.weight(if (isLandscape) 0.9f else 1f)) {
+            Column(modifier = Modifier.weight(0.95f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "TM TECLAS",
                         color = palette.textPrimary,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp
+                        fontSize = 13.sp,
+                        maxLines = 1
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
@@ -1008,7 +1437,7 @@ fun TMTeclasStageScreen(
                                 selectedTheme = next
                                 prefs.edit().putString("theme_type", next.name).apply()
                             }
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .padding(horizontal = 5.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = when (selectedTheme) {
@@ -1018,7 +1447,7 @@ fun TMTeclasStageScreen(
                             },
                             color = palette.accentPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
+                            fontSize = 8.sp
                         )
                     }
                 }
@@ -1031,68 +1460,53 @@ fun TMTeclasStageScreen(
                 )
             }
 
-            if (isLandscape) {
-                Row(modifier = Modifier.weight(1.6f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    StageTab.entries.forEach { tab ->
-                        val active = currentTab == tab
-                        val title = if (tab == StageTab.TIMBRES) "TIMBRES (${toneLibrary.size})" else tab.label
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
-                                .clickable { currentTab = tab }
-                                .padding(vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = title,
-                                color = if (active) Color.Black else OledPalette.TextPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                maxLines = 1
-                            )
+            StageTab.entries.forEach { tab ->
+                val active = currentTab == tab && !tmTimbresExpanded
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                        .clickable {
+                            tmTimbresExpanded = false
+                            currentTab = tab
                         }
-                    }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = tab.label,
+                        color = if (active) Color.Black else OledPalette.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        maxLines = 1
+                    )
                 }
+            }
+
+            // Botão único TM TIMBRES que expande Timbres + MIDI/Áudio
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(if (tmTimbresExpanded) OledPalette.AccentAmber else OledPalette.SurfaceActive)
+                    .border(1.dp, OledPalette.AccentAmber, RoundedCornerShape(7.dp))
+                    .clickable { tmTimbresExpanded = !tmTimbresExpanded }
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "TM TIMBRES",
+                    color = if (tmTimbresExpanded) Color.Black else OledPalette.AccentAmber,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
             }
 
             Button(
                 onClick = onPanic,
                 colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentRed),
                 shape = RoundedCornerShape(7.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("PANIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-            }
-        }
-
-        if (!isLandscape) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                StageTab.entries.forEach { tab ->
-                    val active = currentTab == tab
-                    val title = if (tab == StageTab.TIMBRES) "TIMBRES (${toneLibrary.size})" else tab.label
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
-                            .clickable { currentTab = tab }
-                            .padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = title,
-                            color = if (active) Color.Black else OledPalette.TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            maxLines = 1
-                        )
-                    }
-                }
+                Text("PANIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 9.sp)
             }
         }
 
@@ -1106,6 +1520,32 @@ fun TMTeclasStageScreen(
                 modifier = Modifier.fillMaxWidth().height(3.dp),
                 color = OledPalette.AccentGreen,
                 trackColor = OledPalette.BorderSubtle
+            )
+        }
+
+        if (tmTimbresExpanded) {
+            TmTimbresConfigSheet(
+                activeSection = activeConfigSection,
+                onSelectSection = { activeConfigSection = it },
+                activeSlot = activeSlot,
+                toneLibrary = toneLibrary,
+                midiStatus = midiStatus,
+                lastMidiSummary = lastMidiSummary,
+                midiLearnArmed = midiLearnArmed,
+                learnTargetAction = learnTargetAction,
+                learnTargetSlot = learnTargetSlot,
+                midiRules = midiRules,
+                onImportSingleFile = onImportSingleFile,
+                onImportFolder = onImportFolder,
+                onSelectToneForSlot = { idx, tone ->
+                    onSelectToneForSlot(idx, tone)
+                    tmTimbresExpanded = false
+                },
+                onArmMidiLearn = onArmMidiLearn,
+                onCancelMidiLearn = onCancelMidiLearn,
+                onDeleteMidiRule = onDeleteMidiRule,
+                onRescanMidi = onRescanMidi,
+                onClose = { tmTimbresExpanded = false }
             )
         }
 
@@ -1152,10 +1592,13 @@ fun TMTeclasStageScreen(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(5.dp))
                                                 .background(OledPalette.SurfaceActive)
-                                                .clickable { currentTab = StageTab.TIMBRES }
+                                                .clickable {
+                                                    activeConfigSection = ConfigSection.TIMBRES
+                                                    tmTimbresExpanded = true
+                                                }
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
-                                            Text("Timbre", color = OledPalette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                            Text("Timbre", color = OledPalette.AccentAmber, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                         }
                                         Box(
                                             modifier = Modifier
@@ -1436,259 +1879,6 @@ fun TMTeclasStageScreen(
                     }
                 }
 
-                StageTab.TIMBRES -> {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "TIMBRES PARA ${activeSlot.title}",
-                                color = palette.textPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = onImportSingleFile,
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Icon(Icons.Default.UploadFile, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Arquivo", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                }
-                                Button(
-                                    onClick = onImportFolder,
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Pasta", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (activeSlot.soundPath.isEmpty()) OledPalette.SurfaceActive else OledPalette.Background.copy(alpha = 0.5f))
-                                    .clickable {
-                                        onSelectToneForSlot(activeSlot.index, null)
-                                        currentTab = StageTab.PALCO
-                                    }
-                                    .padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text("Sinus / Base (Interno)", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                    Text("Sintético instantâneo", color = palette.textSecondary, fontSize = 10.sp)
-                                }
-                                Text("USAR", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            }
-
-                            HorizontalDivider(color = OledPalette.BorderSubtle)
-
-                            LazyColumn(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                items(toneLibrary, key = { it.internalPath }) { item ->
-                                    val selected = activeSlot.soundPath == item.internalPath
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(if (selected) OledPalette.SurfaceActive else OledPalette.Background.copy(alpha = 0.5f))
-                                            .border(1.dp, if (selected) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                onSelectToneForSlot(activeSlot.index, item)
-                                                currentTab = StageTab.PALCO
-                                            }
-                                            .padding(10.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.MusicNote, contentDescription = null, tint = OledPalette.AccentCyan, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Column {
-                                                Text(
-                                                    text = "${item.displayName} [${item.format}]",
-                                                    color = palette.textPrimary,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 12.sp,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Text(
-                                                    text = item.folderPath,
-                                                    color = palette.textSecondary,
-                                                    fontSize = 10.sp,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            text = item.status,
-                                            color = palette.accentActive,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                StageTab.MIDI -> {
-                    val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("MIDI LEARN & REGRAS", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("$midiStatus • $lastMidiSummary", color = palette.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                IconButton(onClick = onRescanMidi) {
-                                    Icon(Icons.Default.Refresh, contentDescription = "Rescanear MIDI", tint = OledPalette.AccentCyan)
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                actions.forEach { act ->
-                                    val active = selectedAction == act
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
-                                            .clickable { selectedAction = act }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(
-                                            text = act,
-                                            color = if (active) Color.Black else OledPalette.TextPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp
-                                        )
-                                    }
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                for (s in 0..7) {
-                                    val active = selectedTargetSlot == s
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(if (active) OledPalette.AccentGreen else OledPalette.SurfaceActive)
-                                            .clickable { selectedTargetSlot = s }
-                                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                                    ) {
-                                        Text(
-                                            text = "Slot ${s + 1}",
-                                            color = if (active) Color.Black else OledPalette.TextPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp
-                                        )
-                                    }
-                                }
-                            }
-
-                            Button(
-                                onClick = {
-                                    if (midiLearnArmed) onCancelMidiLearn()
-                                    else onArmMidiLearn(selectedAction, selectedTargetSlot)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (midiLearnArmed) OledPalette.AccentAmber else OledPalette.AccentGreen
-                                ),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = if (midiLearnArmed) "OUVINDO CONTROLE... (CANCELAR)" else "ATIVAR MIDI LEARN",
-                                    color = Color.Black,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp
-                                )
-                            }
-
-                            HorizontalDivider(color = OledPalette.BorderSubtle)
-
-                            LazyColumn(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                items(midiRules, key = { it.id }) { rule ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(OledPalette.Background.copy(alpha = 0.6f))
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "${rule.controlType} ${rule.controlNumber} -> ${rule.targetAction} [S${rule.slotIndex + 1}]",
-                                            color = palette.textPrimary,
-                                            fontSize = 11.sp,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Text(
-                                            text = "Remover",
-                                            color = OledPalette.AccentRed,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.clickable { onDeleteMidiRule(rule.id) }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 StageTab.TECLADO -> {
                     val effectiveStartNote = (48 + keyboardOctaveShift * 12).coerceIn(24, 84)
                     Column(
@@ -1697,7 +1887,6 @@ fun TMTeclasStageScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Painel de personalização ao vivo + Botão SEGUNDO TECLADO
                         Card(
                             colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
                             shape = RoundedCornerShape(12.dp),
@@ -1743,7 +1932,6 @@ fun TMTeclasStageScreen(
                                     }
                                 }
 
-                                // Seletor de formato das teclas
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1770,7 +1958,6 @@ fun TMTeclasStageScreen(
                                     }
                                 }
 
-                                // Controles de tamanho e quantidade de teclas
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1836,7 +2023,6 @@ fun TMTeclasStageScreen(
                             }
                         }
 
-                        // Teclado principal personalizável na aba TECLADO
                         CustomizablePianoKeyboard(
                             onNoteOn = { note, vel -> onTriggerQuickPad(note, vel) },
                             onNoteOff = { note -> onReleaseQuickPad(note) },
@@ -1847,7 +2033,6 @@ fun TMTeclasStageScreen(
                             accentColor = OledPalette.AccentCyan
                         )
 
-                        // Pads rápidos compactos abaixo
                         Card(
                             colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
                             shape = RoundedCornerShape(12.dp),
