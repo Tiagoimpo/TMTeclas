@@ -1594,6 +1594,8 @@ fun TMTeclasStageScreen(
                 shape = RoundedCornerShape(7.dp),
                 contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
             ) {
+                Text("CIFRAS", modifier = Modifier.clickable { showChordSheet = true })
+                Spacer(Modifier.width(6.dp))
                 Text("PANIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 9.sp)
             }
         }
@@ -2155,5 +2157,9 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 }
             }
         }
+    }
+
+    if (showChordSheet) {
+        ChordSheetOverlay(onClose = { showChordSheet = false })
     }
 }
