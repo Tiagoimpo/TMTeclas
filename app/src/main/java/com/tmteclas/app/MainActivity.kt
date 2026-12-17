@@ -146,6 +146,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+
 @Volatile var cleanToneImportEnabled: Boolean = true
 
 fun clearResidualTailBeforeToneChange() {
@@ -156,7 +157,7 @@ fun clearResidualTailBeforeToneChange() {
     }
 }
 
-                fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
+fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
                     if (tone == null) {
                         layers[slotIndex] = layers[slotIndex].copy(
