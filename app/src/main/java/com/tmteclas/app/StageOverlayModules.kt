@@ -474,6 +474,8 @@ fun ExclusiveVsFullScreenModal(
     }
 
     val mediaPlayer = remember { MediaPlayer() }
+    val stemPlayers = remember { androidx.compose.runtime.mutableStateMapOf<String, MediaPlayer>() }
+    var activeVaultDir by remember { mutableStateOf<java.io.File?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -481,20 +483,60 @@ fun ExclusiveVsFullScreenModal(
                 if (mediaPlayer.isPlaying) mediaPlayer.stop()
                 mediaPlayer.release()
             }
+            stemPlayers.values.forEach { mp ->
+                runCatching {
+                    if (mp.isPlaying) mp.stop()
+                    mp.release()
+                }
+            }
+            stemPlayers.clear()
         }
     }
 
     val hasAnySolo = stems.any { it.solo }
 
     fun applyTrackMixToPlayer() {
-        val audibleVolumes = stems.map { t ->
-            val audible = !t.muted && (!hasAnySolo || t.solo)
-            if (audible) t.volume.coerceIn(0f, 1f) else 0f
+        if (stemPlayers.isNotEmpty()) {
+            stems.forEach { t ->
+                val audible = !t.muted && (!hasAnySolo || t.solo)
+                val vol = if (audible) t.volume.coerceIn(0f, 1f) else 0f
+                runCatching {
+                    stemPlayers[t.id]?.setVolume(vol, vol)
+                }
+            }
+        } else {
+            val audibleVolumes = stems.map { t ->
+                val audible = !t.muted && (!hasAnySolo || t.solo)
+                if (audible) t.volume.coerceIn(0f, 1f) else 0f
+            }
+            val combined = if (audibleVolumes.isEmpty()) 0f else audibleVolumes.maxOrNull() ?: 0f
+            runCatching {
+                mediaPlayer.setVolume(combined, combined)
+            }
         }
-        val combined = if (audibleVolumes.isEmpty()) 0f else audibleVolumes.maxOrNull() ?: 0f
-        runCatching {
-            mediaPlayer.setVolume(combined, combined)
+    }
+
+    fun loadRealStemsFromVault(stemDir: java.io.File) {
+        stemPlayers.values.forEach { mp ->
+            runCatching {
+                if (mp.isPlaying) mp.stop()
+                mp.release()
+            }
         }
+        stemPlayers.clear()
+        val wavFiles = stemDir.listFiles { f -> f.isFile && f.name.lowercase().endsWith(".wav") }.orEmpty()
+        wavFiles.forEach { wav ->
+            val id = wav.nameWithoutExtension.lowercase()
+            runCatching {
+                val mp = MediaPlayer().apply {
+                    setDataSource(wav.absolutePath)
+                    prepare()
+                }
+                stemPlayers[id] = mp
+            }
+        }
+        activeVaultDir = if (stemPlayers.isNotEmpty()) stemDir else null
+        applyTrackMixToPlayer()
     }
 
     fun buildCacheKey(sourceLabel: String, uri: Uri?): String {
@@ -527,7 +569,8 @@ fun ExclusiveVsFullScreenModal(
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         separationProgress = 1f
                         isSeparatingBackground = false
-                        statusText = "Carregado do cofre offline ($cacheKey)"
+                        loadRealStemsFromVault(stemDir)
+                        statusText = if (stemPlayers.isNotEmpty()) "Stems reais carregados (${stemPlayers.size} faixas)" else "Carregado do cofre offline ($cacheKey)"
                         completedBanner = "VS já estava no cofre offline — carregado instantaneamente!"
                     }
                     return@withContext
@@ -620,7 +663,8 @@ fun ExclusiveVsFullScreenModal(
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     separationProgress = 1f
                     isSeparatingBackground = false
-                    statusText = "Salvo no cofre offline: ${stemDir.name}"
+                    loadRealStemsFromVault(stemDir)
+                    statusText = if (stemPlayers.isNotEmpty()) "Stems reais prontos (${stemPlayers.size} faixas)" else "Salvo no cofre offline: ${stemDir.name}"
                     completedBanner = "Separação concluída e salva no cofre offline ($sourceLabel)"
                 }
                 } catch (e: Exception) {
@@ -1011,14 +1055,18 @@ fun ExclusiveVsFullScreenModal(
                         Button(
                             onClick = {
                                 if (isPlaying) {
-                                    runCatching { if (mediaPlayer.isPlaying) mediaPlayer.pause() }
+                                    if (stemPlayers.isNotEmpty()) {
+                                        stemPlayers.values.forEach { mp -> runCatching { if (mp.isPlaying) mp.pause() } }
+                                    } else {
+                                        runCatching { if (mediaPlayer.isPlaying) mediaPlayer.pause() }
+                                    }
                                     isPlaying = false
                                 } else {
-                                    if (importedUri != null) {
-                                        runCatching {
-                                            applyTrackMixToPlayer()
-                                            mediaPlayer.start()
-                                        }
+                                    applyTrackMixToPlayer()
+                                    if (stemPlayers.isNotEmpty()) {
+                                        stemPlayers.values.forEach { mp -> runCatching { mp.start() } }
+                                    } else if (importedUri != null) {
+                                        runCatching { mediaPlayer.start() }
                                     }
                                     isPlaying = true
                                 }
@@ -1044,9 +1092,18 @@ fun ExclusiveVsFullScreenModal(
                         }
                         Button(
                             onClick = {
-                                runCatching {
-                                    if (mediaPlayer.isPlaying) mediaPlayer.pause()
-                                    mediaPlayer.seekTo(0)
+                                if (stemPlayers.isNotEmpty()) {
+                                    stemPlayers.values.forEach { mp ->
+                                        runCatching {
+                                            if (mp.isPlaying) mp.pause()
+                                            mp.seekTo(0)
+                                        }
+                                    }
+                                } else {
+                                    runCatching {
+                                        if (mediaPlayer.isPlaying) mediaPlayer.pause()
+                                        mediaPlayer.seekTo(0)
+                                    }
                                 }
                                 isPlaying = false
                                 progress = 0f
