@@ -1430,6 +1430,8 @@ fun TMTeclasStageScreen(
     var keyboardHeightDp by remember { mutableIntStateOf(96) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
     var showSecondKeyboard by remember { mutableStateOf(false) }
+    var showFadersFullScreen by remember { mutableStateOf(false) }
+    var showVsExclusive by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -1459,6 +1461,28 @@ fun TMTeclasStageScreen(
             onTriggerIndependentNote = { note, vel, _ -> onTriggerQuickPad(note, vel) },
             onReleaseIndependentNote = { note -> onReleaseQuickPad(note) },
             onDismiss = { showSecondKeyboard = false }
+        )
+    }
+
+    if (showFadersFullScreen) {
+        MirroredFadersFullScreenModal(
+            layers = layers,
+            selectedSlotIndex = selectedSlotIndex,
+            masterVolume = masterVolume,
+            fxBySlot = fxBySlot,
+            onSelectSlot = onSelectSlot,
+            onToggleSlot = onToggleSlot,
+            onChangeSlotVolume = onChangeSlotVolume,
+            onChangeMasterVolume = onChangeMasterVolume,
+            onUpdateChannelFx = { slotIdx, updatedFx -> fxBySlot[slotIdx] = updatedFx },
+            onPanic = onPanic,
+            onDismiss = { showFadersFullScreen = false }
+        )
+    }
+
+    if (showVsExclusive) {
+        ExclusiveVsFullScreenModal(
+            onDismiss = { showVsExclusive = false }
         )
     }
 
@@ -1949,6 +1973,33 @@ fun TMTeclasStageScreen(
                             fontSize = 10.sp,
                             modifier = Modifier.weight(1f)
                         )
+Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Button(
+                                onClick = { showFadersFullScreen = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
+                                shape = RoundedCornerShape(7.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "FADERS",
+                                    color = Color.Black,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 9.sp
+                                )
+                            }
+                            Button(
+                                onClick = { showVsExclusive = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
+                                shape = RoundedCornerShape(7.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "VS",
+                                    color = Color.Black,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 9.sp
+                                )
+                            }
                         Button(
                             onClick = { showSecondKeyboard = true },
                             colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentPurple),
@@ -1961,6 +2012,7 @@ fun TMTeclasStageScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 9.sp
                             )
+                        }
                         }
                     }
 
