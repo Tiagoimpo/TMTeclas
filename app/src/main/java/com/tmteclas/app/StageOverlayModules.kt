@@ -1345,7 +1345,9 @@ fun ExclusiveVsFullScreenModal(
                                             applyTrackMixToPlayer()
                                         }
                                     },
-                                    modifier = Modifier.expandOnPress(),
+                                    modifier = Modifier
+                                        .expandOnPress(1.09f)
+                                        .growWithValue(if (fxOn) 1f else 0f, 0.05f),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = if (fxOn) track.accent else neutralBorder
                                     ),
