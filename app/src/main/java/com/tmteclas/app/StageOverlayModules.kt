@@ -530,7 +530,7 @@ fun ExclusiveVsFullScreenModal(
                         statusText = "Carregado do cofre offline ($cacheKey)"
                         completedBanner = "VS já estava no cofre offline — carregado instantaneamente!"
                     }
-                    return@launch
+                    return@withContext
                 }
 
                 stemDir.mkdirs()
