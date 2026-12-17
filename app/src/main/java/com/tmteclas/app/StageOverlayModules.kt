@@ -1,6 +1,8 @@
 package com.tmteclas.app
 
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.ToneGenerator
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -448,6 +450,18 @@ fun ExclusiveVsFullScreenModal(
     var isPlaying by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
 
+    // Loop A-B para ensaio e palco
+    var loopStart by remember { mutableStateOf<Float?>(null) }
+    var loopEnd by remember { mutableStateOf<Float?>(null) }
+
+    // Trava de segurança (Modo Show)
+    var isStageLocked by remember { mutableStateOf(false) }
+
+    // Metrônomo nativo leve (BPM + pulso visual)
+    var metronomeEnabled by remember { mutableStateOf(false) }
+    var metronomeBpm by remember { mutableIntStateOf(120) }
+    var metronomeBeat by remember { mutableIntStateOf(0) }
+
     val stems = remember {
         mutableStateListOf(
             VsStemTrack("vocals", "Voz / Vocal", OledPalette.AccentCyan, 0.90f),
@@ -614,6 +628,27 @@ fun ExclusiveVsFullScreenModal(
         }
     }
 
+    LaunchedEffect(metronomeEnabled, metronomeBpm) {
+        if (!metronomeEnabled) {
+            metronomeBeat = 0
+            return@LaunchedEffect
+        }
+        val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }.getOrNull()
+        try {
+            var beat = 0
+            while (metronomeEnabled) {
+                metronomeBeat = (beat % 4) + 1
+                val beepType = if (metronomeBeat == 1) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP
+                runCatching { tone?.startTone(beepType, 45) }
+                val intervalMs = (60_000L / metronomeBpm.coerceIn(40, 240))
+                delay(intervalMs)
+                beat++
+            }
+        } finally {
+            runCatching { tone?.release() }
+        }
+    }
+
     LaunchedEffect(stems.toList(), hasAnySolo) {
         applyTrackMixToPlayer()
     }
@@ -622,9 +657,19 @@ fun ExclusiveVsFullScreenModal(
         while (isPlaying) {
             runCatching {
                 if (importedUri != null && mediaPlayer.duration > 0) {
-                    progress = (mediaPlayer.currentPosition.toFloat() / mediaPlayer.duration.toFloat()).coerceIn(0f, 1f)
+                    val cur = (mediaPlayer.currentPosition.toFloat() / mediaPlayer.duration.toFloat()).coerceIn(0f, 1f)
+                    if (loopStart != null && loopEnd != null && loopEnd!! > loopStart!! && cur >= loopEnd!!) {
+                        mediaPlayer.seekTo((loopStart!! * mediaPlayer.duration).toInt())
+                        progress = loopStart!!
+                    } else {
+                        progress = cur
+                    }
                 } else {
-                    progress = if (progress >= 1f) 0f else (progress + 0.01f).coerceIn(0f, 1f)
+                    var next = if (progress >= 1f) 0f else (progress + 0.01f).coerceIn(0f, 1f)
+                    if (loopStart != null && loopEnd != null && loopEnd!! > loopStart!! && next >= loopEnd!!) {
+                        next = loopStart!!
+                    }
+                    progress = next
                 }
             }
             delay(200L)
@@ -1012,6 +1057,91 @@ fun ExclusiveVsFullScreenModal(
                         color = OledPalette.AccentCyan,
                         trackColor = neutralBorder
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = { isStageLocked = !isStageLocked },
+                            modifier = Modifier.expandOnPress(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isStageLocked) OledPalette.AccentRed else OledPalette.SurfaceCard
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = if (isStageLocked) "TRAVADO" else "TRAVAR",
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.sp
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                if (!isStageLocked) {
+                                    if (loopStart == null) loopStart = progress
+                                    else if (loopEnd == null && progress > loopStart!!) loopEnd = progress
+                                    else { loopStart = null; loopEnd = null }
+                                }
+                            },
+                            modifier = Modifier.expandOnPress(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = when {
+                                    loopStart != null && loopEnd != null -> OledPalette.AccentGreen
+                                    loopStart != null -> Color(0xFFFFC107)
+                                    else -> neutralBorder
+                                }
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = when {
+                                    loopStart != null && loopEnd != null -> "LOOP A-B ON"
+                                    loopStart != null -> "MARCAR B"
+                                    else -> "MARCAR A"
+                                },
+                                color = if (loopStart != null) Color.Black else Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.sp
+                            )
+                        }
+                        Button(
+                            onClick = { if (!isStageLocked) metronomeEnabled = !metronomeEnabled },
+                            modifier = Modifier.expandOnPress(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (metronomeEnabled) OledPalette.AccentCyan else neutralBorder
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            val pulse = if (metronomeEnabled && metronomeBeat > 0) " • $metronomeBeat" else ""
+                            Text(
+                                text = "CLICK $metronomeBpm BPM$pulse",
+                                color = if (metronomeEnabled) Color.Black else Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.sp
+                            )
+                        }
+                        Button(
+                            onClick = { if (!isStageLocked) metronomeBpm = (metronomeBpm - 2).coerceAtLeast(40) },
+                            modifier = Modifier.expandOnPress(),
+                            colors = ButtonDefaults.buttonColors(containerColor = neutralBorder),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                        ) { Text("-", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp) }
+                        Button(
+                            onClick = { if (!isStageLocked) metronomeBpm = (metronomeBpm + 2).coerceAtMost(240) },
+                            modifier = Modifier.expandOnPress(),
+                            colors = ButtonDefaults.buttonColors(containerColor = neutralBorder),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                        ) { Text("+", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp) }
+                    }
                     Slider(
                         value = progress.coerceIn(0f, 1f),
                         onValueChange = { newProg ->
