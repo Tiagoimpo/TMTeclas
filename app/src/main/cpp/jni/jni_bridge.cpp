@@ -89,4 +89,18 @@ Java_com_tmteclas_app_MainActivity_nativeIsSoundFontLoaded(JNIEnv* /*env*/, jobj
     return gAudio.isSoundFontLoaded() ? JNI_TRUE : JNI_FALSE;
 }
 
+
+JNIEXPORT jboolean JNICALL
+Java_com_tmteclas_app_MainActivity_nativeSetLayerSoundPath(JNIEnv* env, jobject /*thiz*/, jint slotIndex, jstring pathStr) {
+    std::string path;
+    if (pathStr != nullptr) {
+        const char* chars = env->GetStringUTFChars(pathStr, nullptr);
+        if (chars != nullptr) {
+            path.assign(chars);
+            env->ReleaseStringUTFChars(pathStr, chars);
+        }
+    }
+    return gAudio.loadSoundFontSlot(slotIndex, path) ? JNI_TRUE : JNI_FALSE;
+}
+
 } // extern "C"

@@ -132,7 +132,14 @@ int OboeAudioStream::getActiveVoiceCount() {
 
 bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) {
     registry_.registerPath(slotIndex, path);
+    if (path.empty()) {
+        sfLoader_.unload();
+        return true;
+    }
     float sr = static_cast<float>(core_.getSampleRate());
+    if (sr <= 0.0f) {
+        sr = 48000.0f;
+    }
     return sfLoader_.loadSoundFont(path, sr);
 }
 
