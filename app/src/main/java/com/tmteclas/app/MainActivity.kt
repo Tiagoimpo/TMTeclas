@@ -11,9 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -33,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 object AudioBridge {
@@ -137,9 +134,6 @@ class MainActivity : ComponentActivity() {
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
-                var stageSuiteState by remember {
-                    mutableStateOf(StageFeaturesStore.loadState(context))
-                }
 
                 LaunchedEffect(Unit) {
                     toneLibrary.clear()
@@ -390,110 +384,87 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = OledPalette.Background
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            TMTeclasStageScreen(
-                                midiStatus = midiStatus,
-                                lastMidiSummary = lastMidiSummary,
-                                masterVolume = masterVolume,
-                                layers = layers.toList(),
-                                selectedSlotIndex = selectedSlot,
-                                toneLibrary = toneLibrary.toList(),
-                                importProgress = importProgress,
-                                midiLearnArmed = midiLearnArmed,
-                                learnTargetAction = learnTargetAction,
-                                learnTargetSlot = learnTargetSlot,
-                                midiRules = midiRules.toList(),
-                                onSelectSlot = { idx -> selectedSlot = idx.coerceIn(0, 7) },
-                                onToggleSlot = { idx ->
-                                    val s = idx.coerceIn(0, 7)
-                                    val next = !layers[s].isEnabled
-                                    layers[s] = layers[s].copy(isEnabled = next)
-                                    safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
-                                },
-                                onChangeSlotVolume = { idx, vol ->
-                                    val s = idx.coerceIn(0, 7)
-                                    val v = vol.coerceIn(0f, 1f)
-                                    layers[s] = layers[s].copy(volume = v)
-                                    safeAudio { AudioBridge.nativeSetLayerVolume(s, v) }
-                                },
-                                onChangeSlotTranspose = { idx, semitones ->
-                                    val s = idx.coerceIn(0, 7)
-                                    val t = semitones.coerceIn(-24, 24)
-                                    layers[s] = layers[s].copy(transposeSemitones = t)
-                                    safeAudio { AudioBridge.nativeSetLayerTranspose(s, t) }
-                                },
-                                onChangeMasterVolume = { vol ->
-                                    val v = vol.coerceIn(0f, 1f)
-                                    masterVolume = v
-                                    safeAudio { AudioBridge.nativeSetMasterVolume(v) }
-                                },
-                                onPanic = {
-                                    safeAudio { AudioBridge.nativeAllNotesOff() }
-                                },
-                                onTriggerQuickPad = { note, vel ->
-                                    safeAudio { AudioBridge.nativeStartEngine() }
-                                    val targetLayer = layers[selectedSlot]
-                                    if (!targetLayer.isEnabled) {
-                                        layers[selectedSlot] = targetLayer.copy(isEnabled = true)
-                                        safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
-                                    }
-                                    if (targetLayer.volume < 0.1f) {
-                                        layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
-                                        safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
-                                    }
-                                    safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
-                                },
-                                onReleaseQuickPad = { note ->
-                                    safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
-                                },
-                                onImportSingleFile = {
-                                    singleFilePicker.launch(arrayOf("*/*"))
-                                },
-                                onImportFolder = {
-                                    folderTreePicker.launch(null)
-                                },
-                                onSelectToneForSlot = { slotIdx, tone ->
-                                    applyToneToSlot(slotIdx, tone)
-                                },
-                                onArmMidiLearn = { action, slotIdx ->
-                                    learnTargetAction = action
-                                    learnTargetSlot = slotIdx.coerceIn(0, 7)
-                                    midiLearnArmed = true
-                                    lastMidiSummary = "MIDI Learn ativo: toque/mova um controle..."
-                                },
-                                onCancelMidiLearn = {
-                                    midiLearnArmed = false
-                                },
-                                onDeleteMidiRule = { ruleId ->
-                                    midiRules.removeAll { it.id == ruleId }
-                                    SoundBankLoader.saveMidiMappings(context, midiRules.toList())
-                                },
-                                onRescanMidi = {
-                                    midiManager.scanAndConnect()
-                                }
-                            )
+                    TMTeclasStageScreen(
+                        midiStatus = midiStatus,
+                        lastMidiSummary = lastMidiSummary,
+                        masterVolume = masterVolume,
+                        layers = layers.toList(),
+                        selectedSlotIndex = selectedSlot,
+                        toneLibrary = toneLibrary.toList(),
+                        importProgress = importProgress,
+                        midiLearnArmed = midiLearnArmed,
+                        learnTargetAction = learnTargetAction,
+                        learnTargetSlot = learnTargetSlot,
+                        midiRules = midiRules.toList(),
+                        onSelectSlot = { idx -> selectedSlot = idx.coerceIn(0, 7) },
+                        onToggleSlot = { idx ->
+                            val s = idx.coerceIn(0, 7)
+                            val next = !layers[s].isEnabled
+                            layers[s] = layers[s].copy(isEnabled = next)
+                            safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
+                        },
+                        onChangeSlotVolume = { idx, vol ->
+                            val s = idx.coerceIn(0, 7)
+                            val v = vol.coerceIn(0f, 1f)
+                            layers[s] = layers[s].copy(volume = v)
+                            safeAudio { AudioBridge.nativeSetLayerVolume(s, v) }
+                        },
+                        onChangeSlotTranspose = { idx, semitones ->
+                            val s = idx.coerceIn(0, 7)
+                            val t = semitones.coerceIn(-24, 24)
+                            layers[s] = layers[s].copy(transposeSemitones = t)
+                            safeAudio { AudioBridge.nativeSetLayerTranspose(s, t) }
+                        },
+                        onChangeMasterVolume = { vol ->
+                            val v = vol.coerceIn(0f, 1f)
+                            masterVolume = v
+                            safeAudio { AudioBridge.nativeSetMasterVolume(v) }
+                        },
+                        onPanic = {
+                            safeAudio { AudioBridge.nativeAllNotesOff() }
+                        },
+                        onTriggerQuickPad = { note, vel ->
+                            safeAudio { AudioBridge.nativeStartEngine() }
+                            val targetLayer = layers[selectedSlot]
+                            if (!targetLayer.isEnabled) {
+                                layers[selectedSlot] = targetLayer.copy(isEnabled = true)
+                                safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
+                            }
+                            if (targetLayer.volume < 0.1f) {
+                                layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
+                                safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
+                            }
+                            safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
+                        },
+                        onReleaseQuickPad = { note ->
+                            safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
+                        },
+                        onImportSingleFile = {
+                            singleFilePicker.launch(arrayOf("*/*"))
+                        },
+                        onImportFolder = {
+                            folderTreePicker.launch(null)
+                        },
+                        onSelectToneForSlot = { slotIdx, tone ->
+                            applyToneToSlot(slotIdx, tone)
+                        },
+                        onArmMidiLearn = { action, slotIdx ->
+                            learnTargetAction = action
+                            learnTargetSlot = slotIdx.coerceIn(0, 7)
+                            midiLearnArmed = true
+                            lastMidiSummary = "MIDI Learn ativo: toque/mova um controle..."
+                        },
+                        onCancelMidiLearn = {
+                            midiLearnArmed = false
+                        },
+                        onDeleteMidiRule = { ruleId ->
+                            midiRules.removeAll { it.id == ruleId }
+                            SoundBankLoader.saveMidiMappings(context, midiRules.toList())
+                        },
+                        onRescanMidi = {
+                            midiManager.scanAndConnect()
                         }
-
-                        StageSuitePanel(
-                            state = stageSuiteState,
-                            onStateChange = { updated -> stageSuiteState = updated },
-                            onPanicTrigger = { _ ->
-                                safeAudio {
-                                    AudioBridge.nativeAllNotesOff()
-                                    AudioBridge.nativeSetSustain(false)
-                                }
-                            },
-                            onApplyTranspose = { semitones ->
-                                safeAudio {
-                                    for (slotIdx in 0 until 8) {
-                                        AudioBridge.nativeSetLayerTranspose(slotIdx, semitones)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                        )
-                    }
+                    )
                 }
             }
         } catch (t: Throwable) {
