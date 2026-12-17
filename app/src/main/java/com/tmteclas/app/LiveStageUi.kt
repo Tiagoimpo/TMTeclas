@@ -954,7 +954,16 @@ private fun TmTimbresConfigSheet(
         if (list.isEmpty()) list.add("Saída Padrão do Sistema")
         list.distinct()
     }
-    var selectedAudioDevice by remember(audioDevices) { mutableStateOf(audioDevices.first()) }
+    val usbPriorityDevice = audioDevices.firstOrNull { it.contains("Placa / Interface USB Áudio", ignoreCase = true) }
+            val hasUsbAudioDevice = usbPriorityDevice != null
+            val defaultAudioBanner = if (hasUsbAudioDevice) {
+                "Placa de áudio conectada e priorizada para o palco."
+            } else {
+                "Conecte sua placa de áudio USB para priorizar o som no palco (ou use a saída selecionada abaixo)."
+            }
+            var selectedAudioDevice by remember(audioDevices) {
+                mutableStateOf(usbPriorityDevice ?: audioDevices.first())
+            }
 
     val latencyOptions = listOf("Ultra Baixa (2.5ms)", "Baixa (5ms)", "Estável (10ms)", "Segura (20ms)")
     var selectedLatency by remember { mutableStateOf(latencyOptions[1]) }
@@ -965,6 +974,8 @@ private fun TmTimbresConfigSheet(
         "Padrão 44.1kHz / 16-bit / 32 Vozes"
     )
     var selectedQuality by remember { mutableStateOf(qualityOptions.first()) }
+    var expandMidiSection by remember { mutableStateOf(true) }
+    var expandAudioSection by remember { mutableStateOf(true) }
 
     val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
 
@@ -1120,7 +1131,34 @@ private fun TmTimbresConfigSheet(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("CONTROLADOR MIDI ($midiStatus)", color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(OledPalette.SurfaceCard)
+                            .clickable { expandMidiSection = !expandMidiSection }
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "MIDI • $midiStatus",
+                                color = OledPalette.AccentCyan,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                            Text(
+                                if (expandMidiSection) "▼ Fechar" else "▶ Abrir",
+                                color = OledPalette.TextSecondary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                    if (expandMidiSection) {
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1148,6 +1186,42 @@ private fun TmTimbresConfigSheet(
                             }
                         }
 
+                        } // fecha if (expandMidiSection)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(OledPalette.SurfaceCard)
+                            .clickable { expandAudioSection = !expandAudioSection }
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "ÁUDIO • ${if (hasUsbAudioDevice) "Placa Priorizada" else "Padrão"}",
+                                color = OledPalette.AccentGreen,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                            Text(
+                                if (expandAudioSection) "▼ Fechar" else "▶ Abrir",
+                                color = OledPalette.TextSecondary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                    Text(
+                        defaultAudioBanner,
+                        color = if (hasUsbAudioDevice) OledPalette.AccentGreen else OledPalette.AccentAmber,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp
+                    )
+                    if (expandAudioSection) {
                         Text("PLACA / SAÍDA DE ÁUDIO", color = OledPalette.AccentGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1220,7 +1294,8 @@ private fun TmTimbresConfigSheet(
                             }
                         }
 
-                        HorizontalDivider(color = OledPalette.BorderSubtle)
+                        } // fecha if (expandAudioSection)
+                    HorizontalDivider(color = OledPalette.BorderSubtle)
 
                         Text("MIDI LEARN ($lastMidiSummary)", color = OledPalette.TextSecondary, fontSize = 9.sp)
                         Row(
