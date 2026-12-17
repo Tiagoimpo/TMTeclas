@@ -1,5 +1,8 @@
 package com.tmteclas.app
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
@@ -136,7 +139,7 @@ fun TMTeclasStageScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledPalette.Background)
+            .background(palette.background)
             .verticalScroll(rememberScrollState())
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -160,7 +163,7 @@ fun TMTeclasStageScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = "TM TECLAS",
-                                color = OledPalette.TextPrimary,
+                                color = palette.textPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 18.sp
                             )
@@ -202,7 +205,7 @@ fun TMTeclasStageScreen(
                         }
                         Text(
                             text = "$midiStatus • $lastMidiSummary",
-                            color = OledPalette.TextSecondary,
+                            color = palette.textSecondary,
                             fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -216,7 +219,7 @@ fun TMTeclasStageScreen(
                         ) {
                             Icon(Icons.Default.LibraryMusic, contentDescription = null, tint = OledPalette.AccentCyan, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("TIMBRES (${toneLibrary.size})", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("TIMBRES (${toneLibrary.size})", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         OutlinedButton(
                             onClick = { showMidiModal = true },
@@ -224,7 +227,7 @@ fun TMTeclasStageScreen(
                         ) {
                             Icon(Icons.Default.SettingsInputComponent, contentDescription = null, tint = OledPalette.AccentAmber, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("MIDI", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("MIDI", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -236,7 +239,7 @@ fun TMTeclasStageScreen(
                 ) {
                     Text(
                         text = "MASTER ${(masterVolume * 100).roundToInt()}%",
-                        color = OledPalette.TextPrimary,
+                        color = palette.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                         modifier = Modifier.width(105.dp)
@@ -275,13 +278,13 @@ fun TMTeclasStageScreen(
                         ) {
                             Text(
                                 text = importProgress.statusSummary,
-                                color = OledPalette.AccentCyan,
+                                color = palette.accentPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
                             Text(
                                 text = "${importProgress.processedCount}/${importProgress.totalFound}",
-                                color = OledPalette.TextPrimary,
+                                color = palette.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
@@ -289,7 +292,7 @@ fun TMTeclasStageScreen(
                         if (importProgress.currentLabel.isNotBlank()) {
                             Text(
                                 text = "Arquivo: ${importProgress.currentLabel}",
-                                color = OledPalette.TextSecondary,
+                                color = palette.textSecondary,
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -305,7 +308,7 @@ fun TMTeclasStageScreen(
                         LinearProgressIndicator(
                             progress = { fraction },
                             modifier = Modifier.fillMaxWidth(),
-                            color = OledPalette.AccentGreen,
+                            color = palette.accentActive,
                             trackColor = OledPalette.BorderSubtle
                         )
                     }
@@ -316,7 +319,7 @@ fun TMTeclasStageScreen(
         // Camadas (8 Slots)
         Text(
             text = "CAMADAS (8 SLOTS)",
-            color = OledPalette.TextSecondary,
+            color = palette.textSecondary,
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp
         )
@@ -348,7 +351,7 @@ fun TMTeclasStageScreen(
                     ) {
                         Text(
                             text = layer.title,
-                            color = OledPalette.TextPrimary,
+                            color = palette.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
@@ -370,7 +373,7 @@ fun TMTeclasStageScreen(
 
                     Text(
                         text = layer.soundName,
-                        color = OledPalette.TextSecondary,
+                        color = palette.textSecondary,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -379,7 +382,7 @@ fun TMTeclasStageScreen(
                     val semiLabel = if (layer.transposeSemitones >= 0) "+${layer.transposeSemitones}st" else "${layer.transposeSemitones}st"
                     Text(
                         text = "Vol ${(layer.volume * 100).roundToInt()}% • $semiLabel",
-                        color = OledPalette.AccentCyan,
+                        color = palette.accentPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp
                     )
@@ -408,7 +411,7 @@ fun TMTeclasStageScreen(
                     ) {
                         Text(
                             text = "${activeSlot.title}: ${activeSlot.soundName}",
-                            color = OledPalette.TextPrimary,
+                            color = palette.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             maxLines = 1,
@@ -420,7 +423,7 @@ fun TMTeclasStageScreen(
                             onClick = { showGalleryModal = true },
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Trocar", color = OledPalette.AccentCyan, fontSize = 11.sp)
+                            Text("Trocar", color = palette.accentPrimary, fontSize = 11.sp)
                         }
                     }
 
@@ -440,7 +443,7 @@ fun TMTeclasStageScreen(
                     ) {
                         Text(
                             text = "Semitons: ${activeSlot.transposeSemitones}",
-                            color = OledPalette.TextSecondary,
+                            color = palette.textSecondary,
                             fontSize = 12.sp
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -448,13 +451,13 @@ fun TMTeclasStageScreen(
                                 onClick = { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones - 1) },
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("-1", color = OledPalette.TextPrimary)
+                                Text("-1", color = palette.textPrimary)
                             }
                             OutlinedButton(
                                 onClick = { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones + 1) },
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("+1", color = OledPalette.TextPrimary)
+                                Text("+1", color = palette.textPrimary)
                             }
                         }
                     }
@@ -472,7 +475,7 @@ fun TMTeclasStageScreen(
                 ) {
                     Text(
                         text = "PADS DE TOQUE RÁPIDO",
-                        color = OledPalette.TextSecondary,
+                        color = palette.textSecondary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
@@ -513,7 +516,7 @@ fun TMTeclasStageScreen(
                             ) {
                                 Text(
                                     text = label,
-                                    color = OledPalette.TextPrimary,
+                                    color = palette.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 )
@@ -558,13 +561,13 @@ fun TMTeclasStageScreen(
                         Column {
                             Text(
                                 text = "GALERIA OFFLINE • ${activeSlot.title}",
-                                color = OledPalette.TextPrimary,
+                                color = palette.textPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp
                             )
                             Text(
                                 text = "Arquivos salvos internamente no app (.SF2 / .WAV)",
-                                color = OledPalette.TextSecondary,
+                                color = palette.textSecondary,
                                 fontSize = 11.sp
                             )
                         }
@@ -610,13 +613,13 @@ fun TMTeclasStageScreen(
                         ) {
                             Text(
                                 text = "${importProgress.statusSummary} (${importProgress.processedCount}/${importProgress.totalFound})",
-                                color = OledPalette.AccentCyan,
+                                color = palette.accentPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
                             Text(
                                 text = importProgress.currentLabel,
-                                color = OledPalette.TextSecondary,
+                                color = palette.textSecondary,
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -641,10 +644,10 @@ fun TMTeclasStageScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Sinus / Base (Timbre Interno)", color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Raiz • Sintético Instantâneo", color = OledPalette.TextSecondary, fontSize = 11.sp)
+                            Text("Sinus / Base (Timbre Interno)", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Raiz • Sintético Instantâneo", color = palette.textSecondary, fontSize = 11.sp)
                         }
-                        Text("OK", color = OledPalette.AccentGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("OK", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
 
                     LazyColumn(
@@ -676,7 +679,7 @@ fun TMTeclasStageScreen(
                                     Column {
                                         Text(
                                             text = "${item.displayName} [${item.format}]",
-                                            color = OledPalette.TextPrimary,
+                                            color = palette.textPrimary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
                                             maxLines = 1,
@@ -684,7 +687,7 @@ fun TMTeclasStageScreen(
                                         )
                                         Text(
                                             text = "Pasta: ${item.folderPath}",
-                                            color = OledPalette.TextSecondary,
+                                            color = palette.textSecondary,
                                             fontSize = 11.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -693,7 +696,7 @@ fun TMTeclasStageScreen(
                                 }
                                 Text(
                                     text = item.status,
-                                    color = OledPalette.AccentGreen,
+                                    color = palette.accentActive,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 )
@@ -737,13 +740,13 @@ fun TMTeclasStageScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "MIDI AUTO + MIDI LEARN",
-                                color = OledPalette.TextPrimary,
+                                color = palette.textPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp
                             )
                             Text(
                                 text = "$midiStatus • $lastMidiSummary",
-                                color = OledPalette.TextSecondary,
+                                color = palette.textSecondary,
                                 fontSize = 11.sp
                             )
                         }
@@ -758,7 +761,7 @@ fun TMTeclasStageScreen(
                         }
                     }
 
-                    Text("1. Escolha a função:", color = OledPalette.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("1. Escolha a função:", color = palette.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -784,7 +787,7 @@ fun TMTeclasStageScreen(
                         }
                     }
 
-                    Text("2. Escolha o Slot (1 a 8):", color = OledPalette.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("2. Escolha o Slot (1 a 8):", color = palette.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -833,7 +836,7 @@ fun TMTeclasStageScreen(
                     }
 
                     HorizontalDivider(color = OledPalette.BorderSubtle)
-                    Text("Vínculos Salvos (${midiRules.size}):", color = OledPalette.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Vínculos Salvos (${midiRules.size}):", color = palette.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
 
                     LazyColumn(
                         modifier = Modifier.height(150.dp),
@@ -851,7 +854,7 @@ fun TMTeclasStageScreen(
                             ) {
                                 Text(
                                     text = "${rule.controlType} ${rule.controlNumber} (Ch ${rule.channel + 1}) -> ${rule.targetAction} [Slot ${rule.slotIndex + 1}]",
-                                    color = OledPalette.TextPrimary,
+                                    color = palette.textPrimary,
                                     fontSize = 11.sp,
                                     modifier = Modifier.weight(1f)
                                 )
