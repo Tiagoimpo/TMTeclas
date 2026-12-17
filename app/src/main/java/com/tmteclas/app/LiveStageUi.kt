@@ -120,7 +120,7 @@ private enum class KeyFormat(val label: String) {
     STAGE_LED("LED PALCO")
 }
 
-private data class ChannelFxState(
+data class ChannelFxState(
     val pan: Float = 0.5f,
     val cutoff: Float = 0.85f,
     val reverb: Float = 0.25f,

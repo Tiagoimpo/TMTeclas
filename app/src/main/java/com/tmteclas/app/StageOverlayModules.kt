@@ -79,6 +79,7 @@ fun MirroredFadersFullScreenModal(
     onPanic: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val neutralBorder = Color(0xFF23303A)
     val activeLayer = layers.getOrElse(selectedSlotIndex) { layers.first() }
     val activeFx = fxBySlot[activeLayer.index] ?: ChannelFxState(pan = (activeLayer.pan + 1f) / 2f)
 
@@ -137,7 +138,6 @@ fun MirroredFadersFullScreenModal(
                 }
             }
 
-            // Canais espelhados + Master
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -147,8 +147,9 @@ fun MirroredFadersFullScreenModal(
             ) {
                 layers.forEachIndexed { idx, layer ->
                     val isSelected = idx == selectedSlotIndex
-                    val borderColor = if (isSelected) OledPalette.AccentCyan else OledPalette.SurfaceBorder
-                    val accent = if (layer.enabled) OledPalette.AccentGreen else OledPalette.TextSecondary
+                    val isActive = layer.volume > 0.01f
+                    val borderColor = if (isSelected) OledPalette.AccentCyan else neutralBorder
+                    val accent = if (isActive) OledPalette.AccentGreen else OledPalette.TextSecondary
 
                     Card(
                         colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
@@ -174,7 +175,7 @@ fun MirroredFadersFullScreenModal(
                                     fontSize = 11.sp
                                 )
                                 Text(
-                                    text = layer.label,
+                                    text = "Slot ${layer.index + 1}",
                                     color = OledPalette.TextPrimary,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp,
@@ -198,21 +199,21 @@ fun MirroredFadersFullScreenModal(
                                 colors = SliderDefaults.colors(
                                     thumbColor = accent,
                                     activeTrackColor = accent,
-                                    inactiveTrackColor = OledPalette.SurfaceBorder
+                                    inactiveTrackColor = neutralBorder
                                 )
                             )
 
                             Button(
                                 onClick = { onToggleSlot(idx) },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (layer.enabled) OledPalette.AccentGreen else OledPalette.SurfaceBorder
+                                    containerColor = if (isActive) OledPalette.AccentGreen else neutralBorder
                                 ),
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = if (layer.enabled) "ON" else "OFF",
+                                    text = if (isActive) "ATIVO" else "MUTE",
                                     color = Color.White,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 10.sp
@@ -222,7 +223,6 @@ fun MirroredFadersFullScreenModal(
                     }
                 }
 
-                // Fader MASTER espelhado
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF0F1C20)),
                     shape = RoundedCornerShape(12.dp),
@@ -264,7 +264,7 @@ fun MirroredFadersFullScreenModal(
                             colors = SliderDefaults.colors(
                                 thumbColor = OledPalette.AccentCyan,
                                 activeTrackColor = OledPalette.AccentCyan,
-                                inactiveTrackColor = OledPalette.SurfaceBorder
+                                inactiveTrackColor = neutralBorder
                             )
                         )
 
@@ -278,7 +278,6 @@ fun MirroredFadersFullScreenModal(
                 }
             }
 
-            // Controles rápidos de FX do canal selecionado (espelhados)
             Card(
                 colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
                 shape = RoundedCornerShape(12.dp),
@@ -289,67 +288,23 @@ fun MirroredFadersFullScreenModal(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "EQ / PAN DO CANAL ATIVO: CH ${activeLayer.index + 1} (${activeLayer.label})",
+                        text = "PAN DO CANAL ATIVO: CH ${activeLayer.index + 1}",
                         color = OledPalette.AccentPurple,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "PAN ${((activeFx.pan * 2f - 1f) * 100f).toInt()}%",
-                                color = OledPalette.TextSecondary,
-                                fontSize = 10.sp
-                            )
-                            Slider(
-                                value = activeFx.pan.coerceIn(0f, 1f),
-                                onValueChange = {
-                                    onUpdateChannelFx(activeLayer.index, activeFx.copy(pan = it))
-                                }
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "LOW ${(activeFx.low * 100f).toInt()}%",
-                                color = OledPalette.TextSecondary,
-                                fontSize = 10.sp
-                            )
-                            Slider(
-                                value = activeFx.low.coerceIn(0f, 1f),
-                                onValueChange = {
-                                    onUpdateChannelFx(activeLayer.index, activeFx.copy(low = it))
-                                }
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "MID ${(activeFx.mid * 100f).toInt()}%",
-                                color = OledPalette.TextSecondary,
-                                fontSize = 10.sp
-                            )
-                            Slider(
-                                value = activeFx.mid.coerceIn(0f, 1f),
-                                onValueChange = {
-                                    onUpdateChannelFx(activeLayer.index, activeFx.copy(mid = it))
-                                }
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "HIGH ${(activeFx.high * 100f).toInt()}%",
-                                color = OledPalette.TextSecondary,
-                                fontSize = 10.sp
-                            )
-                            Slider(
-                                value = activeFx.high.coerceIn(0f, 1f),
-                                onValueChange = {
-                                    onUpdateChannelFx(activeLayer.index, activeFx.copy(high = it))
-                                }
-                            )
-                        }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "PAN ${((activeFx.pan * 2f - 1f) * 100f).toInt()}%",
+                            color = OledPalette.TextSecondary,
+                            fontSize = 10.sp
+                        )
+                        Slider(
+                            value = activeFx.pan.coerceIn(0f, 1f),
+                            onValueChange = {
+                                onUpdateChannelFx(activeLayer.index, activeFx.copy(pan = it))
+                            }
+                        )
                     }
                 }
             }
@@ -361,6 +316,7 @@ fun MirroredFadersFullScreenModal(
 fun ExclusiveVsFullScreenModal(
     onDismiss: () -> Unit
 ) {
+    val neutralBorder = Color(0xFF23303A)
     val vsList = remember {
         listOf(
             "VS 01 • Worship / Base Completa (124 BPM)",
@@ -431,7 +387,6 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
 
-            // Lista rápida de VS
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -461,7 +416,6 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
 
-            // Controles de transporte do VS
             Card(
                 colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
                 shape = RoundedCornerShape(12.dp),
@@ -501,7 +455,7 @@ fun ExclusiveVsFullScreenModal(
                                 isPlaying = false
                                 progress = 0f
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.SurfaceBorder),
+                            colors = ButtonDefaults.buttonColors(containerColor = neutralBorder),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Icon(
@@ -527,7 +481,7 @@ fun ExclusiveVsFullScreenModal(
                             .height(6.dp)
                             .clip(RoundedCornerShape(4.dp)),
                         color = OledPalette.AccentCyan,
-                        trackColor = OledPalette.SurfaceBorder
+                        trackColor = neutralBorder
                     )
                     Slider(
                         value = progress.coerceIn(0f, 1f),
@@ -536,7 +490,6 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
 
-            // Faixas individuais do VS (Voz, Piano, Pad, Bateria, Baixo/Strings)
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -552,7 +505,7 @@ fun ExclusiveVsFullScreenModal(
                             .fillMaxWidth()
                             .border(
                                 width = 1.dp,
-                                color = if (effectiveAudible) track.accent.copy(alpha = 0.75f) else OledPalette.SurfaceBorder,
+                                color = if (effectiveAudible) track.accent.copy(alpha = 0.75f) else neutralBorder,
                                 shape = RoundedCornerShape(12.dp)
                             )
                     ) {
@@ -578,7 +531,7 @@ fun ExclusiveVsFullScreenModal(
                                             stems[idx] = track.copy(solo = !track.solo)
                                         },
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (track.solo) Color(0xFFFFC107) else OledPalette.SurfaceBorder
+                                            containerColor = if (track.solo) Color(0xFFFFC107) else neutralBorder
                                         ),
                                         shape = RoundedCornerShape(6.dp),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -595,7 +548,7 @@ fun ExclusiveVsFullScreenModal(
                                             stems[idx] = track.copy(muted = !track.muted)
                                         },
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (track.muted) OledPalette.AccentRed else OledPalette.SurfaceBorder
+                                            containerColor = if (track.muted) OledPalette.AccentRed else neutralBorder
                                         ),
                                         shape = RoundedCornerShape(6.dp),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -623,7 +576,7 @@ fun ExclusiveVsFullScreenModal(
                                     colors = SliderDefaults.colors(
                                         thumbColor = track.accent,
                                         activeTrackColor = track.accent,
-                                        inactiveTrackColor = OledPalette.SurfaceBorder
+                                        inactiveTrackColor = neutralBorder
                                     )
                                 )
                                 Text(

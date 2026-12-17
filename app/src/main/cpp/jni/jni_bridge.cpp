@@ -137,7 +137,7 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(
         return;
     }
     const char* cStr = env->GetStringUTFChars(path, nullptr);
-    std::string stdPath = cStr != nullptr ? stdStr = std::string(cStr) : std::string();
+    std::string stdPath = cStr != nullptr ? std::string stdStr = std::string(cStr) : std::string();
     if (cStr != nullptr) {
         env->ReleaseStringUTFChars(path, cStr);
     }
