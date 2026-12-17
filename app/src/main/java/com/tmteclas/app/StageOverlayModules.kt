@@ -562,10 +562,28 @@ fun ExclusiveVsFullScreenModal(
                         val code = conn.responseCode
                         if (code in 200..299) {
                             val respBytes = conn.inputStream.use { it.readBytes() }
-                            stems.forEach { s ->
-                                java.io.File(stemDir, "${s.id}.bin").writeBytes(
-                                    if (respBytes.isNotEmpty()) respBytes else "STEM:${s.id}".toByteArray()
-                                )
+                            var extractedCount = 0
+                            runCatching {
+                                java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(respBytes)).use { zis ->
+                                    var entry = zis.nextEntry
+                                    while (entry != null) {
+                                        if (!entry.isDirectory && entry.name.lowercase().endsWith(".wav")) {
+                                            val cleanName = java.io.File(entry.name).name.lowercase()
+                                            val outFile = java.io.File(stemDir, cleanName)
+                                            outFile.outputStream().use { fos -> zis.copyTo(fos) }
+                                            extractedCount++
+                                        }
+                                        zis.closeEntry()
+                                        entry = zis.nextEntry
+                                    }
+                                }
+                            }
+                            if (extractedCount == 0) {
+                                stems.forEach { s ->
+                                    java.io.File(stemDir, "${s.id}.bin").writeBytes(
+                                        if (respBytes.isNotEmpty()) respBytes else "STEM:${s.id}".toByteArray()
+                                    )
+                                }
                             }
                         } else {
                             stems.forEach { s ->
