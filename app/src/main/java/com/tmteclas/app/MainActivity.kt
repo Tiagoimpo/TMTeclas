@@ -34,21 +34,11 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 object AudioBridge {
-    @Volatile
-    var nativeLoaded: Boolean = false
-        private set
+    val nativeLoaded: Boolean
+        get() = AudioBridgeGuard.ensureLoaded("tmteclas_audio")
 
     init {
-        try {
-            try {
-                System.loadLibrary("tmteclas_audio")
-            } catch (t: Throwable) {
-                android.util.Log.e("TMTECLAS_PRE_MAIN", "Falha ao carregar lib nativa", t)
-            }
-            nativeLoaded = true
-        } catch (_: Throwable) {
-            nativeLoaded = false
-        }
+        AudioBridgeGuard.ensureLoaded("tmteclas_audio")
     }
 
     external fun nativeStartEngine()
@@ -67,9 +57,13 @@ object AudioBridge {
 }
 
 private inline fun safeAudio(block: () -> Unit) {
+    if (!AudioBridgeGuard.ensureLoaded("tmteclas_audio")) return
     try {
         block()
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
+        val msg = "${t::class.simpleName}: ${t.message ?: "erro nativo"}"
+        AudioBridgeGuard.lastError = msg
+        android.util.Log.e("TMTECLAS_AUDIO_ERR", msg, t)
     }
 }
 
