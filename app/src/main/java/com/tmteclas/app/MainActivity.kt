@@ -1,5 +1,15 @@
 package com.tmteclas.app
 
+@Volatile var cleanToneImportEnabled: Boolean = true
+
+fun clearResidualTailBeforeToneChange() {
+    if (!cleanToneImportEnabled) return
+    safeAudio {
+        AudioBridge.nativeSetSustain(false)
+        AudioBridge.nativeAllNotesOff()
+    }
+}
+
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -147,15 +157,6 @@ class MainActivity : ComponentActivity() {
                 }
 
 
-@Volatile var cleanToneImportEnabled: Boolean = true
-
-fun clearResidualTailBeforeToneChange() {
-    if (!cleanToneImportEnabled) return
-    safeAudio {
-        AudioBridge.nativeSetSustain(false)
-        AudioBridge.nativeAllNotesOff()
-    }
-}
 
 fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
