@@ -612,3 +612,48 @@ fun Modifier.expandOnPress(
     )
     return this.graphicsLayer(scaleX = scale, scaleY = scale)
 }
+
+
+@Composable
+fun Modifier.growWithValue(
+    value: Float,
+    maxExtraScale: Float = 0.22f
+): Modifier {
+    val clamped = value.coerceIn(0f, 1f)
+    val animatedScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = 1f + (clamped * maxExtraScale),
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+        ),
+        label = "growWithValueScale"
+    )
+    return this.graphicsLayer(scaleX = animatedScale, scaleY = animatedScale)
+}
+
+@Composable
+fun MidiTargetButton(
+    targetLabel: String,
+    isArmed: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.expandOnPress(1.12f),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (isArmed) OledPalette.AccentRed else OledPalette.SurfaceCard
+        ),
+        shape = RoundedCornerShape(6.dp),
+        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = if (isArmed) "MIDI..." else "MIDI • $targetLabel",
+            color = if (isArmed) Color.White else OledPalette.AccentCyan,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 9.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
