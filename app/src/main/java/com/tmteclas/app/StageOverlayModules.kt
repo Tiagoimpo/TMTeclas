@@ -1275,6 +1275,34 @@ fun ExclusiveVsFullScreenModal(
                     Text("Limpar", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
+            timbrePickerForChannel?.let { targetIdx ->
+                val presets = listOf("Timbre Padrão", "Grand Piano", "Rhodes / EP", "Synth Lead", "Warm Pad", "Organ / Drawbar")
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { timbrePickerForChannel = null },
+                    title = { Text("Escolher Timbre", color = Color.White, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            presets.forEach { preset ->
+                                Button(
+                                    onClick = {
+                                        channelTimbres[targetIdx] = preset
+                                        timbrePickerForChannel = null
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = neutralBorder)
+                                ) {
+                                    Text(preset, color = Color.White)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = { timbrePickerForChannel = null }) {
+                            Text("Fechar")
+                        }
+                    }
+                )
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
