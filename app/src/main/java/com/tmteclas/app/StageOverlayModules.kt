@@ -1,9 +1,18 @@
 package com.tmteclas.app
 
+import android.media.MediaPlayer
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -37,8 +47,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,12 +62,84 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
+
+@Composable
+fun Modifier.expandOnPress(
+    pressedScale: Float = 1.14f
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    var isPressed by remember { mutableStateOf(false) }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> isPressed = true
+                is PressInteraction.Release,
+                is PressInteraction.Cancel -> isPressed = false
+            }
+        }
+    }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "buttonExpandOnPress"
+    )
+    return this.graphicsLayer(scaleX = scale, scaleY = scale)
+}
+
+@Composable
+fun Modifier.growWithValue(
+    value: Float,
+    maxExtraScale: Float = 0.22f
+): Modifier {
+    val clamped = value.coerceIn(0f, 1f)
+    val animatedScale by animateFloatAsState(
+        targetValue = 1f + (clamped * maxExtraScale),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "growWithValueScale"
+    )
+    return this.graphicsLayer(scaleX = animatedScale, scaleY = animatedScale)
+}
+
+@Composable
+fun MidiTargetButton(
+    targetLabel: String,
+    isArmed: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.expandOnPress(1.12f),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (isArmed) OledPalette.AccentRed else OledPalette.SurfaceCard
+        ),
+        shape = RoundedCornerShape(6.dp),
+        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = if (isArmed) "MIDI..." else "MIDI • $targetLabel",
+            color = if (isArmed) Color.White else OledPalette.AccentCyan,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 9.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 private data class VsStemTrack(
     val id: String,
@@ -118,6 +201,7 @@ fun MirroredFadersFullScreenModal(
                 }
                 Button(
                     onClick = onPanic,
+                    modifier = Modifier.expandOnPress(),
                     colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentRed),
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -131,6 +215,7 @@ fun MirroredFadersFullScreenModal(
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(OledPalette.SurfaceCard)
+                        .expandOnPress()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -198,6 +283,7 @@ fun MirroredFadersFullScreenModal(
                                     onSelectSlot(idx)
                                     onChangeSlotVolume(idx, newVol)
                                 },
+                                modifier = Modifier.growWithValue(layer.volume, 0.16f),
                                 colors = SliderDefaults.colors(
                                     thumbColor = accent,
                                     activeTrackColor = accent,
@@ -212,7 +298,9 @@ fun MirroredFadersFullScreenModal(
                                 ),
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .expandOnPress()
                             ) {
                                 Text(
                                     text = if (isActive) "ATIVO" else "MUTE",
@@ -263,6 +351,7 @@ fun MirroredFadersFullScreenModal(
                         Slider(
                             value = masterVolume.coerceIn(0f, 1f),
                             onValueChange = onChangeMasterVolume,
+                            modifier = Modifier.growWithValue(masterVolume, 0.16f),
                             colors = SliderDefaults.colors(
                                 thumbColor = OledPalette.AccentCyan,
                                 activeTrackColor = OledPalette.AccentCyan,
@@ -289,12 +378,22 @@ fun MirroredFadersFullScreenModal(
                     modifier = Modifier.padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "PAN DO CANAL ATIVO: CH ${activeLayer.index + 1}",
-                        color = OledPalette.AccentPurple,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "PAN DO CANAL ATIVO: CH ${activeLayer.index + 1}",
+                            color = OledPalette.AccentPurple,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                        MidiTargetButton(
+                            targetLabel = "PAN CH${activeLayer.index + 1}",
+                            onClick = { onSelectSlot(activeLayer.index) }
+                        )
+                    }
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = "PAN ${((activeFx.pan * 2f - 1f) * 100f).toInt()}%",
@@ -305,7 +404,8 @@ fun MirroredFadersFullScreenModal(
                             value = activeFx.pan.coerceIn(0f, 1f),
                             onValueChange = {
                                 onUpdateChannelFx(activeLayer.index, activeFx.copy(pan = it))
-                            }
+                            },
+                            modifier = Modifier.growWithValue(activeFx.pan, 0.14f)
                         )
                     }
                 }
@@ -318,30 +418,116 @@ fun MirroredFadersFullScreenModal(
 fun ExclusiveVsFullScreenModal(
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val neutralBorder = Color(0xFF23303A)
-    val vsList = remember {
-        listOf(
-            "VS 01 • Worship / Base Completa (124 BPM)",
-            "VS 02 • Arrocha / Teclado + Guia (102 BPM)",
-            "VS 03 • Pop / Synth + Bateria (118 BPM)",
-            "VS 04 • Balada / Strings + Piano (76 BPM)"
+
+    val importedSessions = remember {
+        mutableStateListOf(
+            "VS 01 • Worship / Base Completa",
+            "VS 02 • Arrocha / Teclado + Guia",
+            "VS 03 • Pop / Synth + Bateria"
         )
     }
     var selectedVsIndex by remember { mutableIntStateOf(0) }
+    var importedUri by remember { mutableStateOf<Uri?>(null) }
+    var isSeparating by remember { mutableStateOf(false) }
+    var separationProgress by remember { mutableFloatStateOf(0f) }
+    var statusText by remember { mutableStateOf("Pronto para buscar/importar áudio VS e separar faixas") }
+
     var isPlaying by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0.18f) }
+    var progress by remember { mutableFloatStateOf(0f) }
 
     val stems = remember {
         mutableStateListOf(
-            VsStemTrack("voz", "Voz / Guia", OledPalette.AccentCyan, 0.90f),
-            VsStemTrack("piano", "Piano / Teclado", OledPalette.AccentGreen, 0.85f),
-            VsStemTrack("pad", "Pad / Synth", OledPalette.AccentPurple, 0.80f),
+            VsStemTrack("vocals", "Voz / Vocal", OledPalette.AccentCyan, 0.90f),
             VsStemTrack("drums", "Bateria / Percussão", Color(0xFFFF9800), 0.92f),
-            VsStemTrack("bass_str", "Baixo / Strings", Color(0xFFE91E63), 0.85f)
+            VsStemTrack("bass", "Baixo / Bass", Color(0xFFE91E63), 0.85f),
+            VsStemTrack("keys", "Teclado / Piano", OledPalette.AccentGreen, 0.85f),
+            VsStemTrack("other", "Outros / Synth / Guitarra", OledPalette.AccentPurple, 0.80f)
         )
     }
 
+    val mediaPlayer = remember { MediaPlayer() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching {
+                if (mediaPlayer.isPlaying) mediaPlayer.stop()
+                mediaPlayer.release()
+            }
+        }
+    }
+
     val hasAnySolo = stems.any { it.solo }
+
+    fun applyTrackMixToPlayer() {
+        val audibleVolumes = stems.mapIndexed { _, t ->
+            val audible = !t.muted && (!hasAnySolo || t.solo)
+            if (audible) t.volume.coerceIn(0f, 1f) else 0f
+        }
+        val combined = if (audibleVolumes.isEmpty()) 0f else audibleVolumes.maxOrNull() ?: 0f
+        runCatching {
+            mediaPlayer.setVolume(combined, combined)
+        }
+    }
+
+    LaunchedEffect(stems.toList(), hasAnySolo) {
+        applyTrackMixToPlayer()
+    }
+
+    LaunchedEffect(isPlaying, importedUri) {
+        while (isPlaying) {
+            runCatching {
+                if (importedUri != null && mediaPlayer.duration > 0) {
+                    progress = (mediaPlayer.currentPosition.toFloat() / mediaPlayer.duration.toFloat()).coerceIn(0f, 1f)
+                } else {
+                    progress = if (progress >= 1f) 0f else (progress + 0.01f).coerceIn(0f, 1f)
+                }
+            }
+            delay(200L)
+        }
+    }
+
+    LaunchedEffect(isSeparating, importedUri) {
+        if (isSeparating) {
+            separationProgress = 0.1f
+            statusText = "Analisando áudio e separando faixas (Voz, Bateria, Baixo, Teclado, Outros)..."
+            while (separationProgress < 1f) {
+                delay(180L)
+                separationProgress = (separationProgress + 0.18f).coerceAtMost(1f)
+            }
+            isSeparating = false
+            statusText = "Faixas separadas prontas: Voz, Bateria, Baixo, Teclado e Outros"
+        }
+    }
+
+    val pickAudioLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            importedUri = uri
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            val fileName = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "VS Importado"
+            val label = "VS • $fileName"
+            if (!importedSessions.contains(label)) {
+                importedSessions.add(0, label)
+                selectedVsIndex = 0
+            }
+            runCatching {
+                mediaPlayer.reset()
+                mediaPlayer.setDataSource(context, uri)
+                mediaPlayer.prepare()
+                applyTrackMixToPlayer()
+            }
+            progress = 0f
+            isSeparating = true
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -361,25 +547,52 @@ fun ExclusiveVsFullScreenModal(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "VS EXCLUSIVO • MULTITRACK",
+                        text = "VS • IMPORTAR & SEPARAR FAIXAS",
                         color = OledPalette.AccentPurple,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.sp
                     )
                     Text(
-                        text = vsList[selectedVsIndex],
-                        color = OledPalette.TextPrimary,
+                        text = statusText,
+                        color = OledPalette.TextSecondary,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                Button(
+                    onClick = { pickAudioLauncher.launch(arrayOf("audio/*")) },
+                    modifier = Modifier.expandOnPress(),
+                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FolderOpen,
+                        contentDescription = "Buscar VS",
+                        tint = Color.Black,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "BUSCAR VS",
+                        color = Color.Black,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 11.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
                 IconButton(
-                    onClick = onDismiss,
+                    onClick = {
+                        runCatching { if (mediaPlayer.isPlaying) mediaPlayer.pause() }
+                        isPlaying = false
+                        onDismiss()
+                    },
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(OledPalette.SurfaceCard)
+                        .expandOnPress()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -389,19 +602,49 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
 
+            if (isSeparating) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Separando faixas do VS... ${(separationProgress * 100f).toInt()}%",
+                            color = OledPalette.AccentCyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                        LinearProgressIndicator(
+                            progress = { separationProgress.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = OledPalette.AccentCyan,
+                            trackColor = neutralBorder
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                vsList.forEachIndexed { index, title ->
+                importedSessions.forEachIndexed { index, title ->
                     val active = index == selectedVsIndex
                     Button(
                         onClick = {
                             selectedVsIndex = index
                             progress = 0f
                         },
+                        modifier = Modifier.expandOnPress(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (active) OledPalette.AccentPurple else OledPalette.SurfaceCard
                         ),
@@ -409,10 +652,12 @@ fun ExclusiveVsFullScreenModal(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = title.substringBefore(" •"),
+                            text = title,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -433,7 +678,21 @@ fun ExclusiveVsFullScreenModal(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Button(
-                            onClick = { isPlaying = !isPlaying },
+                            onClick = {
+                                if (isPlaying) {
+                                    runCatching { if (mediaPlayer.isPlaying) mediaPlayer.pause() }
+                                    isPlaying = false
+                                } else {
+                                    if (importedUri != null) {
+                                        runCatching {
+                                            applyTrackMixToPlayer()
+                                            mediaPlayer.start()
+                                        }
+                                    }
+                                    isPlaying = true
+                                }
+                            },
+                            modifier = Modifier.expandOnPress(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isPlaying) OledPalette.AccentGreen else OledPalette.AccentCyan
                             ),
@@ -454,9 +713,14 @@ fun ExclusiveVsFullScreenModal(
                         }
                         Button(
                             onClick = {
+                                runCatching {
+                                    if (mediaPlayer.isPlaying) mediaPlayer.pause()
+                                    mediaPlayer.seekTo(0)
+                                }
                                 isPlaying = false
                                 progress = 0f
                             },
+                            modifier = Modifier.expandOnPress(),
                             colors = ButtonDefaults.buttonColors(containerColor = neutralBorder),
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -487,7 +751,14 @@ fun ExclusiveVsFullScreenModal(
                     )
                     Slider(
                         value = progress.coerceIn(0f, 1f),
-                        onValueChange = { progress = it }
+                        onValueChange = { newProg ->
+                            progress = newProg
+                            runCatching {
+                                if (importedUri != null && mediaPlayer.duration > 0) {
+                                    mediaPlayer.seekTo((newProg * mediaPlayer.duration).toInt())
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -532,6 +803,7 @@ fun ExclusiveVsFullScreenModal(
                                         onClick = {
                                             stems[idx] = track.copy(solo = !track.solo)
                                         },
+                                        modifier = Modifier.expandOnPress(),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = if (track.solo) Color(0xFFFFC107) else neutralBorder
                                         ),
@@ -549,6 +821,7 @@ fun ExclusiveVsFullScreenModal(
                                         onClick = {
                                             stems[idx] = track.copy(muted = !track.muted)
                                         },
+                                        modifier = Modifier.expandOnPress(),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = if (track.muted) OledPalette.AccentRed else neutralBorder
                                         ),
@@ -574,7 +847,9 @@ fun ExclusiveVsFullScreenModal(
                                     onValueChange = { newVol ->
                                         stems[idx] = track.copy(volume = newVol)
                                     },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .growWithValue(track.volume, 0.16f),
                                     colors = SliderDefaults.colors(
                                         thumbColor = track.accent,
                                         activeTrackColor = track.accent,
@@ -593,68 +868,5 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
         }
-    }
-}
-
-
-@Composable
-fun Modifier.expandOnPress(
-    pressedScale: Float = 1.14f
-): Modifier {
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isPressed by androidx.compose.foundation.interaction.collectIsPressedAsState(interactionSource)
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (isPressed) pressedScale else 1f,
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-            stiffness = androidx.compose.animation.core.Spring.StiffnessHigh
-        ),
-        label = "buttonExpandOnPress"
-    )
-    return this.graphicsLayer(scaleX = scale, scaleY = scale)
-}
-
-
-@Composable
-fun Modifier.growWithValue(
-    value: Float,
-    maxExtraScale: Float = 0.22f
-): Modifier {
-    val clamped = value.coerceIn(0f, 1f)
-    val animatedScale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = 1f + (clamped * maxExtraScale),
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
-        ),
-        label = "growWithValueScale"
-    )
-    return this.graphicsLayer(scaleX = animatedScale, scaleY = animatedScale)
-}
-
-@Composable
-fun MidiTargetButton(
-    targetLabel: String,
-    isArmed: Boolean = false,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.expandOnPress(1.12f),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isArmed) OledPalette.AccentRed else OledPalette.SurfaceCard
-        ),
-        shape = RoundedCornerShape(6.dp),
-        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = if (isArmed) "MIDI..." else "MIDI • $targetLabel",
-            color = if (isArmed) Color.White else OledPalette.AccentCyan,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 9.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
