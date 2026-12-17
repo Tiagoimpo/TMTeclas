@@ -381,7 +381,7 @@ fun SlotsStageTab(
                         )
                         IconButton(
                             onClick = { pickerForSlotId = null },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(28.dp).expandOnPress()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,

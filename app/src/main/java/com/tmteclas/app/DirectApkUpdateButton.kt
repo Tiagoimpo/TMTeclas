@@ -25,8 +25,7 @@ fun DirectApkUpdateButton(
     var status by remember { mutableStateOf("") }
 
     Column(modifier = modifier) {
-        Button(
-            onClick = {
+        Button(modifier = Modifier.expandOnPress(), onClick = {
                 ApkUpdater.downloadAndInstall(
                     context = context,
                     apkUrl = apkUrl,

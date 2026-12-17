@@ -86,8 +86,7 @@ fun StageSuitePanel(
                         }
                     ) { Text("+1") }
 
-                    Button(
-                        onClick = { onPanicTrigger(state.panicFadeMs) }
+                    Button(modifier = Modifier.expandOnPress(), onClick = { onPanicTrigger(state.panicFadeMs) }
                     ) { Text("PANICO") }
                 }
             }

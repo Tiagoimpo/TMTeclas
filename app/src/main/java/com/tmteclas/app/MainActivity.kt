@@ -357,7 +357,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         confirmButton = {
-                            Button(onClick = {
+                            Button(modifier = Modifier.expandOnPress(), onClick = {
                                 try {
                                     crashFile.delete()
                                 } catch (_: Throwable) {

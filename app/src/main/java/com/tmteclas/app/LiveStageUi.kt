@@ -611,7 +611,7 @@ private fun SecondIndependentKeyboardModal(
                         )
                     }
 
-                    IconButton(onClick = onDismiss) {
+                    IconButton(modifier = Modifier.expandOnPress(), onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fechar Segundo Teclado",
@@ -1023,7 +1023,7 @@ private fun TmTimbresConfigSheet(
                     }
                 }
 
-                IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onClose, modifier = Modifier.size(28.dp).expandOnPress()) {
                     Icon(Icons.Default.Close, contentDescription = "Fechar TM Timbres", tint = OledPalette.TextPrimary)
                 }
             }
@@ -1043,7 +1043,7 @@ private fun TmTimbresConfigSheet(
                     ) {
                         Button(
                             onClick = onImportSingleFile,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).expandOnPress(),
                             colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(vertical = 6.dp)
@@ -1054,7 +1054,7 @@ private fun TmTimbresConfigSheet(
                         }
                         Button(
                             onClick = onImportFolder,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).expandOnPress(),
                             colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(vertical = 6.dp)
@@ -1181,7 +1181,7 @@ private fun TmTimbresConfigSheet(
                                     )
                                 }
                             }
-                            IconButton(onClick = onRescanMidi, modifier = Modifier.size(28.dp)) {
+                            IconButton(onClick = onRescanMidi, modifier = Modifier.size(28.dp).expandOnPress()) {
                                 Icon(Icons.Default.Refresh, contentDescription = "Rescanear MIDI", tint = OledPalette.AccentCyan)
                             }
                         }
@@ -1581,8 +1581,7 @@ fun TMTeclasStageScreen(
                 )
             }
 
-            Button(
-                onClick = onPanic,
+            Button(modifier = Modifier.expandOnPress(), onClick = onPanic,
                 colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentRed),
                 shape = RoundedCornerShape(7.dp),
                 contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
@@ -1974,8 +1973,7 @@ fun TMTeclasStageScreen(
                             modifier = Modifier.weight(1f)
                         )
 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Button(
-                                onClick = { showFadersFullScreen = true },
+                            Button(modifier = Modifier.expandOnPress(), onClick = { showFadersFullScreen = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
                                 shape = RoundedCornerShape(7.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
@@ -1987,8 +1985,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     fontSize = 9.sp
                                 )
                             }
-                            Button(
-                                onClick = { showVsExclusive = true },
+                            Button(modifier = Modifier.expandOnPress(), onClick = { showVsExclusive = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
                                 shape = RoundedCornerShape(7.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
@@ -2000,8 +1997,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     fontSize = 9.sp
                                 )
                             }
-                        Button(
-                            onClick = { showSecondKeyboard = true },
+                        Button(modifier = Modifier.expandOnPress(), onClick = { showSecondKeyboard = true },
                             colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentPurple),
                             shape = RoundedCornerShape(7.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
