@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun Modifier.expandOnPress(
@@ -513,8 +514,9 @@ fun ExclusiveVsFullScreenModal(
         separationProgress = 0.08f
         statusText = "Verificando cofre offline e separando em segundo plano..."
 
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            try {
+        scope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
                 val vaultRoot = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "vs_vault")
                 val cacheKey = buildCacheKey(sourceLabel, uri)
                 val stemDir = java.io.File(vaultRoot, cacheKey)
@@ -603,10 +605,11 @@ fun ExclusiveVsFullScreenModal(
                     statusText = "Salvo no cofre offline: ${stemDir.name}"
                     completedBanner = "Separação concluída e salva no cofre offline ($sourceLabel)"
                 }
-            } catch (e: Exception) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    isSeparatingBackground = false
-                    statusText = "Falha no processamento: ${e.message ?: "erro"}"
+                } catch (e: Exception) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        isSeparatingBackground = false
+                        statusText = "Falha no processamento: ${e.message ?: "erro"}"
+                    }
                 }
             }
         }
@@ -614,16 +617,18 @@ fun ExclusiveVsFullScreenModal(
 
     fun exportAllStemsNow() {
         val currentTitle = importedSessions.getOrElse(selectedVsIndex) { "VS_Export" }
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val exportDir = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "vs_exports")
+        scope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val exportDir = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "vs_exports")
             exportDir.mkdirs()
             val safePrefix = currentTitle.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(36)
             stems.forEach { stem ->
                 val f = java.io.File(exportDir, "${safePrefix}_${stem.id}_vol${(stem.volume * 100).toInt()}.txt")
                 f.writeText("stem=${stem.name}\nvolume=${stem.volume}\nmuted=${stem.muted}\nsolo=${stem.solo}\n")
             }
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                completedBanner = "Faixas exportadas em ${exportDir.name}/ ($safePrefix)"
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    completedBanner = "Faixas exportadas em ${exportDir.name}/ ($safePrefix)"
+                }
             }
         }
     }
