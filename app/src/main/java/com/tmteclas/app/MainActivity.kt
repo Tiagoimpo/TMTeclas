@@ -146,7 +146,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
+                @Volatile var cleanToneImportEnabled: Boolean = true
+
+private fun clearResidualTailBeforeToneChange() {
+    if (!cleanToneImportEnabled) return
+    safeAudio {
+        AudioBridge.nativeSetSustain(false)
+        AudioBridge.nativeAllNotesOff()
+    }
+}
+
+fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
                     if (tone == null) {
                         layers[slotIndex] = layers[slotIndex].copy(
