@@ -139,7 +139,6 @@ fun TMTeclasStageScreen(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Barra superior: status MIDI, Master, Ações e PANIC
         Card(
             colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
             shape = RoundedCornerShape(14.dp),
@@ -257,7 +256,6 @@ fun TMTeclasStageScreen(
                     }
                 }
 
-                // Barra de progresso em segundo plano para importação de arquivos/pastas
                 if (importProgress.isImporting || importProgress.processedCount > 0) {
                     Column(
                         modifier = Modifier
@@ -311,7 +309,6 @@ fun TMTeclasStageScreen(
             }
         }
 
-        // Camadas (8 Slots)
         Text(
             text = "CAMADAS (8 SLOTS)",
             color = palette.textSecondary,
@@ -385,7 +382,6 @@ fun TMTeclasStageScreen(
             }
         }
 
-        // Painel inferior: Controles do Slot + Pads de Toque Rápido
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -522,7 +518,6 @@ fun TMTeclasStageScreen(
             }
         }
 
-        // Teclado virtual integrado
         KeyboardPadUi(
             defaultOctaveStart = 60,
             defaultVelocity = 110,
@@ -531,7 +526,6 @@ fun TMTeclasStageScreen(
         )
     }
 
-    // Modal da Galeria Offline + Importação de Arquivo e Pasta
     if (showGalleryModal) {
         Dialog(
             onDismissRequest = { showGalleryModal = false },
@@ -624,7 +618,6 @@ fun TMTeclasStageScreen(
 
                     HorizontalDivider(color = OledPalette.BorderSubtle)
 
-                    // Opção padrão sintético
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -703,7 +696,6 @@ fun TMTeclasStageScreen(
         }
     }
 
-    // Modal de MIDI Automático e MIDI Learn
     if (showMidiModal) {
         var selectedAction by remember { mutableStateOf(learnTargetAction) }
         var selectedTargetSlot by remember { mutableStateOf(learnTargetSlot) }
