@@ -1,5 +1,11 @@
 package com.tmteclas.app
 
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
+import com.tmteclas.app.stage.StageThemeType
+import com.tmteclas.app.stage.StageThemes
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,6 +121,16 @@ fun TMTeclasStageScreen(
     var showGalleryModal by remember { mutableStateOf(false) }
     var showMidiModal by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("tmteclas_stage_theme", Context.MODE_PRIVATE) }
+    var selectedTheme by remember {
+        mutableStateOf(
+            runCatching {
+                StageThemeType.valueOf(prefs.getString("theme_type", StageThemeType.CONSOLE_DARK.name) ?: StageThemeType.CONSOLE_DARK.name)
+            }.getOrDefault(StageThemeType.CONSOLE_DARK)
+        )
+    }
+    val palette = remember(selectedTheme) { StageThemes.byType(selectedTheme) }
     val activeSlot = layers.getOrElse(selectedSlotIndex) { layers.first() }
 
     Column(
@@ -151,10 +167,38 @@ fun TMTeclasStageScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "OBOE LIVE • OFFLINE",
-                                color = OledPalette.AccentGreen,
+                                color = palette.accentActive,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.surfaceElevated)
+                                    .clickable {
+                                        val next = when (selectedTheme) {
+                                            StageThemeType.CONSOLE_DARK -> StageThemeType.ANALOG_PRECISION
+                                            StageThemeType.ANALOG_PRECISION -> StageThemeType.STUDIO_PRO
+                                            StageThemeType.STUDIO_PRO -> StageThemeType.CONSOLE_DARK
+                                        }
+                                        selectedTheme = next
+                                        prefs.edit().putString("theme_type", next.name).apply()
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = when (selectedTheme) {
+                                        StageThemeType.CONSOLE_DARK -> "TEMA: DARK"
+                                        StageThemeType.ANALOG_PRECISION -> "TEMA: ANALOG"
+                                        StageThemeType.STUDIO_PRO -> "TEMA: STUDIO"
+                                    },
+                                    color = palette.accentPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                )
+                            }
                         }
                         Text(
                             text = "$midiStatus • $lastMidiSummary",
