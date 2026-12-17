@@ -187,3 +187,28 @@ fun ControlInspectOverlay(
         }
     }
 }
+
+fun buildTouchKnobState(
+    id: String,
+    label: String,
+    scopeLabel: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    unitSuffix: String = "%",
+    scaleFactor: Float = if (unitSuffix == "%") 100f else 1f,
+    onChange: (Float) -> Unit
+): InspectedControlState {
+    val shown = (value * scaleFactor)
+    val formatted = if (unitSuffix == "%") "${shown.toInt()}%" else "${"%.1f".format(shown)}$unitSuffix"
+    return InspectedControlState(
+        id = id,
+        label = label,
+        scopeLabel = scopeLabel,
+        value = value,
+        valueRange = valueRange,
+        formattedValue = formatted,
+        source = ControlInspectSource.TOUCH,
+        pulseTick = System.nanoTime(),
+        onChange = onChange
+    )
+}
