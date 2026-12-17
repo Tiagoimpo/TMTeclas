@@ -1,14 +1,6 @@
 package com.tmteclas.app
 
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.Image
 import android.content.Context
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.platform.LocalContext
-import com.tmteclas.app.stage.StageThemeType
-import com.tmteclas.app.stage.StageThemes
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,12 +52,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tmteclas.app.stage.StageThemeType
+import com.tmteclas.app.stage.StageThemes
 import kotlin.math.roundToInt
 
 object OledPalette {
