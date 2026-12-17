@@ -449,6 +449,10 @@ fun ExclusiveVsFullScreenModal(
     var statusText by remember { mutableStateOf("Cofre offline ativo • Importe áudio ou link para separar") }
 
     var isPlaying by remember { mutableStateOf(false) }
+    val hiddenFaders = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
+    val extraFaders = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
+    val channelTimbres = remember { androidx.compose.runtime.mutableStateMapOf<Int, String>() }
+    var timbrePickerForChannel by remember { mutableStateOf<Int?>(null) }
     val stemFxEnabled = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
     var progress by remember { mutableFloatStateOf(0f) }
 
