@@ -1250,7 +1250,7 @@ fun ExclusiveVsFullScreenModal(
                 Button(
                     onClick = {
                         if (!isStageLocked) {
-                            extraFaders.add("Canal Extra ${extraFaders.size + 1}")
+                            extraFaders.add(900 + extraFaders.size + 1)
                         }
                     },
                     modifier = Modifier.expandOnPress(1.06f),
