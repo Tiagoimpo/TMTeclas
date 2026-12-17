@@ -103,4 +103,44 @@ Java_com_tmteclas_app_MainActivity_nativeSetLayerSoundPath(JNIEnv* env, jobject 
     return gAudio.loadSoundFontSlot(slotIndex, path) ? JNI_TRUE : JNI_FALSE;
 }
 
+
+JNIEXPORT jboolean JNICALL
+Java_com_tmteclas_app_MainActivity_nativeStartEngine(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return gAudio.start() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_MainActivity_nativeStopEngine(JNIEnv* /*env*/, jobject /*thiz*/) {
+    gAudio.stop();
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_MainActivity_nativeAllNotesOff(JNIEnv* /*env*/, jobject /*thiz*/) {
+    gAudio.setSustain(false);
+    for (int note = 0; note < 128; ++note) {
+        gAudio.noteOff(note);
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_MainActivity_nativeSetLayerEnabled(JNIEnv* /*env*/, jobject /*thiz*/, jint /*slot*/, jboolean /*enabled*/) {
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_MainActivity_nativeSetLayerVolume(JNIEnv* /*env*/, jobject /*thiz*/, jint /*slot*/, jfloat /*volume*/) {
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_MainActivity_nativeSetLayerPan(JNIEnv* /*env*/, jobject /*thiz*/, jint /*slot*/, jfloat /*pan*/) {
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_MainActivity_nativeSetLayerTranspose(JNIEnv* /*env*/, jobject /*thiz*/, jint /*slot*/, jint /*semitones*/) {
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_MainActivity_nativeSetLayerPreset(JNIEnv* /*env*/, jobject /*thiz*/, jint /*slot*/, jint presetIndex) {
+    gAudio.setPreset(0, presetIndex);
+}
+
 } // extern "C"
