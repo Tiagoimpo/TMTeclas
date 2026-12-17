@@ -1,4 +1,5 @@
 package com.tmteclas.app.stage
+import com.tmteclas.app.expandOnPress
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
