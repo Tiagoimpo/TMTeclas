@@ -1265,6 +1265,7 @@ fun ExclusiveVsFullScreenModal(
                         if (!isStageLocked) {
                             hiddenFaders.clear()
                             extraFaders.clear()
+                            channelTimbres.clear()
                         }
                     },
                     modifier = Modifier.expandOnPress(1.06f),
@@ -1357,6 +1358,7 @@ fun ExclusiveVsFullScreenModal(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 itemsIndexed(stems, key = { _, item -> item.id }) { idx, track ->
+                if (idx in hiddenFaders) return@itemsIndexed
                     val effectiveAudible = !track.muted && (!hasAnySolo || track.solo)
                     Card(
                         colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
