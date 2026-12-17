@@ -15,7 +15,7 @@ android {
         applicationId = "com.tmteclas.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = ciVersionCode ?: 1
+        versionCode = ciVersionCode ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = ciVersionName ?: "1.0.1"
     }
 
