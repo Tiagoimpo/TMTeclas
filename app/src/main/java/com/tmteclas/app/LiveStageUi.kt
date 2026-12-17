@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1423,7 +1424,7 @@ fun TMTeclasStageScreen(
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit
 ) {
-    var showChordSheet by remember { mutableStateOf(false) }
+    var showChordSheet by rememberSaveable { mutableStateOf(false) }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
 
@@ -1971,25 +1972,6 @@ fun TMTeclasStageScreen(
                     modifier = Modifier.padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "TECLADO • $keyboardWhiteKeys teclas • Oitava ${if (keyboardOctaveShift >= 0) "+$keyboardOctaveShift" else "$keyboardOctaveShift"}",
-                            color = OledPalette.AccentCyan,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Button(modifier = Modifier.expandOnPress(), onClick = { showFadersFullScreen = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
-                                shape = RoundedCornerShape(7.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
                                     text = "FADERS",
                                     color = Color.Black,
                                     fontWeight = FontWeight.ExtraBold,
