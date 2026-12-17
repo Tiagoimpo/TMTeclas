@@ -1,4 +1,8 @@
 package com.tmteclas.app
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
 
 import android.content.Intent
 import android.media.AudioAttributes
@@ -459,7 +463,32 @@ class MainActivity : ComponentActivity() {
                         },
                         onDeleteMidiRule = { ruleId ->
                             midiRules.removeAll { it.id == ruleId }
-                            SoundBankLoader.saveMidiMappings(context, midiRules.toList())
+                            SoundBankLoader.saveMidiMappings(context, midiRules.var stageSuiteState by remember {
+                    mutableStateOf(StageFeaturesStore.loadState(context))
+                }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    toList(,
+                    modifier = Modifier.weight(1f)
+                )
+                    StageSuitePanel(
+                        state = stageSuiteState,
+                        onStateChange = { updated -> stageSuiteState = updated },
+                        onPanicTrigger = { _ ->
+                            safeAudio {
+                                AudioBridge.nativeAllNotesOff()
+                                AudioBridge.nativeSetSustain(false)
+                            }
+                        },
+                        onApplyTranspose = { semitones ->
+                            safeAudio {
+                                for (slotIdx in 0 until 8) {
+                                    AudioBridge.nativeSetLayerTranspose(slotIdx, semitones)
+                                }
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                })
                         },
                         onRescanMidi = {
                             midiManager.scanAndConnect()
