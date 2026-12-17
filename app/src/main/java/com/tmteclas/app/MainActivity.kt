@@ -146,9 +146,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                @Volatile var cleanToneImportEnabled: Boolean = true
+@Volatile var cleanToneImportEnabled: Boolean = true
 
-private fun clearResidualTailBeforeToneChange() {
+fun clearResidualTailBeforeToneChange() {
     if (!cleanToneImportEnabled) return
     safeAudio {
         AudioBridge.nativeSetSustain(false)
@@ -156,7 +156,7 @@ private fun clearResidualTailBeforeToneChange() {
     }
 }
 
-fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
+                fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
                     if (tone == null) {
                         layers[slotIndex] = layers[slotIndex].copy(

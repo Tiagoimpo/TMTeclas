@@ -1927,15 +1927,6 @@ fun TMTeclasStageScreen(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "×",
-                            color = OledPalette.AccentRed,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable {
-                                if (layer.index !in hiddenChannelIndices) hiddenChannelIndices.add(layer.index)
-                            }
-                        )
-                        Text(
                             text = "${(masterVolume * 100).roundToInt()}%",
                             color = palette.textPrimary,
                             fontSize = 10.sp,
