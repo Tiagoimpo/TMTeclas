@@ -1,6 +1,8 @@
 #include "OboeAudioStream.h"
 #include <android/log.h>
 #include <algorithm>
+#include <cmath>
+#include <vector>
 
 #define LOG_TAG "TMTeclasAudio"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -16,6 +18,17 @@ bool OboeAudioStream::start() {
     std::lock_guard<std::mutex> lock(streamMutex_);
     if (stream_ != nullptr && running_.load()) {
         return true;
+    }
+
+    if (stream_ != nullptr) {
+        running_.store(false);
+        stream_->stop();
+        stream_->close();
+        stream_.reset();
+    }
+
+    if (core_.getSampleRate() <= 0) {
+        core_.setSampleRate(48000);
     }
 
     auto tryOpenAndStart = [&](oboe::SharingMode mode) -> oboe::Result {
@@ -58,11 +71,12 @@ bool OboeAudioStream::start() {
     }
     if (result != oboe::Result::OK || stream_ == nullptr) {
         LOGE("Erro ao abrir/iniciar Oboe: %s", oboe::convertToText(result));
+        running_.store(false);
         return false;
     }
 
     running_.store(true);
-    LOGI("OboeAudioStream ativo em %d Hz", sr);
+    LOGI("OboeAudioStream ativo em %d Hz", core_.getSampleRate());
     return true;
 }
 
@@ -70,6 +84,7 @@ void OboeAudioStream::stop() {
     std::lock_guard<std::mutex> lock(streamMutex_);
     running_.store(false);
     voices_.allNotesOff();
+    sfLoader_.unload();
     if (stream_ != nullptr) {
         stream_->stop();
         stream_->close();
@@ -110,6 +125,8 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
     eqBass_.store(bassDb);
     eqMid_.store(midDb);
     eqTreble_.store(trebleDb);
+    const int sr = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
+    eq_.configure(static_cast<float>(sr), bassDb, midDb, trebleDb);
 }
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
@@ -140,7 +157,11 @@ bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) 
     if (sr <= 0.0f) {
         sr = 48000.0f;
     }
-    return sfLoader_.loadSoundFont(path, sr);
+    const bool ok = sfLoader_.loadSoundFont(path, sr);
+    if (!ok) {
+        LOGE("Falha ao carregar SoundFont em '%s'", path.c_str());
+    }
+    return ok;
 }
 
 void OboeAudioStream::setPreset(int bank, int preset) {
@@ -161,20 +182,28 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         return oboe::DataCallbackResult::Continue;
     }
 
-    const float sr = static_cast<float>(core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000);
+    const int frames = static_cast<int>(numFrames);
+    std::fill(out, out + frames * 2, 0.0f);
+
+    if (!running_.load()) {
+        return oboe::DataCallbackResult::Continue;
+    }
+
+    const int srInt = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
+    const double sr = static_cast<double>(srInt);
     const float masterVol = core_.getMasterVolume();
     const double bendRatio = std::pow(2.0, static_cast<double>(core_.getPitchBend()) / 12.0);
-    const float attackStep = 1.0f / (0.003f * sr);
-    const float releaseStep = 1.0f / (0.045f * sr);
+    const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
+    const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
-    eq_.configure(sr, eqBass_.load(), eqMid_.load(), eqTreble_.load());
+    eq_.configure(static_cast<float>(sr), eqBass_.load(), eqMid_.load(), eqTreble_.load());
     reverb_.setMix(core_.getReverbMix());
 
     static thread_local std::vector<float> synthMono;
-    if (synthMono.size() < static_cast<size_t>(numFrames)) {
-        synthMono.resize(static_cast<size_t>(numFrames));
+    if (static_cast<int>(synthMono.size()) < frames) {
+        synthMono.resize(frames);
     }
-    std::fill(synthMono.begin(), synthMono.begin() + numFrames, 0.0f);
+    std::fill(synthMono.begin(), synthMono.begin() + frames, 0.0f);
 
     voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
         if (v.releasing) {
@@ -187,14 +216,16 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             }
         } else if (v.env < 1.0f) {
             v.env += attackStep;
-            if (v.env > 1.0f) v.env = 1.0f;
+            if (v.env > 1.0f) {
+                v.env = 1.0f;
+            }
         }
 
-        double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
-        double phaseInc = (kTwoPi * freq) / static_cast<double>(sr);
+        const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
+        const double phaseInc = (kTwoPi * freq) / sr;
 
-        for (int i = 0; i < numFrames; ++i) {
-            float wave = static_cast<float>(
+        for (int i = 0; i < frames; ++i) {
+            const float wave = static_cast<float>(
                 0.70 * std::sin(v.phase) +
                 0.22 * std::sin(2.0 * v.phase) +
                 0.08 * std::sin(3.0 * v.phase)
@@ -207,21 +238,25 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         }
     });
 
-    if (sfLoader_.isLoaded()) {
-        if (sfScratch_.size() < static_cast<size_t>(numFrames * 2)) {
-            sfScratch_.resize(static_cast<size_t>(numFrames * 2));
+    const bool sfLoaded = sfLoader_.isLoaded();
+    if (sfLoaded) {
+        if (static_cast<int>(sfScratch_.size()) < frames * 2) {
+            sfScratch_.resize(frames * 2);
         }
-        sfLoader_.renderSamples(sfScratch_.data(), numFrames);
+        sfLoader_.renderSamples(sfScratch_.data(), frames);
     }
 
-    for (int i = 0; i < numFrames; ++i) {
+    constexpr float kLiveBoost = 2.0f;
+    const float ampGain = masterVol * kLiveBoost;
+
+    for (int i = 0; i < frames; ++i) {
         float monoSample = synthMono[i];
-        if (sfLoader_.isLoaded()) {
-            float sfMono = 0.5f * (sfScratch_[i * 2] + sfScratch_[i * 2 + 1]);
+        if (sfLoaded) {
+            const float sfMono = 0.5f * (sfScratch_[i * 2] + sfScratch_[i * 2 + 1]);
             monoSample += sfMono;
         }
 
-        float eqSample = eq_.process(monoSample);
+        const float eqSample = eq_.process(monoSample);
         float panL = 0.0f;
         float panR = 0.0f;
         tmt::dsp::AudioDsp::applyPan(eqSample, 0.0f, panL, panR);
@@ -230,8 +265,6 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         float revR = 0.0f;
         reverb_.processStereo(panL, panR, revL, revR);
 
-        constexpr float kLiveBoost = 2.0f;
-        const float ampGain = masterVol * kLiveBoost;
         out[i * 2] = tmt::dsp::AudioDsp::softLimit(revL * ampGain);
         out[i * 2 + 1] = tmt::dsp::AudioDsp::softLimit(revR * ampGain);
     }
