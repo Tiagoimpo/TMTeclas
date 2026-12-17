@@ -1303,6 +1303,53 @@ fun ExclusiveVsFullScreenModal(
                     }
                 )
             }
+            if (extraFaders.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    extraFaders.forEach { extraId ->
+                        if (extraId !in hiddenFaders) {
+                            val extraTimbre = channelTimbres[extraId] ?: "Timbre Padrão"
+                            androidx.compose.material3.Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Extra #$extraId • $extraTimbre",
+                                        color = Color.White,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Button(
+                                            onClick = { if (!isStageLocked) timbrePickerForChannel = extraId },
+                                            colors = ButtonDefaults.buttonColors(containerColor = neutralBorder),
+                                            shape = RoundedCornerShape(6.dp),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text("Timbre", color = Color.White, fontSize = 10.sp)
+                                        }
+                                        Button(
+                                            onClick = { if (!isStageLocked && extraId !in hiddenFaders) hiddenFaders.add(extraId) },
+                                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentRed.copy(alpha = 0.25f)),
+                                            shape = RoundedCornerShape(6.dp),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text("Excluir", color = OledPalette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
