@@ -6,10 +6,22 @@ plugins {
 
 val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
 val ciVersionName = providers.gradleProperty("versionName").orNull
+val fixedKeystore = file("tmteclas-fixed.jks")
 
 android {
     namespace = "com.tmteclas.app"
     compileSdk = 35
+
+    signingConfigs {
+        create("tmFixed") {
+            if (fixedKeystore.exists()) {
+                storeFile = fixedKeystore
+                storePassword = "tmteclas123"
+                keyAlias = "tmteclas"
+                keyPassword = "tmteclas123"
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "com.tmteclas.app"
@@ -27,6 +39,16 @@ android {
                 cppFlags += listOf("-std=c++17", "-fexceptions", "-frtti")
                 arguments += listOf("-DANDROID_STL=c++_shared")
             }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            if (fixedKeystore.exists()) signingConfig = signingConfigs.getByName("tmFixed")
+        }
+        getByName("release") {
+            isMinifyEnabled = false
+            if (fixedKeystore.exists()) signingConfig = signingConfigs.getByName("tmFixed")
         }
     }
 
