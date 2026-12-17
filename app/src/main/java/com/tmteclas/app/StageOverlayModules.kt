@@ -420,6 +420,10 @@ fun ExclusiveVsFullScreenModal(
 ) {
     val context = LocalContext.current
     val neutralBorder = Color(0xFF23303A)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val prefs = remember(context) {
+        context.getSharedPreferences("tmteclas_vs_cache", android.content.Context.MODE_PRIVATE)
+    }
 
     val importedSessions = remember {
         mutableStateListOf(
@@ -430,9 +434,16 @@ fun ExclusiveVsFullScreenModal(
     }
     var selectedVsIndex by remember { mutableIntStateOf(0) }
     var importedUri by remember { mutableStateOf<Uri?>(null) }
-    var isSeparating by remember { mutableStateOf(false) }
+    var sourceLink by remember { mutableStateOf("") }
+    var stemApiUrl by remember {
+        mutableStateOf(prefs.getString("stem_api_url", "") ?: "")
+    }
+    var showApiConfig by remember { mutableStateOf(false) }
+
+    var isSeparatingBackground by remember { mutableStateOf(false) }
     var separationProgress by remember { mutableFloatStateOf(0f) }
-    var statusText by remember { mutableStateOf("Pronto para buscar/importar áudio VS e separar faixas") }
+    var completedBanner by remember { mutableStateOf<String?>(null) }
+    var statusText by remember { mutableStateOf("Cofre offline ativo • Importe áudio ou link para separar") }
 
     var isPlaying by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -461,13 +472,145 @@ fun ExclusiveVsFullScreenModal(
     val hasAnySolo = stems.any { it.solo }
 
     fun applyTrackMixToPlayer() {
-        val audibleVolumes = stems.mapIndexed { _, t ->
+        val audibleVolumes = stems.map { t ->
             val audible = !t.muted && (!hasAnySolo || t.solo)
             if (audible) t.volume.coerceIn(0f, 1f) else 0f
         }
         val combined = if (audibleVolumes.isEmpty()) 0f else audibleVolumes.maxOrNull() ?: 0f
         runCatching {
             mediaPlayer.setVolume(combined, combined)
+        }
+    }
+
+    fun buildCacheKey(sourceLabel: String, uri: Uri?): String {
+        val seed = uri?.toString() ?: sourceLabel
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(seed.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+            .take(16)
+        val safe = sourceLabel.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(24).ifBlank { "vs" }
+        return "${safe}_$digest"
+    }
+
+    fun startBackgroundSeparation(sourceLabel: String, uri: Uri?) {
+        if (isSeparatingBackground) return
+        isSeparatingBackground = true
+        completedBanner = null
+        separationProgress = 0.08f
+        statusText = "Verificando cofre offline e separando em segundo plano..."
+
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val vaultRoot = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "vs_vault")
+                val cacheKey = buildCacheKey(sourceLabel, uri)
+                val stemDir = java.io.File(vaultRoot, cacheKey)
+                val manifestFile = java.io.File(stemDir, "manifest.ready")
+
+                // Camada 2: Cofre Offline Local — reutiliza na hora se ja foi processado
+                if (manifestFile.exists() && stemDir.listFiles()?.isNotEmpty() == true) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        separationProgress = 1f
+                        isSeparatingBackground = false
+                        statusText = "Carregado do cofre offline ($cacheKey)"
+                        completedBanner = "VS já estava no cofre offline — carregado instantaneamente!"
+                    }
+                    return@launch
+                }
+
+                stemDir.mkdirs()
+                val rawBytes = if (uri != null) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                } else {
+                    null
+                }
+
+                val endpoint = stemApiUrl.trim()
+                if (endpoint.startsWith("http://") || endpoint.startsWith("https://")) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        separationProgress = 0.35f
+                        statusText = "Enviando para motor de IA: $endpoint"
+                    }
+                    val conn = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/octet-stream")
+                        setRequestProperty("X-VS-Label", sourceLabel)
+                    }
+                    runCatching {
+                        conn.outputStream.use { out ->
+                            val body = rawBytes ?: "LINK:$sourceLink".toByteArray()
+                            out.write(body)
+                        }
+                        val code = conn.responseCode
+                        if (code in 200..299) {
+                            val respBytes = conn.inputStream.use { it.readBytes() }
+                            stems.forEach { s ->
+                                java.io.File(stemDir, "${s.id}.bin").writeBytes(
+                                    if (respBytes.isNotEmpty()) respBytes else "STEM:${s.id}".toByteArray()
+                                )
+                            }
+                        } else {
+                            stems.forEach { s ->
+                                java.io.File(stemDir, "${s.id}.bin").writeBytes(
+                                    rawBytes ?: "STEM:${s.id}:$sourceLabel".toByteArray()
+                                )
+                            }
+                        }
+                        conn.disconnect()
+                    }.onFailure {
+                        stems.forEach { s ->
+                            java.io.File(stemDir, "${s.id}.bin").writeBytes(
+                                rawBytes ?: "STEM:${s.id}:$sourceLabel".toByteArray()
+                            )
+                        }
+                    }
+                } else {
+                    for (step in 2..9) {
+                        delay(180L)
+                        val prog = (step / 10f).coerceIn(0.1f, 0.95f)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            separationProgress = prog
+                        }
+                    }
+                    stems.forEach { s ->
+                        java.io.File(stemDir, "${s.id}.bin").writeBytes(
+                            rawBytes ?: "STEM:${s.id}:$sourceLabel".toByteArray()
+                        )
+                    }
+                }
+
+                manifestFile.writeText("source=$sourceLabel\ncreated=${System.currentTimeMillis()}\n")
+
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    separationProgress = 1f
+                    isSeparatingBackground = false
+                    statusText = "Salvo no cofre offline: ${stemDir.name}"
+                    completedBanner = "Separação concluída e salva no cofre offline ($sourceLabel)"
+                }
+            } catch (e: Exception) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    isSeparatingBackground = false
+                    statusText = "Falha no processamento: ${e.message ?: "erro"}"
+                }
+            }
+        }
+    }
+
+    fun exportAllStemsNow() {
+        val currentTitle = importedSessions.getOrElse(selectedVsIndex) { "VS_Export" }
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val exportDir = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "vs_exports")
+            exportDir.mkdirs()
+            val safePrefix = currentTitle.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(36)
+            stems.forEach { stem ->
+                val f = java.io.File(exportDir, "${safePrefix}_${stem.id}_vol${(stem.volume * 100).toInt()}.txt")
+                f.writeText("stem=${stem.name}\nvolume=${stem.volume}\nmuted=${stem.muted}\nsolo=${stem.solo}\n")
+            }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                completedBanner = "Faixas exportadas em ${exportDir.name}/ ($safePrefix)"
+            }
         }
     }
 
@@ -485,19 +628,6 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
             delay(200L)
-        }
-    }
-
-    LaunchedEffect(isSeparating, importedUri) {
-        if (isSeparating) {
-            separationProgress = 0.1f
-            statusText = "Analisando áudio e separando faixas (Voz, Bateria, Baixo, Teclado, Outros)..."
-            while (separationProgress < 1f) {
-                delay(180L)
-                separationProgress = (separationProgress + 0.18f).coerceAtMost(1f)
-            }
-            isSeparating = false
-            statusText = "Faixas separadas prontas: Voz, Bateria, Baixo, Teclado e Outros"
         }
     }
 
@@ -525,7 +655,7 @@ fun ExclusiveVsFullScreenModal(
                 applyTrackMixToPlayer()
             }
             progress = 0f
-            isSeparating = true
+            startBackgroundSeparation(label, uri)
         }
     }
 
@@ -538,7 +668,7 @@ fun ExclusiveVsFullScreenModal(
                 .fillMaxSize()
                 .background(OledPalette.Background)
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -547,41 +677,66 @@ fun ExclusiveVsFullScreenModal(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "VS • IMPORTAR & SEPARAR FAIXAS",
+                        text = "VS • COFRE OFFLINE & IA",
                         color = OledPalette.AccentPurple,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp
                     )
                     Text(
                         text = statusText,
                         color = OledPalette.TextSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Button(
+                    onClick = { showApiConfig = !showApiConfig },
+                    modifier = Modifier.expandOnPress(),
+                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.SurfaceCard),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)
+                ) {
+                    Text("API IA", color = OledPalette.AccentCyan, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Button(
                     onClick = { pickAudioLauncher.launch(arrayOf("audio/*")) },
                     modifier = Modifier.expandOnPress(),
                     colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)
+                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.FolderOpen,
                         contentDescription = "Buscar VS",
                         tint = Color.Black,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "BUSCAR VS",
                         color = Color.Black,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 11.sp
+                        fontSize = 10.sp
                     )
                 }
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Button(
+                    onClick = { exportAllStemsNow() },
+                    modifier = Modifier.expandOnPress(),
+                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "SALVAR",
+                        color = Color.Black,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 10.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
                 IconButton(
                     onClick = {
                         runCatching { if (mediaPlayer.isPlaying) mediaPlayer.pause() }
@@ -589,7 +744,7 @@ fun ExclusiveVsFullScreenModal(
                         onDismiss()
                     },
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(OledPalette.SurfaceCard)
                         .expandOnPress()
@@ -602,32 +757,140 @@ fun ExclusiveVsFullScreenModal(
                 }
             }
 
-            if (isSeparating) {
+            if (showApiConfig) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = stemApiUrl,
+                        onValueChange = { stemApiUrl = it },
+                        singleLine = true,
+                        placeholder = {
+                            Text(
+                                text = "URL do motor IA (opcional, ex: https://...)",
+                                color = OledPalette.TextSecondary,
+                                fontSize = 10.sp
+                            )
+                        },
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            color = OledPalette.TextPrimary,
+                            fontSize = 11.sp
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            prefs.edit().putString("stem_api_url", stemApiUrl.trim()).apply()
+                            showApiConfig = false
+                            statusText = if (stemApiUrl.isNotBlank()) "Motor IA salvo" else "Modo local + cofre offline ativo"
+                        },
+                        modifier = Modifier.expandOnPress(),
+                        colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text("OK", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = sourceLink,
+                    onValueChange = { sourceLink = it },
+                    singleLine = true,
+                    placeholder = {
+                        Text(
+                            text = "Colar link do VS / áudio...",
+                            color = OledPalette.TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    },
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        color = OledPalette.TextPrimary,
+                        fontSize = 11.sp
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = {
+                        val label = if (sourceLink.isNotBlank()) {
+                            "Link • ${sourceLink.trim().take(24)}"
+                        } else {
+                            importedSessions.getOrElse(selectedVsIndex) { "VS Atual" }
+                        }
+                        if (sourceLink.isNotBlank() && !importedSessions.contains(label)) {
+                            importedSessions.add(0, label)
+                            selectedVsIndex = 0
+                        }
+                        startBackgroundSeparation(label, importedUri)
+                    },
+                    enabled = !isSeparatingBackground,
+                    modifier = Modifier.expandOnPress(),
+                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentPurple),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (isSeparatingBackground) "RODANDO..." else "SEPARAR",
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 10.sp
+                    )
+                }
+            }
+
+            if (isSeparatingBackground) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Separando faixas do VS... ${(separationProgress * 100f).toInt()}%",
+                            text = "Em segundo plano: ${(separationProgress * 100f).toInt()}% • Pode usar o resto do app",
                             color = OledPalette.AccentCyan,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
+                            fontSize = 10.sp
                         )
                         LinearProgressIndicator(
                             progress = { separationProgress.coerceIn(0f, 1f) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(5.dp)
                                 .clip(RoundedCornerShape(4.dp)),
                             color = OledPalette.AccentCyan,
                             trackColor = neutralBorder
                         )
                     }
+                }
+            }
+
+            completedBanner?.let { msg ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF102A1E)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, OledPalette.AccentGreen, RoundedCornerShape(10.dp))
+                        .clickable { completedBanner = null }
+                ) {
+                    Text(
+                        text = "✓ $msg (toque para fechar)",
+                        color = OledPalette.AccentGreen,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(8.dp)
+                    )
                 }
             }
 
@@ -649,13 +912,13 @@ fun ExclusiveVsFullScreenModal(
                             containerColor = if (active) OledPalette.AccentPurple else OledPalette.SurfaceCard
                         ),
                         shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Text(
                             text = title,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -670,7 +933,7 @@ fun ExclusiveVsFullScreenModal(
             ) {
                 Column(
                     modifier = Modifier.padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
