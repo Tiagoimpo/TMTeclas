@@ -17,11 +17,30 @@ android {
         targetSdk = 35
         versionCode = ciVersionCode ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = ciVersionName ?: "1.0.1"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17", "-fexceptions", "-frtti")
+                arguments += listOf("-DANDROID_STL=c++_shared")
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildFeatures {
         compose = true
         buildConfig = true
+        prefab = true
     }
 
     compileOptions {
@@ -42,5 +61,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("com.google.oboe:oboe:1.9.3")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
