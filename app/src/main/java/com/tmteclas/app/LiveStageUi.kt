@@ -3,6 +3,7 @@ package com.tmteclas.app
 import android.content.Context
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.os.Build
 import androidx.compose.foundation.Canvas
@@ -925,8 +926,8 @@ private fun TmTimbresConfigSheet(
             val mm = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
             val infos = mm?.devices ?: emptyArray()
             infos.forEach { info ->
-                val name = info.properties.getString(MidiManager.UsbMidiDeviceInfo.PROPERTY_NAME)
-                    ?: info.properties.getString(MidiManager.UsbMidiDeviceInfo.PROPERTY_PRODUCT)
+                val name = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
+                    ?: info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
                     ?: "Controlador MIDI #${info.id}"
                 list.add("$name (ID ${info.id})")
             }
