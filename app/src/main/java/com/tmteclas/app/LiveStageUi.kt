@@ -1972,11 +1972,9 @@ fun TMTeclasStageScreen(
                     modifier = Modifier.padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                                    text = "FADERS",
                                     color = Color.Black,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 9.sp
-                                )
                             }
                             Button(modifier = Modifier.expandOnPress(), onClick = { showVsExclusive = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
@@ -2139,10 +2137,10 @@ fun TMTeclasStageScreen(
                     }
                 }
             }
-        }
-    }
+        
+    
 
     if (showChordSheet) {
         ChordSheetOverlay(onClose = { showChordSheet = false })
     }
-}
+
