@@ -166,9 +166,11 @@ private fun ConsoleKnob(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = minOf(size.width, size.height) * 0.11f
+                val w = size.width
+                    val h = size.height
+                    val strokeWidth = (if (w < h) w else h) * 0.11f
                 val pad = strokeWidth * 0.9f
-                val arcSize = Size(size.width - pad * 2f, size.height - pad * 2f)
+                val arcSize = Size(w - pad * 2f, h - pad * 2f)
                 val topLeft = Offset(pad, pad)
 
                 drawArc(
