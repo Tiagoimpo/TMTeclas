@@ -88,7 +88,7 @@ private fun AlignedChannelFaderCard(
         val diff = state.volume - lastVolume
         if (kotlin.math.abs(diff) >= 0.008f) {
             moveDirection = if (diff > 0f) 1 else -1
-            deltaPercent = kotlin.math.roundToIntSafe(diff * 100f)
+            deltaPercent = roundToIntSafe(diff * 100f)
             movePulse++
             lastVolume = state.volume
         }
@@ -268,4 +268,4 @@ private fun AlignedChannelFaderCard(
     }
 }
 
-private fun roundToIntSafe(v: Float): Int = kotlin.math.round(v).toInt()
+private fun roundToIntSafe(v: Float): Int = kotlin.math.roundToInt(v)
