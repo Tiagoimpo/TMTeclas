@@ -166,9 +166,9 @@ private fun ConsoleKnob(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = size.toPx() * 0.11f
+                val strokeWidth = minOf(size.width, size.height) * 0.11f
                 val pad = strokeWidth * 0.9f
-                val arcSize = Size(this.size.width - pad * 2f, this.size.height - pad * 2f)
+                val arcSize = Size(size.width - pad * 2f, size.height - pad * 2f)
                 val topLeft = Offset(pad, pad)
 
                 drawArc(
@@ -190,7 +190,7 @@ private fun ConsoleKnob(
                 )
 
                 val radius = (this.size.minDimension / 2f) - strokeWidth * 1.45f
-                val center = Offset(this.size.width / 2f, this.size.height / 2f)
+                val center = Offset(size.width / 2f, size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFF334155), Color(0xFF0F172A)),
