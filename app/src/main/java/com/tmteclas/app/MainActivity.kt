@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
+        var showGospelRack by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     toneLibrary.clear()
@@ -390,7 +391,14 @@ fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     modifier = Modifier.fillMaxSize(),
                     color = OledPalette.Background
                 ) {
-                    TMTeclasStageScreen(
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (showGospelRack) {
+                            GospelStageRackHost(
+                                onBackToStage = { showGospelRack = false },
+                                onPanicMidi = { safeAudio { AudioBridge.nativeAllNotesOff() } }
+                            )
+                        } else {
+                            TMTeclasStageScreen(
                         midiStatus = midiStatus,
                         lastMidiSummary = lastMidiSummary,
                         masterVolume = masterVolume,
@@ -471,8 +479,18 @@ fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                             midiManager.scanAndConnect()
                         }
                     )
-                }
-            }
+                        }
+                        if (!showGospelRack) {
+                            Button(
+                                onClick = { showGospelRack = true },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                            ) {
+                                Text("RACK")
+                            }
+                        }
+                    }
         } catch (t: Throwable) {
             android.util.Log.e("TMTECLAS_CRASH", "Erro no setContent", t)
             try {
