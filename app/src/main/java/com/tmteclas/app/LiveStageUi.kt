@@ -197,7 +197,6 @@ private fun ConsoleKnob(
                         center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
                         radius = radius * 1.4f
                     ),
-                    radius = radius,
                     center = center
                 )
                 drawCircle(
@@ -537,7 +536,6 @@ private fun SecondIndependentKeyboardModal(
                         center = Offset(size.width * 0.22f, size.height * 0.25f),
                         radius = size.minDimension * 0.65f
                     ),
-                    radius = size.minDimension * 0.65f,
                     center = Offset(size.width * 0.22f, size.height * 0.25f)
                 )
                 drawCircle(
