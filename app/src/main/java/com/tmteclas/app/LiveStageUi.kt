@@ -1114,6 +1114,7 @@ private fun TmTimbresConfigSheet(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             maxLines = 1,
+                                softWrap = false,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
