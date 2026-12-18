@@ -1821,7 +1821,7 @@ fun TMTeclasStageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 186.dp else 230.dp),
+                    .height(if (isLandscape) 156.dp else 230.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 LazyRow(
