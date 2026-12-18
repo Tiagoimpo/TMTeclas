@@ -1,5 +1,7 @@
 package com.tmteclas.app
 
+import kotlin.math.min
+
 import android.content.Context
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -191,7 +193,7 @@ private fun ConsoleKnob(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                val radius = (size.minDimension / 2f) - strokeWidth * 1.45f
+                val radius = (min(size.width, size.height) / 2f) - strokeWidth * 1.45f
                 val center = Offset(size.width / 2f, size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -535,16 +537,16 @@ private fun SecondIndependentKeyboardModal(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFFA855F7).copy(alpha = 0.24f), Color.Transparent),
                         center = Offset(size.width * 0.22f, size.height * 0.25f),
-                        radius = size.minDimension * 0.65f
+                        radius = min(size.width, size.height) * 0.65f
                     ),
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFF22D3EE).copy(alpha = 0.22f), Color.Transparent),
                         center = Offset(size.width * 0.80f, size.height * 0.30f),
-                        radius = size.minDimension * 0.60f
+                        radius = min(size.width, size.height) * 0.60f
                     ),
-                    radius = size.minDimension * 0.60f,
+                    radius = min(size.width, size.height) * 0.60f,
                     center = Offset(size.width * 0.80f, size.height * 0.30f)
                 )
                 val baseLineY = size.height * 0.42f
