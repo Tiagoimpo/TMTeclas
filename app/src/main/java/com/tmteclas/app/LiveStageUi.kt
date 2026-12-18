@@ -172,7 +172,6 @@ private fun ConsoleKnob(
                 val topLeft = Offset(pad, pad)
 
                 drawArc(
-                    color = Color(0xFF1F2937),
                     startAngle = 135f,
                     sweepAngle = 270f,
                     useCenter = false,
@@ -182,7 +181,6 @@ private fun ConsoleKnob(
                 )
 
                 drawArc(
-                    color = accentColor,
                     startAngle = 135f,
                     sweepAngle = 270f * clamped,
                     useCenter = false,
@@ -203,7 +201,6 @@ private fun ConsoleKnob(
                     center = center
                 )
                 drawCircle(
-                    color = Color(0xFF475569),
                     radius = radius,
                     center = center,
                     style = Stroke(width = 1.2f)
@@ -222,7 +219,6 @@ private fun ConsoleKnob(
                     center.y + (sin(angleRad) * outerR).toFloat()
                 )
                 drawLine(
-                    color = accentColor,
                     start = start,
                     end = end,
                     strokeWidth = (strokeWidth * 0.72f).coerceAtLeast(2.2f),
@@ -280,13 +276,11 @@ private fun VerticalConsoleFader(
             for (i in 0..4) {
                 val y = padY + (usableH * i / 4f)
                 drawLine(
-                    color = Color(0xFF334155),
                     start = Offset(2.dp.toPx(), y),
                     end = Offset(trackX - 4.dp.toPx(), y),
                     strokeWidth = 1.2f
                 )
                 drawLine(
-                    color = Color(0xFF334155),
                     start = Offset(trackX + trackW + 4.dp.toPx(), y),
                     end = Offset(w - 2.dp.toPx(), y),
                     strokeWidth = 1.2f
@@ -294,7 +288,6 @@ private fun VerticalConsoleFader(
             }
 
             drawRoundRect(
-                color = Color(0xFF090D14),
                 topLeft = Offset(trackX, padY),
                 size = Size(trackW, usableH),
                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -302,7 +295,6 @@ private fun VerticalConsoleFader(
 
             val fillH = usableH * clamped
             drawRoundRect(
-                color = accentColor,
                 topLeft = Offset(trackX, padY + (usableH - fillH)),
                 size = Size(trackW, fillH),
                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -321,7 +313,6 @@ private fun VerticalConsoleFader(
                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
             )
             drawLine(
-                color = accentColor,
                 start = Offset(knobX + 3.dp.toPx(), knobY + knobH / 2f),
                 end = Offset(knobX + knobW - 3.dp.toPx(), knobY + knobH / 2f),
                 strokeWidth = 2.dp.toPx()
@@ -563,7 +554,6 @@ private fun SecondIndependentKeyboardModal(
                 for (i in 0..28) {
                     val amp = (20f + ((i * 19) % 45)).dp.toPx()
                     drawLine(
-                        color = Color(0xFF22D3EE).copy(alpha = 0.14f),
                         start = Offset(i * stepX, baseLineY - amp),
                         end = Offset(i * stepX, baseLineY + amp),
                         strokeWidth = 2.dp.toPx(),
@@ -740,7 +730,6 @@ private fun SecondIndependentKeyboardModal(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text("USAR", color = OledPalette.AccentGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -1115,7 +1104,6 @@ private fun TmTimbresConfigSheet(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = item.folderPath,
@@ -1559,9 +1547,6 @@ fun TMTeclasStageScreen(
                                 StageThemeType.ANALOG_PRECISION -> "ANALOG"
                                 StageThemeType.STUDIO_PRO -> "STUDIO"
                             },
-                            color = palette.accentPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 8.sp
                         )
                     }
                 }
@@ -1610,7 +1595,6 @@ fun TMTeclasStageScreen(
                     } else 0.35f
                 },
                 modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = OledPalette.AccentGreen,
                 trackColor = OledPalette.BorderSubtle
             )
         }
@@ -1679,7 +1663,6 @@ fun TMTeclasStageScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Box(
@@ -1864,7 +1847,6 @@ fun TMTeclasStageScreen(
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -1972,9 +1954,6 @@ fun TMTeclasStageScreen(
                     modifier = Modifier.padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                                    color = Color.Black,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.sp
                             }
                             Button(modifier = Modifier.expandOnPress(), onClick = { showVsExclusive = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
