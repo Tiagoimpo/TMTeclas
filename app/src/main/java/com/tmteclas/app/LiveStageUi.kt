@@ -191,7 +191,7 @@ private fun ConsoleKnob(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                val radius = (this.size.minDimension / 2f) - strokeWidth * 1.45f
+                val radius = (size.minDimension / 2f) - strokeWidth * 1.45f
                 val center = Offset(size.width / 2f, size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -199,7 +199,6 @@ private fun ConsoleKnob(
                         center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
                         radius = radius * 1.4f
                     ),
-                    center = center
                 )
                 drawCircle(
                     radius = radius,
