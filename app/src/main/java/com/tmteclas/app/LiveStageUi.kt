@@ -1,7 +1,5 @@
 package com.tmteclas.app
 
-import kotlin.math.min
-
 import android.content.Context
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -56,7 +54,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -168,14 +165,13 @@ private fun ConsoleKnob(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = drawContext.size.width
-                val h = drawContext.size.height
-                val strokeWidth = min(w, h) * 0.11f
+                val strokeWidth = size.toPx() * 0.11f
                 val pad = strokeWidth * 0.9f
-                val arcSize = Size(w - pad * 2f, h - pad * 2f)
+                val arcSize = Size(this.size.width - pad * 2f, this.size.height - pad * 2f)
                 val topLeft = Offset(pad, pad)
 
                 drawArc(
+                    color = Color(0xFF1F2937),
                     startAngle = 135f,
                     sweepAngle = 270f,
                     useCenter = false,
@@ -185,6 +181,7 @@ private fun ConsoleKnob(
                 )
 
                 drawArc(
+                    color = accentColor,
                     startAngle = 135f,
                     sweepAngle = 270f * clamped,
                     useCenter = false,
@@ -193,16 +190,19 @@ private fun ConsoleKnob(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                val radius = (min(drawContext.size.width, drawContext.size.height) / 2f) - strokeWidth * 1.45f
-                val center = Offset(drawContext.size.width / 2f, drawContext.size.height / 2f)
+                val radius = (this.size.minDimension / 2f) - strokeWidth * 1.45f
+                val center = Offset(this.size.width / 2f, this.size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFF334155), Color(0xFF0F172A)),
                         center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
                         radius = radius * 1.4f
                     ),
+                    radius = radius,
+                    center = center
                 )
                 drawCircle(
+                    color = Color(0xFF475569),
                     radius = radius,
                     center = center,
                     style = Stroke(width = 1.2f)
@@ -221,6 +221,7 @@ private fun ConsoleKnob(
                     center.y + (sin(angleRad) * outerR).toFloat()
                 )
                 drawLine(
+                    color = accentColor,
                     start = start,
                     end = end,
                     strokeWidth = (strokeWidth * 0.72f).coerceAtLeast(2.2f),
@@ -278,11 +279,13 @@ private fun VerticalConsoleFader(
             for (i in 0..4) {
                 val y = padY + (usableH * i / 4f)
                 drawLine(
+                    color = Color(0xFF334155),
                     start = Offset(2.dp.toPx(), y),
                     end = Offset(trackX - 4.dp.toPx(), y),
                     strokeWidth = 1.2f
                 )
                 drawLine(
+                    color = Color(0xFF334155),
                     start = Offset(trackX + trackW + 4.dp.toPx(), y),
                     end = Offset(w - 2.dp.toPx(), y),
                     strokeWidth = 1.2f
@@ -290,6 +293,7 @@ private fun VerticalConsoleFader(
             }
 
             drawRoundRect(
+                color = Color(0xFF090D14),
                 topLeft = Offset(trackX, padY),
                 size = Size(trackW, usableH),
                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -297,6 +301,7 @@ private fun VerticalConsoleFader(
 
             val fillH = usableH * clamped
             drawRoundRect(
+                color = accentColor,
                 topLeft = Offset(trackX, padY + (usableH - fillH)),
                 size = Size(trackW, fillH),
                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -310,10 +315,12 @@ private fun VerticalConsoleFader(
                 brush = Brush.verticalGradient(
                     colors = listOf(Color(0xFFE2E8F0), Color(0xFF64748B), Color(0xFFCBD5E1))
                 ),
+                topLeft = Offset(knobX, knobY),
                 size = Size(knobW, knobH),
                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
             )
             drawLine(
+                color = accentColor,
                 start = Offset(knobX + 3.dp.toPx(), knobY + knobH / 2f),
                 end = Offset(knobX + knobW - 3.dp.toPx(), knobY + knobH / 2f),
                 strokeWidth = 2.dp.toPx()
@@ -536,15 +543,18 @@ private fun SecondIndependentKeyboardModal(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFFA855F7).copy(alpha = 0.24f), Color.Transparent),
                         center = Offset(size.width * 0.22f, size.height * 0.25f),
-                        radius = min(drawContext.size.width, drawContext.size.height) * 0.65f
+                        radius = size.minDimension * 0.65f
                     ),
+                    radius = size.minDimension * 0.65f,
+                    center = Offset(size.width * 0.22f, size.height * 0.25f)
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFF22D3EE).copy(alpha = 0.22f), Color.Transparent),
                         center = Offset(size.width * 0.80f, size.height * 0.30f),
-                        radius = min(drawContext.size.width, drawContext.size.height) * 0.60f
+                        radius = size.minDimension * 0.60f
                     ),
+                    radius = size.minDimension * 0.60f,
                     center = Offset(size.width * 0.80f, size.height * 0.30f)
                 )
                 val baseLineY = size.height * 0.42f
@@ -552,6 +562,7 @@ private fun SecondIndependentKeyboardModal(
                 for (i in 0..28) {
                     val amp = (20f + ((i * 19) % 45)).dp.toPx()
                     drawLine(
+                        color = Color(0xFF22D3EE).copy(alpha = 0.14f),
                         start = Offset(i * stepX, baseLineY - amp),
                         end = Offset(i * stepX, baseLineY + amp),
                         strokeWidth = 2.dp.toPx(),
@@ -728,6 +739,7 @@ private fun SecondIndependentKeyboardModal(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text("USAR", color = OledPalette.AccentGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -1102,6 +1114,7 @@ private fun TmTimbresConfigSheet(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = item.folderPath,
@@ -1410,7 +1423,7 @@ fun TMTeclasStageScreen(
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit
 ) {
-    var showChordSheet by rememberSaveable { mutableStateOf(false) }
+    var showChordSheet by remember { mutableStateOf(false) }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
 
@@ -1545,6 +1558,9 @@ fun TMTeclasStageScreen(
                                 StageThemeType.ANALOG_PRECISION -> "ANALOG"
                                 StageThemeType.STUDIO_PRO -> "STUDIO"
                             },
+                            color = palette.accentPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 8.sp
                         )
                     }
                 }
@@ -1593,6 +1609,7 @@ fun TMTeclasStageScreen(
                     } else 0.35f
                 },
                 modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = OledPalette.AccentGreen,
                 trackColor = OledPalette.BorderSubtle
             )
         }
@@ -1661,6 +1678,7 @@ fun TMTeclasStageScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Box(
@@ -1845,6 +1863,7 @@ fun TMTeclasStageScreen(
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -1952,6 +1971,30 @@ fun TMTeclasStageScreen(
                     modifier = Modifier.padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "TECLADO • $keyboardWhiteKeys teclas • Oitava ${if (keyboardOctaveShift >= 0) "+$keyboardOctaveShift" else "$keyboardOctaveShift"}",
+                            color = OledPalette.AccentCyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Button(modifier = Modifier.expandOnPress(), onClick = { showFadersFullScreen = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
+                                shape = RoundedCornerShape(7.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "FADERS",
+                                    color = Color.Black,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 9.sp
+                                )
                             }
                             Button(modifier = Modifier.expandOnPress(), onClick = { showVsExclusive = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
@@ -2114,10 +2157,10 @@ fun TMTeclasStageScreen(
                     }
                 }
             }
-        
-    
+        }
+    }
 
     if (showChordSheet) {
         ChordSheetOverlay(onClose = { showChordSheet = false })
     }
-
+}
