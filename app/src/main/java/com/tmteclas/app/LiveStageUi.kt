@@ -168,8 +168,8 @@ private fun ConsoleKnob(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
+                val w = drawContext.size.width
+                val h = drawContext.size.height
                 val strokeWidth = min(w, h) * 0.11f
                 val pad = strokeWidth * 0.9f
                 val arcSize = Size(w - pad * 2f, h - pad * 2f)
@@ -193,8 +193,8 @@ private fun ConsoleKnob(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                val radius = (min(size.width, size.height) / 2f) - strokeWidth * 1.45f
-                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = (min(drawContext.size.width, drawContext.size.height) / 2f) - strokeWidth * 1.45f
+                val center = Offset(drawContext.size.width / 2f, drawContext.size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFF334155), Color(0xFF0F172A)),
@@ -536,14 +536,14 @@ private fun SecondIndependentKeyboardModal(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFFA855F7).copy(alpha = 0.24f), Color.Transparent),
                         center = Offset(size.width * 0.22f, size.height * 0.25f),
-                        radius = min(size.width, size.height) * 0.65f
+                        radius = min(drawContext.size.width, drawContext.size.height) * 0.65f
                     ),
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFF22D3EE).copy(alpha = 0.22f), Color.Transparent),
                         center = Offset(size.width * 0.80f, size.height * 0.30f),
-                        radius = min(size.width, size.height) * 0.60f
+                        radius = min(drawContext.size.width, drawContext.size.height) * 0.60f
                     ),
                     center = Offset(size.width * 0.80f, size.height * 0.30f)
                 )
