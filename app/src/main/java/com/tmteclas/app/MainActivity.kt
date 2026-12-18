@@ -416,7 +416,8 @@ class MainActivity : ComponentActivity() {
                                 midiRules = midiRules.toList(),
                                 onSelectSlot = { idx -> selectedSlot = idx.coerceIn(0, 7) },
                                 onToggleSlot = { idx ->
-                                    val s = idx.coerceIn(0, 7)
+                                    val s = idx.coerceIn(0, 7,
+                            onOpenRack = { showGospelRack = true })
                                     val next = !layers[s].isEnabled
                                     layers[s] = layers[s].copy(isEnabled = next)
                                     safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
