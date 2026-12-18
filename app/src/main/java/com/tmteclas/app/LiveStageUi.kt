@@ -1534,6 +1534,8 @@ fun TMTeclasStageScreen(
                     ) {
                         Text(
                             text = "PALCO",
+                                    maxLines = 1,
+                                    softWrap = false,
                             color = Color.Black,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 8.sp
