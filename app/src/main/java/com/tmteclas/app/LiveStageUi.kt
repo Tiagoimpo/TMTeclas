@@ -310,7 +310,6 @@ private fun VerticalConsoleFader(
                 brush = Brush.verticalGradient(
                     colors = listOf(Color(0xFFE2E8F0), Color(0xFF64748B), Color(0xFFCBD5E1))
                 ),
-                topLeft = Offset(knobX, knobY),
                 size = Size(knobW, knobH),
                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
             )
@@ -546,7 +545,6 @@ private fun SecondIndependentKeyboardModal(
                         center = Offset(size.width * 0.80f, size.height * 0.30f),
                         radius = min(size.width, size.height) * 0.60f
                     ),
-                    radius = min(size.width, size.height) * 0.60f,
                     center = Offset(size.width * 0.80f, size.height * 0.30f)
                 )
                 val baseLineY = size.height * 0.42f
