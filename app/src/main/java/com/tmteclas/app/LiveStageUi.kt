@@ -604,6 +604,8 @@ private fun SecondIndependentKeyboardModal(
                             ) {
                                 Text(
                                     text = "INDEPENDENTE (SEM MIDI)",
+                                    maxLines = 1,
+                                    softWrap = false,
                                     color = OledPalette.AccentGreen,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 8.sp
@@ -1114,6 +1116,7 @@ private fun TmTimbresConfigSheet(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             maxLines = 1,
+                                softWrap = false,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
@@ -1531,6 +1534,8 @@ fun TMTeclasStageScreen(
                     ) {
                         Text(
                             text = "PALCO",
+                                    maxLines = 1,
+                                    softWrap = false,
                             color = Color.Black,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 8.sp
@@ -1595,9 +1600,9 @@ fun TMTeclasStageScreen(
                 shape = RoundedCornerShape(7.dp),
                 contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
             ) {
-                Text("CIFRAS", modifier = Modifier.clickable { showChordSheet = true })
+                Text("CIFRAS", maxLines = 1, softWrap = false, modifier = Modifier.clickable { showChordSheet = true })
                 Spacer(Modifier.width(6.dp))
-                Text("PANIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                Text("PANIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1, softWrap = false)
             }
         }
 
@@ -1820,7 +1825,7 @@ fun TMTeclasStageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 186.dp else 230.dp),
+                    .height(if (isLandscape) 156.dp else 230.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 LazyRow(
@@ -2015,6 +2020,8 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         ) {
                             Text(
                                 text = "SEGUNDO TECLADO",
+                        maxLines = 1,
+                        softWrap = false,
                                 color = Color.White,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 9.sp
