@@ -2015,6 +2015,8 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         ) {
                             Text(
                                 text = "SEGUNDO TECLADO",
+                        maxLines = 1,
+                        softWrap = false,
                                 color = Color.White,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 9.sp
