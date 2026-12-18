@@ -270,4 +270,4 @@ private fun AlignedChannelFaderCard(
     }
 }
 
-private fun roundToIntSafe(v: Float): Int = kotlin.math.roundToInt(v)
+private fun roundToIntSafe(v: Float): Int = (v + if (v >= 0f) 0.5f else -0.5f).toInt()
