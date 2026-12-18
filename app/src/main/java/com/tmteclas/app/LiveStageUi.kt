@@ -536,7 +536,6 @@ private fun SecondIndependentKeyboardModal(
                         center = Offset(size.width * 0.22f, size.height * 0.25f),
                         radius = size.minDimension * 0.65f
                     ),
-                    center = Offset(size.width * 0.22f, size.height * 0.25f)
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
