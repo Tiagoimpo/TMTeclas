@@ -169,8 +169,8 @@ private fun ConsoleKnob(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
-                    val h = size.height
-                    val strokeWidth = (if (w < h) w else h) * 0.11f
+                val h = size.height
+                val strokeWidth = min(w, h) * 0.11f
                 val pad = strokeWidth * 0.9f
                 val arcSize = Size(w - pad * 2f, h - pad * 2f)
                 val topLeft = Offset(pad, pad)
