@@ -604,6 +604,8 @@ private fun SecondIndependentKeyboardModal(
                             ) {
                                 Text(
                                     text = "INDEPENDENTE (SEM MIDI)",
+                                    maxLines = 1,
+                                    softWrap = false,
                                     color = OledPalette.AccentGreen,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 8.sp
