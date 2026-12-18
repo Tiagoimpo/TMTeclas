@@ -482,17 +482,8 @@ class MainActivity : ComponentActivity() {
                                 onRescanMidi = {
                                     midiManager.scanAndConnect()
                                 }
+                            onOpenRack = { showGospelRack = true },
                             )
-                        }
-                        if (!showGospelRack) {
-                            Button(
-                                onClick = { showGospelRack = true },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                            ) {
-                                Text("RACK")
-                            }
                         }
                     }
                 }
