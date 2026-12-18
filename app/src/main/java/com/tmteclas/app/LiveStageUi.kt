@@ -611,22 +611,6 @@ private fun SecondIndependentKeyboardModal(
                                     fontSize = 8.sp
                                 )
                             }
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Button(
-                                    onClick = onOpenRack,
-                                    colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentAmber),
-                                    shape = RoundedCornerShape(7.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = "RACK",
-                                        color = Color.Black,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 9.sp,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
                         }
                         Text(
                             text = "Timbre ativo: $selectedToneName [$selectedToneFormat]",
@@ -646,10 +630,10 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                LazyRow(
-    modifier = Modifier.fillMaxWidth(),
-    contentPadding = PaddingValues(horizontal = 6.dp),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1440,9 +1424,9 @@ fun TMTeclasStageScreen(
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
-    onRescanMidi: () -> Unit,
-    onOpenRack: () -> Unit = {}
-) {
+    onRescanMidi: () -> Unit
+,
+    onOpenRack: () -> Unit = {}) {
     var showChordSheet by remember { mutableStateOf(false) }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
