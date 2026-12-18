@@ -569,3 +569,5 @@ fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
         }
     }
 }
+}
+}
