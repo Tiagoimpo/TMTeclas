@@ -710,6 +710,8 @@ fun ExclusiveVsFullScreenModal(
                 ) {
                     Text(
                         text = if (isSeparatingBackground) "RODANDO..." else "SEPARAR",
+                        maxLines = 1,
+                        softWrap = false,
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 10.sp
