@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.UploadFile
@@ -1584,6 +1585,7 @@ fun TMTeclasStageScreen(
         )
     }
     var showMenuSettings by remember { mutableStateOf(false) }
+    var showMenuBar by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -2166,11 +2168,31 @@ fun TMTeclasStageScreen(
         )
     }
 
-    MacStyleMenuBar(
+    // HOME discreto: abre o Menu Bar a partir de qualquer área/tela principal.
+    IconButton(
+        onClick = { showMenuBar = true },
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(10.dp)
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(OledPalette.SurfaceCard.copy(alpha = 0.88f))
+            .border(1.dp, OledPalette.BorderSubtle, CircleShape)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Home,
+            contentDescription = "Abrir Menu Bar",
+            tint = OledPalette.TextSecondary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+
+    if (showMenuBar) MacStyleMenuBar(
         position = menuBarPosition,
         accent = palette.accentPrimary,
         modifier = Modifier.align(menuAlignment),
         onMenu = { item ->
+            showMenuBar = false
             when (item) {
                 "MÓDULOS" -> showModulesAndFaders = true
                 "PALCO" -> {
