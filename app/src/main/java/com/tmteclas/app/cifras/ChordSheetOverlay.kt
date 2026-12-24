@@ -108,11 +108,11 @@ fun ChordSheetOverlay(
         navigateBackOrClose()
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(webViewRef) {
+        val view = webViewRef
         onDispose {
-            webViewRef?.stopLoading()
-            webViewRef?.destroy()
-            webViewRef = null
+            view?.stopLoading()
+            view?.destroy()
         }
     }
 
