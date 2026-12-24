@@ -141,198 +141,80 @@ data class ChannelFxState(
 
 @Composable
 private fun ConsoleKnob(
-    label: String,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    accentColor: Color = OledPalette.AccentCyan,
-    size: Dp = 44.dp,
-    valueText: String? = null
+    label: String, value: Float, onValueChange: (Float) -> Unit,
+    accentColor: Color = OledPalette.AccentCyan, size: Dp = 56.dp, valueText: String? = null
 ) {
-    val channelCustomTimbres = remember { androidx.compose.runtime.mutableStateMapOf<Int, String>() }
-    val hiddenChannelIndices = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
-    var showRestoreBar by remember { androidx.compose.runtime.mutableStateOf(false) }
-
-    val hiddenStripChannels = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
-    var extraStripChannels by remember { androidx.compose.runtime.mutableStateOf(0) }
-    var activeTimbreChannel by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
-
-    val clamped = value.coerceIn(0f, 1f)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { _, dragAmount ->
-                        val delta = -dragAmount / 180f
-                        onValueChange((clamped + delta).coerceIn(0f, 1f))
-                    }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = size.toPx() * 0.11f
-                val pad = strokeWidth * 0.9f
-                val arcSize = Size(this.size.width - pad * 2f, this.size.height - pad * 2f)
-                val topLeft = Offset(pad, pad)
-
-                drawArc(
-                    color = Color(0xFF1F2937),
-                    startAngle = 135f,
-                    sweepAngle = 270f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-
-                drawArc(
-                    color = accentColor,
-                    startAngle = 135f,
-                    sweepAngle = 270f * clamped,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-
-                val radius = (this.size.minDimension / 2f) - strokeWidth * 1.45f
-                val center = Offset(this.size.width / 2f, this.size.height / 2f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF334155), Color(0xFF0F172A)),
-                        center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
-                        radius = radius * 1.4f
-                    ),
-                    radius = radius,
-                    center = center
-                )
-                drawCircle(
-                    color = Color(0xFF475569),
-                    radius = radius,
-                    center = center,
-                    style = Stroke(width = 1.2f)
-                )
-
-                val angleDeg = 135f + 270f * clamped
-                val angleRad = angleDeg * (PI / 180.0)
-                val innerR = radius * 0.25f
-                val outerR = radius * 0.85f
-                val start = Offset(
-                    center.x + (cos(angleRad) * innerR).toFloat(),
-                    center.y + (sin(angleRad) * innerR).toFloat()
-                )
-                val end = Offset(
-                    center.x + (cos(angleRad) * outerR).toFloat(),
-                    center.y + (sin(angleRad) * outerR).toFloat()
-                )
-                drawLine(
-                    color = accentColor,
-                    start = start,
-                    end = end,
-                    strokeWidth = (strokeWidth * 0.72f).coerceAtLeast(2.2f),
-                    cap = StrokeCap.Round
-                )
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(size).pointerInput(value) {
+            detectVerticalDragGestures { _, drag -> onValueChange((value - drag / 210f).coerceIn(0f, 1f)) }
+        }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val c = Offset(this.size.width / 2f, this.size.height / 2f)
+                val outer = this.size.minDimension * 0.47f
+                val ring = this.size.minDimension * 0.105f
+                val arcTop = Offset(c.x - outer + ring, c.y - outer + ring)
+                val arcSize = Size((outer - ring) * 2f, (outer - ring) * 2f)
+                drawCircle(Brush.linearGradient(listOf(Color(0xFF64748B), Color(0xFF0B1220), Color(0xFF94A3B8))), outer, c)
+                drawCircle(Color(0xFF020617), outer - ring * 0.35f, c)
+                drawArc(Color(0xFF263445), 135f, 270f, false, arcTop, arcSize, style = Stroke(ring, cap = StrokeCap.Round))
+                drawArc(Brush.sweepGradient(listOf(accentColor.copy(alpha = 0.55f), accentColor, Color(0xFFE2E8F0), accentColor), c),
+                    135f, 270f * value.coerceIn(0f, 1f), false, arcTop, arcSize, style = Stroke(ring, cap = StrokeCap.Round))
+                for (tick in 0..10) {
+                    val a = (135.0 + tick * 27.0) * PI / 180.0
+                    val inner = outer - ring * 1.65f; val end = outer - ring * 1.05f
+                    drawLine(if (tick / 10f <= value) accentColor else Color(0xFF64748B),
+                        Offset(c.x + (cos(a) * inner).toFloat(), c.y + (sin(a) * inner).toFloat()),
+                        Offset(c.x + (cos(a) * end).toFloat(), c.y + (sin(a) * end).toFloat()),
+                        if (tick % 5 == 0) 2.dp.toPx() else 1.dp.toPx(), cap = StrokeCap.Round)
+                }
+                val face = outer - ring * 1.85f
+                drawCircle(Brush.radialGradient(listOf(Color(0xFF475569), Color(0xFF1E293B), Color(0xFF080D16)),
+                    Offset(c.x - face * 0.28f, c.y - face * 0.34f), face * 1.65f), face, c)
+                drawCircle(Color(0xFF94A3B8).copy(alpha = 0.35f), face, c, style = Stroke(1.dp.toPx()))
+                val a = (135.0 + 270.0 * value.coerceIn(0f, 1f)) * PI / 180.0
+                val p1 = face * 0.18f; val p2 = face * 0.78f
+                drawLine(Color(0xFF020617), Offset(c.x + (cos(a) * p1).toFloat() + 1.dp.toPx(), c.y + (sin(a) * p1).toFloat() + 1.dp.toPx()),
+                    Offset(c.x + (cos(a) * p2).toFloat() + 1.dp.toPx(), c.y + (sin(a) * p2).toFloat() + 1.dp.toPx()), 4.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(Color(0xFFF8FAFC), Offset(c.x + (cos(a) * p1).toFloat(), c.y + (sin(a) * p1).toFloat()),
+                    Offset(c.x + (cos(a) * p2).toFloat(), c.y + (sin(a) * p2).toFloat()), 2.5.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(Color(0xFFCBD5E1), 2.dp.toPx(), c)
             }
         }
-        Text(
-            text = label,
-            color = OledPalette.TextSecondary,
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-        if (valueText != null) {
-            Text(
-                text = valueText,
-                color = accentColor,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-        }
+        Text(label, color = OledPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (valueText != null) Text(valueText, color = accentColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
 @Composable
-private fun VerticalConsoleFader(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val clamped = value.coerceIn(0f, 1f)
-    Box(
-        modifier = modifier
-            .width(34.dp)
-            .pointerInput(Unit) {
-                detectVerticalDragGestures { _, dragAmount ->
-                    val h = size.height.coerceAtLeast(1).toFloat()
-                    val delta = -dragAmount / h
-                    onValueChange((clamped + delta).coerceIn(0f, 1f))
-                }
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val trackW = 6.dp.toPx()
-            val trackX = (w - trackW) / 2f
-            val padY = 8.dp.toPx()
-            val usableH = (h - padY * 2f).coerceAtLeast(1f)
-
-            for (i in 0..4) {
-                val y = padY + (usableH * i / 4f)
-                drawLine(
-                    color = Color(0xFF334155),
-                    start = Offset(2.dp.toPx(), y),
-                    end = Offset(trackX - 4.dp.toPx(), y),
-                    strokeWidth = 1.2f
-                )
-                drawLine(
-                    color = Color(0xFF334155),
-                    start = Offset(trackX + trackW + 4.dp.toPx(), y),
-                    end = Offset(w - 2.dp.toPx(), y),
-                    strokeWidth = 1.2f
-                )
+private fun VerticalConsoleFader(value: Float, onValueChange: (Float) -> Unit, accentColor: Color, modifier: Modifier = Modifier) {
+    Box(modifier.width(46.dp).pointerInput(value) {
+        detectVerticalDragGestures { change, _ ->
+            onValueChange(1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
+        }
+    }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height; val trackW = 8.dp.toPx()
+            val x = (w - trackW) / 2f; val pad = 12.dp.toPx(); val usable = (h - pad * 2f).coerceAtLeast(1f)
+            val v = value.coerceIn(0f, 1f)
+            for (i in 0..10) {
+                val y = pad + usable * i / 10f; val major = i % 5 == 0
+                val color = Color(0xFF64748B).copy(alpha = if (major) 0.9f else 0.45f)
+                drawLine(color, Offset(2.dp.toPx(), y), Offset(x - 5.dp.toPx(), y), if (major) 1.6.dp.toPx() else 1.dp.toPx())
+                drawLine(color, Offset(x + trackW + 5.dp.toPx(), y), Offset(w - 2.dp.toPx(), y), if (major) 1.6.dp.toPx() else 1.dp.toPx())
             }
-
-            drawRoundRect(
-                color = Color(0xFF090D14),
-                topLeft = Offset(trackX, padY),
-                size = Size(trackW, usableH),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-            )
-
-            val fillH = usableH * clamped
-            drawRoundRect(
-                color = accentColor,
-                topLeft = Offset(trackX, padY + (usableH - fillH)),
-                size = Size(trackW, fillH),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-            )
-
-            val knobH = 14.dp.toPx()
-            val knobW = 28.dp.toPx()
-            val knobY = (padY + (usableH - fillH) - knobH / 2f).coerceIn(0f, h - knobH)
-            val knobX = (w - knobW) / 2f
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFFE2E8F0), Color(0xFF64748B), Color(0xFFCBD5E1))
-                ),
-                topLeft = Offset(knobX, knobY),
-                size = Size(knobW, knobH),
-                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-            )
-            drawLine(
-                color = accentColor,
-                start = Offset(knobX + 3.dp.toPx(), knobY + knobH / 2f),
-                end = Offset(knobX + knobW - 3.dp.toPx(), knobY + knobH / 2f),
-                strokeWidth = 2.dp.toPx()
-            )
+            drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF020617), Color(0xFF334155), Color(0xFF020617))),
+                Offset(x, pad), Size(trackW, usable), CornerRadius(trackW / 2f, trackW / 2f))
+            val fill = usable * v
+            drawRoundRect(Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.65f), accentColor, accentColor.copy(alpha = 0.7f))),
+                Offset(x, pad + usable - fill), Size(trackW, fill), CornerRadius(trackW / 2f, trackW / 2f))
+            val kh = 21.dp.toPx(); val kw = 36.dp.toPx()
+            val ky = (pad + usable * (1f - v) - kh / 2f).coerceIn(0f, h - kh); val kx = (w - kw) / 2f
+            drawRoundRect(Color(0xFF020617).copy(alpha = 0.75f), Offset(kx + 1.dp.toPx(), ky + 2.dp.toPx()), Size(kw, kh), CornerRadius(5.dp.toPx(), 5.dp.toPx()))
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF8FAFC), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFFCBD5E1))),
+                Offset(kx, ky), Size(kw, kh), CornerRadius(5.dp.toPx(), 5.dp.toPx()))
+            drawRoundRect(Color(0xFF334155), Offset(kx + 3.dp.toPx(), ky + 3.dp.toPx()), Size(kw - 6.dp.toPx(), kh - 6.dp.toPx()),
+                CornerRadius(3.dp.toPx(), 3.dp.toPx()), style = Stroke(1.dp.toPx()))
+            drawLine(accentColor, Offset(kx + 6.dp.toPx(), ky + kh / 2f), Offset(kx + kw - 6.dp.toPx(), ky + kh / 2f), 2.5.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }
@@ -1472,7 +1354,7 @@ private fun ModulesAndFadersScreen(
                 layers.sortedBy { it.index }.forEach { layer ->
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
-                    Column(modifier = Modifier.width(104.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.width(116.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).clickable { onSelectSlot(layer.index); pickerSlot = layer.index }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                             Text(layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "Selecionar timbre" }, color = palette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -1496,26 +1378,68 @@ private fun ModulesAndFadersScreen(
     }
     if (pickerSlot != null) {
         val slot = pickerSlot!!
-        Dialog(onDismissRequest = { pickerSlot = null }) {
-            Card(modifier = Modifier.fillMaxWidth().height(520.dp), colors = CardDefaults.cardColors(containerColor = palette.SurfaceCard), shape = RoundedCornerShape(14.dp)) {
-                Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("BIBLIOTECA • MÓDULO ${String.format("%02d", slot + 1)}", color = palette.AccentCyan, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+        val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+        Dialog(onDismissRequest = { pickerSlot = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Card(Modifier.fillMaxWidth(0.94f).height(screenHeight * 0.84f),
+                colors = CardDefaults.cardColors(containerColor = palette.SurfaceCard), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Brush.linearGradient(listOf(palette.AccentCyan.copy(alpha = 0.28f), palette.SurfaceActive))),
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.MusicNote, null, tint = palette.AccentCyan, modifier = Modifier.size(25.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("BIBLIOTECA DE TIMBRES", color = palette.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                            Text("MÓDULO ${String.format("%02d", slot + 1)} • ${toneLibrary.size} sons disponíveis", color = palette.TextSecondary, fontSize = 10.sp)
+                        }
+                        IconButton(onClick = { pickerSlot = null }) { Icon(Icons.Default.Close, "Fechar biblioteca", tint = palette.TextSecondary) }
+                    }
+                    HorizontalDivider(color = palette.BorderSubtle)
                     if (toneLibrary.isEmpty()) {
-                        Text("Nenhum timbre disponível. Importe arquivos pela aba TIMBRES.", color = palette.TextSecondary, fontSize = 11.sp)
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Default.FolderOpen, null, tint = palette.AccentCyan, modifier = Modifier.size(42.dp))
+                                Text("Sua biblioteca está vazia", color = palette.TextPrimary, fontWeight = FontWeight.Bold)
+                                Text("Importe arquivos SF2 ou WAV pela aba TIMBRES.", color = palette.TextSecondary, fontSize = 11.sp, textAlign = TextAlign.Center)
+                            }
+                        }
                     } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             items(toneLibrary, key = { it.internalPath }) { tone ->
-                                Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable { onSelectToneForSlot(slot, tone); pickerSlot = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(tone.displayName, color = palette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        Text(tone.format, color = palette.TextSecondary, fontSize = 9.sp)
+                                val selected = layers.getOrNull(slot)?.soundPath == tone.internalPath
+                                Card(Modifier.fillMaxWidth().clickable { onSelectToneForSlot(slot, tone); pickerSlot = null },
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) palette.SurfaceActive else Color(0xFF111B29)),
+                                    shape = RoundedCornerShape(15.dp)) {
+                                    Row(Modifier.fillMaxWidth().border(1.dp,
+                                        if (selected) palette.AccentCyan.copy(alpha = 0.8f) else palette.BorderSubtle,
+                                        RoundedCornerShape(15.dp)).padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Box(Modifier.size(54.dp).clip(RoundedCornerShape(13.dp))
+                                            .background(Brush.linearGradient(listOf(palette.AccentCyan.copy(alpha = 0.24f), Color(0xFF17263A))),
+                                            contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.MusicNote, null, tint = palette.AccentCyan, modifier = Modifier.size(28.dp))
+                                        }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(tone.displayName, color = palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(palette.AccentCyan.copy(alpha = 0.14f)).padding(horizontal = 7.dp, vertical = 3.dp)) {
+                                                    Text(tone.format.uppercase(), color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                                                }
+                                                Text(if (selected) "EM USO NESTE MÓDULO" else "TOQUE PARA SELECIONAR", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                        Text(if (selected) "ATIVO" else "USAR", color = if (selected) palette.AccentGreen else palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    Text("USAR", color = palette.AccentGreen, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         }
                     }
-                    Button(onClick = { pickerSlot = null }, modifier = Modifier.fillMaxWidth()) { Text("FECHAR") }
+                    Button(onClick = { pickerSlot = null }, Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.SurfaceActive)) {
+                        Text("FECHAR BIBLIOTECA", color = palette.TextPrimary, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
