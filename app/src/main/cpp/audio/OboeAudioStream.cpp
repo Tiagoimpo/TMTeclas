@@ -97,11 +97,13 @@ void OboeAudioStream::setPitchBend(float semitones) {
     for (int i=0;i<tmt::core::kMaxLayers;++i) {
         const auto cfg=core_.getLayerConfig(i);
         soundFonts_[i].setTranspose(cfg.transpose + core_.getPitchBend());
+        wavSamples_[i].setTranspose(cfg.transpose + core_.getPitchBend());
     }
 }
 void OboeAudioStream::setSustain(bool down) {
     core_.setSustain(down);
     for (auto& font : soundFonts_) font.setSustain(down);
+    for (auto& sampler : wavSamples_) sampler.setSustain(down);
     if (!down) voices_.releaseSustainedNotes();
 }
 void OboeAudioStream::setReverbMix(float mix) { core_.setReverbMix(mix); }
@@ -117,6 +119,7 @@ void OboeAudioStream::setLayerTranspose(int slot,float semitones) {
     core_.setLayerTranspose(slot,semitones);
     if(slot>=0&&slot<tmt::core::kMaxLayers)
         soundFonts_[slot].setTranspose(core_.getLayerConfig(slot).transpose+core_.getPitchBend());
+    wavSamples_[slot].setTranspose(core_.getLayerConfig(slot).transpose+core_.getPitchBend());
 }
 void OboeAudioStream::setLayerPreset(int slot,int bank,int preset) {
     if(slot<0||slot>=tmt::core::kMaxLayers)return;
@@ -128,25 +131,45 @@ void OboeAudioStream::noteOn(int note,float velocity,int layer) {
     const auto cfg=core_.getLayerConfig(layer);
     if(!cfg.enabled||cfg.gain<=0.0001f)return;
     const float vel=clamp01(velocity);
-    if(soundFonts_[layer].isLoaded()) soundFonts_[layer].noteOn(note,vel);
+    if(wavSamples_[layer].isLoaded()) wavSamples_[layer].noteOn(note,vel,static_cast<float>(core_.getSampleRate()));
+    else if(soundFonts_[layer].isLoaded()) soundFonts_[layer].noteOn(note,vel);
     else voices_.noteOn(note,vel,layer);
 }
 void OboeAudioStream::noteOff(int layer,int note) {
     if(layer<0||layer>=tmt::core::kMaxLayers)return;
     soundFonts_[layer].noteOff(note);
+    wavSamples_[layer].noteOff(note);
     voices_.noteOffForLayer(note,layer,core_.isSustainDown());
 }
 void OboeAudioStream::allNotesOff() {
     core_.setSustain(false);
     voices_.allNotesOff();
     for(auto& font:soundFonts_){font.setSustain(false);font.allNotesOff();}
+    for(auto& sampler:wavSamples_)sampler.allNotesOff();
 }
 int OboeAudioStream::getActiveVoiceCount() { return voices_.activeVoiceCount(); }
 
 bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     if(slot<0||slot>=tmt::core::kMaxLayers)return false;
     registry_.registerPath(slot,path);
-    if(path.empty()){soundFonts_[slot].unload();return true;}
+    if(path.empty()){
+        soundFonts_[slot].unload();
+        wavSamples_[slot].unload();
+        return true;
+    }
+    std::string lower=path;
+    std::transform(lower.begin(),lower.end(),lower.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
+    if(lower.size()>=4&&lower.substr(lower.size()-4)==".wav"){
+        soundFonts_[slot].unload();
+        if(!wavSamples_[slot].load(path)){
+            LOGE("Falha ao carregar WAV no PART %d: %s",slot+1,path.c_str());
+            return false;
+        }
+        const auto cfg=core_.getLayerConfig(slot);
+        wavSamples_[slot].setTranspose(cfg.transpose+core_.getPitchBend());
+        return true;
+    }
+    wavSamples_[slot].unload();
     const float sr=static_cast<float>(std::max(1000,core_.getSampleRate()));
     if(!soundFonts_[slot].loadSoundFont(path,sr)){
         LOGE("Falha ao carregar SF2 no PART %d: %s",slot+1,path.c_str());
@@ -159,7 +182,8 @@ bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     return true;
 }
 bool OboeAudioStream::isSoundFontLoaded(int slot) const {
-    return slot>=0&&slot<tmt::core::kMaxLayers&&soundFonts_[slot].isLoaded();
+    return slot>=0&&slot<tmt::core::kMaxLayers&&
+        (soundFonts_[slot].isLoaded()||wavSamples_[slot].isLoaded());
 }
 
 oboe::DataCallbackResult OboeAudioStream::onAudioReady(
@@ -182,7 +206,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     // by their own TinySoundFont instance below.
     voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& voice) {
         const int layer=voice.layer;
-        if(layer<0||layer>=tmt::core::kMaxLayers||soundFonts_[layer].isLoaded())return;
+        if(layer<0||layer>=tmt::core::kMaxLayers||soundFonts_[layer].isLoaded()||wavSamples_[layer].isLoaded())return;
         const auto cfg=core_.getLayerConfig(layer);
         if(!cfg.enabled){voice.releasing=true;}
         if(voice.releasing){
@@ -211,7 +235,9 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     for(int layer=0;layer<tmt::core::kMaxLayers;++layer){
         const auto cfg=core_.getLayerConfig(layer);
         if(!cfg.enabled||cfg.gain<=0.00001f)continue;
-        if(soundFonts_[layer].isLoaded())
+        if(wavSamples_[layer].isLoaded())
+            wavSamples_[layer].renderSamples(layerScratch_[layer].data(),frames,static_cast<float>(core_.getSampleRate()));
+        else if(soundFonts_[layer].isLoaded())
             soundFonts_[layer].renderSamples(layerScratch_[layer].data(),frames);
         const float pan=clampPan(cfg.pan);
         const float leftGain=pan>0.0f?1.0f-pan:1.0f;
