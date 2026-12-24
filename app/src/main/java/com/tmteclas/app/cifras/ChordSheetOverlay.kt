@@ -92,79 +92,158 @@ fun ChordSheetOverlay(
     modifier: Modifier = Modifier
 ) {
     var currentUrl by remember { mutableStateOf("https://www.cifraclub.com.br/") }
-    var zoomPercent by remember { mutableStateOf(100) }
+    var zoomPercent by remember { mutableIntStateOf(100) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var canNavigateBack by remember { mutableStateOf(false) }
+
+    fun navigateBackOrClose() {
+        val webView = webViewRef
+        if (webView?.canGoBack() == true) {
+            webView.goBack()
+        } else {
+            onClose()
+        }
+    }
+
+    androidx.activity.compose.BackHandler {
+        navigateBackOrClose()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webViewRef?.stopLoading()
+            webViewRef?.destroy()
+            webViewRef = null
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFF0B0F14))
-            .padding(8.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
+        // Cabeçalho em duas linhas para evitar botões comprimidos em telas estreitas.
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "CIFRAS",
+                    color = Color(0xFF38BDF8),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp
+                )
+                Text(
+                    text = "Busca e consulta de cifras",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 10.sp
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            ActionChip("FECHAR", onClick = onClose, accent = true)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "CIFRAS",
-                color = Color(0xFF38BDF8),
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 13.sp
+            ActionChip(
+                label = "‹ VOLTAR",
+                onClick = { navigateBackOrClose() },
+                enabled = canNavigateBack
             )
-            Spacer(Modifier.weight(1f))
-            ActionChip("A-") {
-                zoomPercent = (zoomPercent - 15).coerceAtLeast(70)
+            ActionChip("A−") {
+                zoomPercent = (zoomPercent - 10).coerceAtLeast(70)
                 webViewRef?.settings?.textZoom = zoomPercent
             }
             ActionChip("A+") {
-                zoomPercent = (zoomPercent + 15).coerceAtLeast(70).coerceAtMost(200)
+                zoomPercent = (zoomPercent + 10).coerceAtMost(200)
                 webViewRef?.settings?.textZoom = zoomPercent
             }
-            ActionChip("VOLTAR") {
-                if (webViewRef?.canGoBack() == true) webViewRef?.goBack()
-            }
-            ActionChip("FECHAR") { onClose() }
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "${zoomPercent}%",
+                color = Color(0xFFCBD5E1),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
-
-        Spacer(Modifier.height(8.dp))
 
         AndroidView(
             modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(10.dp)),
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp)),
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    settings.loadsImagesAutomatically = true
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
                     settings.textZoom = zoomPercent
-                    webViewClient = WebViewClient()
+                    isVerticalScrollBarEnabled = true
+                    isHorizontalScrollBarEnabled = false
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                            super.onPageStarted(view, url, favicon)
+                            currentUrl = url ?: currentUrl
+                            canNavigateBack = view?.canGoBack() == true
+                        }
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            super.onPageFinished(view, url)
+                            currentUrl = url ?: currentUrl
+                            canNavigateBack = view?.canGoBack() == true
+                        }
+                    }
                     webChromeClient = WebChromeClient()
                     loadUrl(currentUrl)
                     webViewRef = this
+                    canNavigateBack = canGoBack()
                 }
             },
             update = { view ->
                 view.settings.textZoom = zoomPercent
+                canNavigateBack = view.canGoBack()
             }
         )
     }
 }
 
 @Composable
-private fun ActionChip(label: String, onClick: () -> Unit) {
+private fun ActionChip(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    accent: Boolean = false
+) {
+    val background = when {
+        !enabled -> Color(0xFF17202D)
+        accent -> Color(0xFF075985)
+        else -> Color(0xFF1E293B)
+    }
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF1E293B))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(background)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = Color.White,
+            color = if (enabled) Color.White else Color(0xFF64748B),
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
         )
     }
 }
