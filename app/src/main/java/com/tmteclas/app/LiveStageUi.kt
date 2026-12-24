@@ -772,41 +772,7 @@ private fun SecondIndependentKeyboardModal(
                             valueText = "${(vol * 100).roundToInt()}%",
                             onValueChange = { vol = it }
                         )
-                        ConsoleKnob(
-                            label = "PAN",
-                            value = pan,
-                            accentColor = OledPalette.AccentCyan,
-                            size = 38.dp,
-                            onValueChange = { pan = it }
-                        )
-                        ConsoleKnob(
-                            label = "CUTOFF",
-                            value = cutoff,
-                            accentColor = OledPalette.AccentGreen,
-                            size = 38.dp,
-                            onValueChange = { cutoff = it }
-                        )
-                        ConsoleKnob(
-                            label = "REVERB",
-                            value = reverb,
-                            accentColor = OledPalette.AccentPurple,
-                            size = 38.dp,
-                            onValueChange = { reverb = it }
-                        )
-                        ConsoleKnob(
-                            label = "DELAY",
-                            value = delay,
-                            accentColor = OledPalette.AccentCyan,
-                            size = 38.dp,
-                            onValueChange = { delay = it }
-                        )
-                        ConsoleKnob(
-                            label = "CHORUS",
-                            value = chorus,
-                            accentColor = OledPalette.AccentAmber,
-                            size = 38.dp,
-                            onValueChange = { chorus = it }
-                        )
+
                     }
                 }
 
