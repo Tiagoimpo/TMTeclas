@@ -1416,7 +1416,7 @@ private fun MacStyleMenuBar(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            listOf("PALCO", "TIMBRES", "MIDI", "FADERS", "TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
+            listOf("PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
                 MacMenuButton(item, accent, Modifier.fillMaxWidth()) { onMenu(item) }
             }
             HorizontalDivider(color = accent.copy(alpha = 0.25f))
@@ -1428,7 +1428,7 @@ private fun MacStyleMenuBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            listOf("PALCO", "TIMBRES", "MIDI", "FADERS", "TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
+            listOf("PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
                 MacMenuButton(item, accent) { onMenu(item) }
             }
             Spacer(Modifier.width(3.dp))
@@ -1644,32 +1644,6 @@ fun TMTeclasStageScreen(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(if (tmTimbresExpanded) OledPalette.AccentAmber else OledPalette.SurfaceActive)
-                    .border(1.dp, OledPalette.AccentAmber, RoundedCornerShape(7.dp))
-                    .clickable { tmTimbresExpanded = !tmTimbresExpanded }
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "TM TIMBRES",
-                    color = if (tmTimbresExpanded) Color.Black else OledPalette.AccentAmber,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 9.sp,
-                    maxLines = 1
-                )
-            }
-
-            Button(modifier = Modifier.expandOnPress(), onClick = onPanic,
-                colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentRed),
-                shape = RoundedCornerShape(7.dp),
-                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
-            ) {
-                Text("CIFRAS", maxLines = 1, softWrap = false, modifier = Modifier.clickable { showChordSheet = true })
-                Spacer(Modifier.width(6.dp))
-                Text("PANIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1, softWrap = false)
-            }
         }
 
         if (importProgress.isImporting) {
@@ -1951,46 +1925,6 @@ fun TMTeclasStageScreen(
                             fontSize = 10.sp,
                             modifier = Modifier.weight(1f)
                         )
-Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Button(modifier = Modifier.expandOnPress(), onClick = { showFadersFullScreen = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
-                                shape = RoundedCornerShape(7.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "FADERS",
-                                    color = Color.Black,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.sp
-                                )
-                            }
-                            Button(modifier = Modifier.expandOnPress(), onClick = { showVsExclusive = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
-                                shape = RoundedCornerShape(7.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "VS",
-                                    color = Color.Black,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.sp
-                                )
-                            }
-                        Button(modifier = Modifier.expandOnPress(), onClick = { showSecondKeyboard = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentPurple),
-                            shape = RoundedCornerShape(7.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "SEGUNDO TECLADO",
-                        maxLines = 1,
-                        softWrap = false,
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 9.sp
-                            )
-                        }
-                        }
                     }
 
                     Row(
@@ -2157,7 +2091,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     tmTimbresExpanded = true
                 }
                 "FADERS" -> showFadersFullScreen = true
-                "TECLADO" -> showSecondKeyboard = true
+                "2º TECLADO" -> showSecondKeyboard = true
                 "VS" -> showVsExclusive = true
                 "CIFRAS" -> showChordSheet = true
                 "PANIC" -> onPanic()
