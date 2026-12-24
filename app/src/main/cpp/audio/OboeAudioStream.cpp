@@ -205,7 +205,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
 
     // Fallback oscillator voices are rendered per part; SoundFont parts are rendered
     // by their own TinySoundFont instance below.
-    voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& voice) {
+    voices_.tryForEachActiveVoice([&](tmt::voices::SynthVoice& voice) {
         const int layer=voice.layer;
         if(layer<0||layer>=tmt::core::kMaxLayers||soundFonts_[layer].isLoaded()||wavSamples_[layer].isLoaded())return;
         const auto cfg=core_.getLayerConfig(layer);
