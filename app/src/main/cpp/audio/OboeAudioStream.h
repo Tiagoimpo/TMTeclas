@@ -5,6 +5,7 @@
 #include "../soundfont/SoundFontLoader.h"
 #include "../soundfont/SoundFontRegistry.h"
 #include "../voices/VoiceManager.h"
+#include "WavSampleLoader.h"
 #include <oboe/Oboe.h>
 #include <array>
 #include <atomic>
@@ -51,6 +52,7 @@ private:
     tmt::dsp::StereoChorus chorus_;
     tmt::sf::SoundFontRegistry registry_;
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> soundFonts_;
+    std::array<WavSampleLoader, tmt::core::kMaxLayers> wavSamples_;
     std::atomic<float> eqBass_{0.0f}, eqMid_{0.0f}, eqTreble_{0.0f};
     std::atomic<float> chorusMix_{0.0f};
     std::array<std::vector<float>, tmt::core::kMaxLayers> layerScratch_;
