@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOff = { note, channel ->
-                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
+                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
                                 for (layer in layers) {
                                     safeAudio { AudioBridge.nativeNoteOff(layer.index, note) }
