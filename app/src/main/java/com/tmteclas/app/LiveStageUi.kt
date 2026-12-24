@@ -1851,14 +1851,18 @@ fun TMTeclasStageScreen(
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) OledPalette.SurfaceActive else OledPalette.SurfaceCard)
                                 .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
-                                .clickable { onSelectSlot(layer.index) }
+                                .clickable {
+                                    onSelectSlot(layer.index)
+                                    activeConfigSection = ConfigSection.TIMBRES
+                                    tmTimbresExpanded = true
+                                }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "CH ${layer.index + 1}",
+                                    text = "SOM ${String.format("%02d", layer.index + 1)}",
                                     color = if (isSelected) OledPalette.AccentCyan else palette.textSecondary,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -1873,14 +1877,6 @@ fun TMTeclasStageScreen(
                                     textAlign = TextAlign.Center
                                 )
                             }
-
-                            ConsoleKnob(
-                                label = "${(layer.volume * 100).roundToInt()}%",
-                                value = layer.volume,
-                                accentColor = if (layer.isEnabled) OledPalette.AccentCyan else OledPalette.TextSecondary,
-                                size = if (isLandscape) 34.dp else 40.dp,
-                                onValueChange = { onChangeSlotVolume(layer.index, it) }
-                            )
 
                             VerticalConsoleFader(
                                 value = layer.volume,
@@ -1942,14 +1938,6 @@ fun TMTeclasStageScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
-
-                    ConsoleKnob(
-                        label = "OUT",
-                        value = masterVolume,
-                        accentColor = OledPalette.AccentCyan,
-                        size = if (isLandscape) 34.dp else 40.dp,
-                        onValueChange = onChangeMasterVolume
-                    )
 
                     VerticalConsoleFader(
                         value = masterVolume,
