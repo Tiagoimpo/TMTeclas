@@ -157,14 +157,14 @@ fun ChordSheetOverlay(
                 label = "‹ VOLTAR",
                 onClick = { navigateBackOrClose() },
             )
-            ActionChip("A−") {
+            ActionChip(label = "A−", onClick = {
                 zoomPercent = (zoomPercent - 10).coerceAtLeast(70)
                 webViewRef?.settings?.textZoom = zoomPercent
-            }
-            ActionChip("A+") {
+            })
+            ActionChip(label = "A+", onClick = {
                 zoomPercent = (zoomPercent + 10).coerceAtMost(200)
                 webViewRef?.settings?.textZoom = zoomPercent
-            }
+            })
             Spacer(Modifier.weight(1f))
             Text(
                 text = "${zoomPercent}%",
