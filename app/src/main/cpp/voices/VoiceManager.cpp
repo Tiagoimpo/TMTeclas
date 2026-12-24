@@ -41,6 +41,11 @@ void VoiceManager::allNotesOff() {
     std::lock_guard<std::mutex> lock(mutex_);
     for(auto&v:voices_){v.active=false;v.env=0.0f;v.sustained=false;v.releasing=false;v.note=-1;}
 }
+void VoiceManager::allNotesOffForLayer(int layer) {
+    if(layer<0||layer>=8)return;
+    std::lock_guard<std::mutex> lock(mutex_);
+    for(auto&v:voices_)if(v.active&&v.layer==layer){v.active=false;v.env=0.0f;v.sustained=false;v.releasing=false;v.note=-1;}
+}
 int VoiceManager::activeVoiceCount() {
     std::lock_guard<std::mutex> lock(mutex_);
     int n=0;for(const auto&v:voices_)if(v.active)++n;return n;
