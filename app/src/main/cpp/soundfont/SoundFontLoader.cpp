@@ -72,7 +72,7 @@ bool SoundFontLoader::isLoaded() const { return loaded_.load(); }
 void SoundFontLoader::setPreset(int bank, int preset) {
     std::lock_guard<std::mutex> lock(mutex_);
 #if TM_HAS_TSF
-    if (tsf_) tsf_channel_set_bank_preset(tsf_, kTsfChannel, std::max(0, bank), std::max(0, preset));
+    if (tsf_) {\n        const int index = tsf_get_presetindex(tsf_, std::max(0, bank), std::max(0, preset));\n        if (index >= 0) tsf_channel_set_presetindex(tsf_, kTsfChannel, index);\n    }
 #else
     (void)bank; (void)preset;
 #endif
