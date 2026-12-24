@@ -94,7 +94,6 @@ fun ChordSheetOverlay(
     var currentUrl by remember { mutableStateOf("https://www.cifraclub.com.br/") }
     var zoomPercent by remember { mutableIntStateOf(100) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var canNavigateBack by remember { mutableStateOf(false) }
 
     fun navigateBackOrClose() {
         val webView = webViewRef
@@ -157,7 +156,6 @@ fun ChordSheetOverlay(
             ActionChip(
                 label = "‹ VOLTAR",
                 onClick = { navigateBackOrClose() },
-                enabled = canNavigateBack
             )
             ActionChip("A−") {
                 zoomPercent = (zoomPercent - 10).coerceAtLeast(70)
@@ -195,24 +193,20 @@ fun ChordSheetOverlay(
                         override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                             super.onPageStarted(view, url, favicon)
                             currentUrl = url ?: currentUrl
-                            canNavigateBack = view?.canGoBack() == true
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
                             currentUrl = url ?: currentUrl
-                            canNavigateBack = view?.canGoBack() == true
                         }
                     }
                     webChromeClient = WebChromeClient()
                     loadUrl(currentUrl)
                     webViewRef = this
-                    canNavigateBack = canGoBack()
                 }
             },
             update = { view ->
                 view.settings.textZoom = zoomPercent
-                canNavigateBack = view.canGoBack()
             }
         )
     }
