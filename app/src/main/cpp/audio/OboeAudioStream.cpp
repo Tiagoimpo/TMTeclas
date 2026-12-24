@@ -113,7 +113,14 @@ void OboeAudioStream::setEq(float bass, float mid, float treble) {
     eqMid_.store(std::clamp(mid,-18.0f,18.0f));
     eqTreble_.store(std::clamp(treble,-18.0f,18.0f));
 }
-void OboeAudioStream::setLayerEnabled(int slot,bool enabled) { core_.setLayerEnabled(slot,enabled); }
+void OboeAudioStream::setLayerEnabled(int slot,bool enabled) {
+    core_.setLayerEnabled(slot,enabled);
+    if(slot>=0&&slot<tmt::core::kMaxLayers&&!enabled){
+        voices_.allNotesOffForLayer(slot);
+        soundFonts_[slot].allNotesOff();
+        wavSamples_[slot].allNotesOff();
+    }
+}
 void OboeAudioStream::setLayerVolume(int slot,float volume) { core_.setLayerVolume(slot,volume); }
 void OboeAudioStream::setLayerPan(int slot,float pan) { core_.setLayerPan(slot,pan); }
 void OboeAudioStream::setLayerTranspose(int slot,float semitones) {
