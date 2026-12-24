@@ -22,6 +22,7 @@ public:
     void noteOffForLayer(int midiNote, int layer, bool sustainDown);
     void releaseSustainedNotes();
     void allNotesOff();
+    void allNotesOffForLayer(int layer);
     int activeVoiceCount();
     template <typename Fn>
     void forEachActiveVoice(Fn&& fn) {
