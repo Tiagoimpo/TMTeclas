@@ -166,14 +166,14 @@ class MainActivity : ComponentActivity() {
                             soundName = "Sinus / Base (Pronto)",
                             soundPath = ""
                         )
-                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) { safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") } }
                         return
                     }
                     layers[slotIndex] = layers[slotIndex].copy(
                         soundName = "${tone.displayName} (${tone.format})",
                         soundPath = tone.internalPath
                     )
-                    safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) { safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) } }
                 }
 
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                             if (cc == 64) {
                                 safeAudio { AudioBridge.nativeSetSustain(value >= 64) }
                             }
-                            midiRules.filter { it.controlType == "CC" && it.controlNumber == cc }.forEach { rule ->
+                            midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
                                 executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
                             }
                         },
@@ -302,7 +302,7 @@ class MainActivity : ComponentActivity() {
                                 handleMidiLearnCapture("NOTE", note, channel)
                                 return@MidiControllerManager
                             }
-                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
+                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isNotEmpty()) {
                                 noteRules.forEach { rule ->
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
@@ -315,7 +315,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         },
-                        onMidiNoteOff = { note, _ ->
+                        onMidiNoteOff = { note, channel ->
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
                             if (noteRules.isEmpty()) {
                                 for (layer in layers) {
