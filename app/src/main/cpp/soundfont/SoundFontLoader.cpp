@@ -51,11 +51,13 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     }
     tsf* loaded = tsf_load_filename(filePath.c_str());
     if (!loaded) {
+        loaded_.store(false);
         return false;
     }
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED, sampleRate > 0.0f ? sampleRate : 48000.0f, 0.0f);
     tsf_ = loaded;
     loadedPath_ = filePath;
+    loaded_.store(true);
     return true;
 #else
     (void)filePath;
@@ -73,12 +75,12 @@ void SoundFontLoader::unload() {
     }
 #endif
     loadedPath_.clear();
+    loaded_.store(false);
 }
 
 bool SoundFontLoader::isLoaded() const {
-    std::lock_guard<std::mutex> lock(mutex_);
 #if TM_HAS_TSF
-    return tsf_ != nullptr;
+    return loaded_.load();
 #else
     return false;
 #endif
@@ -127,7 +129,11 @@ void SoundFontLoader::noteOff(int midiNote) {
 
 void SoundFontLoader::renderSamples(float* stereoBuffer, int numFrames) {
     if (stereoBuffer == nullptr || numFrames <= 0) return;
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+    if (!lock.owns_lock()) {
+        for (int i = 0; i < numFrames * 2; ++i) stereoBuffer[i] = 0.0f;
+        return;
+    }
 #if TM_HAS_TSF
     if (tsf_ != nullptr) {
         tsf_render_float(tsf_, stereoBuffer, numFrames, 0);
