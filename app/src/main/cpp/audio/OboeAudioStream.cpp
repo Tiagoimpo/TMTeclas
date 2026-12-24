@@ -51,6 +51,18 @@ bool OboeAudioStream::start() {
 
         int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
         core_.setSampleRate(sr);
+
+        // Mantém o buffer de saída pequeno para baixa latência e reserva memória
+        // antes da callback começar, evitando alocação no caminho de tempo real.
+        const int32_t burst = stream_->getFramesPerBurst();
+        if (burst > 0) {
+            stream_->setBufferSizeInFrames(burst * 2);
+        }
+        const int32_t configuredFrames = stream_->getBufferSizeInFrames();
+        const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
+        sfScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
+        synthScratch_.resize(static_cast<size_t>(scratchFrames));
+
         // Saída limpa: sem equalizador ou reverb no caminho do áudio.
         res = stream_->requestStart();
         if (res != oboe::Result::OK) {
@@ -193,11 +205,10 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
     const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
-    static thread_local std::vector<float> synthMono;
-    if (static_cast<int>(synthMono.size()) < frames) {
-        synthMono.resize(frames);
+    if (static_cast<int>(synthScratch_.size()) < frames) {
+        synthScratch_.resize(static_cast<size_t>(frames));
     }
-    std::fill(synthMono.begin(), synthMono.begin() + frames, 0.0f);
+    std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
 
     const bool sfLoaded = sfLoader_.isLoaded();
     if (sfLoaded) {
@@ -231,7 +242,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
                 );
                 v.phase += phaseInc;
                 if (v.phase >= kTwoPi) v.phase -= kTwoPi;
-                synthMono[i] += wave * v.velocity * v.env * 0.36f;
+                synthScratch_[i] += wave * v.velocity * v.env * 0.36f;
             }
         });
     }
@@ -244,7 +255,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             out[i * 2] = sfScratch_[i * 2] * ampGain;
             out[i * 2 + 1] = sfScratch_[i * 2 + 1] * ampGain;
         } else {
-            const float centered = synthMono[i] * ampGain * 0.70710678f;
+            const float centered = synthScratch_[i] * ampGain * 0.70710678f;
             out[i * 2] = centered;
             out[i * 2 + 1] = centered;
         }
