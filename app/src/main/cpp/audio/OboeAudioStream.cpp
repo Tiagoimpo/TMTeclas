@@ -2,36 +2,29 @@
 #include <android/log.h>
 #include <algorithm>
 #include <cmath>
-#include <vector>
 
 #define LOG_TAG "TMTeclasAudio"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 namespace tmt::audio {
-
 namespace {
 constexpr double kTwoPi = 6.28318530717958647692;
-} // namespace
+inline float clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
+inline float clampPan(float v) { return std::clamp(v, -1.0f, 1.0f); }
+}
 
 bool OboeAudioStream::start() {
     std::lock_guard<std::mutex> lock(streamMutex_);
-    if (stream_ != nullptr && running_.load()) {
-        return true;
-    }
-
-    if (stream_ != nullptr) {
+    if (stream_ && running_.load()) return true;
+    if (stream_) {
         running_.store(false);
         stream_->stop();
         stream_->close();
         stream_.reset();
     }
 
-    if (core_.getSampleRate() <= 0) {
-        core_.setSampleRate(48000);
-    }
-
-    auto tryOpenAndStart = [&](oboe::SharingMode mode) -> oboe::Result {
+    auto openAndStart = [&](oboe::SharingMode mode) -> oboe::Result {
         stream_.reset();
         oboe::AudioStreamBuilder builder;
         builder.setDirection(oboe::Direction::Output)
@@ -42,226 +35,209 @@ bool OboeAudioStream::start() {
             ->setFormat(oboe::AudioFormat::Float)
             ->setChannelCount(oboe::ChannelCount::Stereo)
             ->setDataCallback(this);
+        auto result = builder.openStream(stream_);
+        if (result != oboe::Result::OK || !stream_) { stream_.reset(); return result; }
 
-        oboe::Result res = builder.openStream(stream_);
-        if (res != oboe::Result::OK || stream_ == nullptr) {
-            stream_.reset();
-            return res;
-        }
-
-        int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
-        core_.setSampleRate(sr);
-
-        // Mantém o buffer de saída pequeno para baixa latência e reserva memória
-        // antes da callback começar, evitando alocação no caminho de tempo real.
+        const int sampleRate = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
+        core_.setSampleRate(sampleRate);
         const int32_t burst = stream_->getFramesPerBurst();
-        if (burst > 0) {
-            stream_->setBufferSizeInFrames(burst * 2);
-        }
-        const int32_t configuredFrames = stream_->getBufferSizeInFrames();
-        const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
-        sfScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
-        synthScratch_.resize(static_cast<size_t>(scratchFrames));
+        if (burst > 0) stream_->setBufferSizeInFrames(burst * 2);
 
-        // Saída limpa: sem equalizador ou reverb no caminho do áudio.
-        res = stream_->requestStart();
-        if (res != oboe::Result::OK) {
+        // All callback buffers and DSP delay lines are allocated before playback starts.
+        for (auto& scratch : layerScratch_) scratch.assign(static_cast<size_t>(kMaxCallbackFrames) * 2, 0.0f);
+        eq_.setSampleRate(static_cast<float>(sampleRate));
+        eq_.setGainsDb(eqBass_.load(), eqMid_.load(), eqTreble_.load());
+        reverb_.setSampleRate(static_cast<float>(sampleRate));
+        reverb_.setMix(core_.getReverbMix());
+        chorus_.setSampleRate(static_cast<float>(sampleRate));
+        chorus_.setMix(chorusMix_.load());
+
+        result = stream_->requestStart();
+        if (result != oboe::Result::OK) {
             stream_->close();
             stream_.reset();
-            return res;
         }
-        return oboe::Result::OK;
+        return result;
     };
 
-    oboe::Result result = tryOpenAndStart(oboe::SharingMode::Exclusive);
+    auto result = openAndStart(oboe::SharingMode::Exclusive);
     if (result != oboe::Result::OK) {
         LOGI("Exclusive indisponivel (%s), tentando Shared...", oboe::convertToText(result));
-        result = tryOpenAndStart(oboe::SharingMode::Shared);
+        result = openAndStart(oboe::SharingMode::Shared);
     }
-    if (result != oboe::Result::OK || stream_ == nullptr) {
-        LOGE("Erro ao abrir/iniciar Oboe: %s", oboe::convertToText(result));
+    if (result != oboe::Result::OK || !stream_) {
+        LOGE("Falha ao iniciar Oboe: %s", oboe::convertToText(result));
         running_.store(false);
         return false;
     }
-
     running_.store(true);
-    LOGI("OboeAudioStream ativo em %d Hz", core_.getSampleRate());
+    LOGI("Motor multitimbral ativo: %d Hz, 8 parts", core_.getSampleRate());
     return true;
 }
 
 void OboeAudioStream::stop() {
     std::lock_guard<std::mutex> lock(streamMutex_);
     running_.store(false);
-    voices_.allNotesOff();
-    sfLoader_.unload();
-    if (stream_ != nullptr) {
+    if (stream_) {
         stream_->stop();
         stream_->close();
         stream_.reset();
     }
-    LOGI("OboeAudioStream encerrado");
+    voices_.allNotesOff();
+    for (auto& font : soundFonts_) font.allNotesOff();
+    LOGI("Motor de audio encerrado");
 }
 
-bool OboeAudioStream::isRunning() const {
-    return running_.load() && stream_ != nullptr;
-}
-
-void OboeAudioStream::setMasterVolume(float volume) {
-    core_.setMasterVolume(volume);
-}
-
-float OboeAudioStream::getMasterVolume() const {
-    return core_.getMasterVolume();
-}
+bool OboeAudioStream::isRunning() const { return running_.load(); }
+void OboeAudioStream::setMasterVolume(float v) { core_.setMasterVolume(v); }
+float OboeAudioStream::getMasterVolume() const { return core_.getMasterVolume(); }
 
 void OboeAudioStream::setPitchBend(float semitones) {
     core_.setPitchBend(semitones);
+    for (int i=0;i<tmt::core::kMaxLayers;++i) {
+        const auto cfg=core_.getLayerConfig(i);
+        soundFonts_[i].setTranspose(cfg.transpose + core_.getPitchBend());
+    }
 }
-
 void OboeAudioStream::setSustain(bool down) {
     core_.setSustain(down);
-    if (!down) {
-        voices_.releaseSustainedNotes();
+    for (auto& font : soundFonts_) font.setSustain(down);
+    if (!down) voices_.releaseSustainedNotes();
+}
+void OboeAudioStream::setReverbMix(float mix) { core_.setReverbMix(mix); }
+void OboeAudioStream::setEq(float bass, float mid, float treble) {
+    eqBass_.store(std::clamp(bass,-18.0f,18.0f));
+    eqMid_.store(std::clamp(mid,-18.0f,18.0f));
+    eqTreble_.store(std::clamp(treble,-18.0f,18.0f));
+}
+void OboeAudioStream::setLayerEnabled(int slot,bool enabled) { core_.setLayerEnabled(slot,enabled); }
+void OboeAudioStream::setLayerVolume(int slot,float volume) { core_.setLayerVolume(slot,volume); }
+void OboeAudioStream::setLayerPan(int slot,float pan) { core_.setLayerPan(slot,pan); }
+void OboeAudioStream::setLayerTranspose(int slot,float semitones) {
+    core_.setLayerTranspose(slot,semitones);
+    if(slot>=0&&slot<tmt::core::kMaxLayers)
+        soundFonts_[slot].setTranspose(core_.getLayerConfig(slot).transpose+core_.getPitchBend());
+}
+void OboeAudioStream::setLayerPreset(int slot,int bank,int preset) {
+    if(slot<0||slot>=tmt::core::kMaxLayers)return;
+    core_.setLayerPreset(slot,bank,preset);
+    soundFonts_[slot].setPreset(bank,preset);
+}
+void OboeAudioStream::noteOn(int note,float velocity,int layer) {
+    if(layer<0||layer>=tmt::core::kMaxLayers||note<0||note>127)return;
+    const auto cfg=core_.getLayerConfig(layer);
+    if(!cfg.enabled||cfg.gain<=0.0001f)return;
+    const float vel=clamp01(velocity);
+    if(soundFonts_[layer].isLoaded()) soundFonts_[layer].noteOn(note,vel);
+    else voices_.noteOn(note,vel,layer);
+}
+void OboeAudioStream::noteOff(int layer,int note) {
+    if(layer<0||layer>=tmt::core::kMaxLayers)return;
+    soundFonts_[layer].noteOff(note);
+    voices_.noteOffForLayer(note,layer,core_.isSustainDown());
+}
+void OboeAudioStream::allNotesOff() {
+    core_.setSustain(false);
+    voices_.allNotesOff();
+    for(auto& font:soundFonts_){font.setSustain(false);font.allNotesOff();}
+}
+int OboeAudioStream::getActiveVoiceCount() { return voices_.activeVoiceCount(); }
+
+bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
+    if(slot<0||slot>=tmt::core::kMaxLayers)return false;
+    registry_.registerPath(slot,path);
+    if(path.empty()){soundFonts_[slot].unload();return true;}
+    const float sr=static_cast<float>(std::max(1000,core_.getSampleRate()));
+    if(!soundFonts_[slot].loadSoundFont(path,sr)){
+        LOGE("Falha ao carregar SF2 no PART %d: %s",slot+1,path.c_str());
+        return false;
     }
+    const auto cfg=core_.getLayerConfig(slot);
+    soundFonts_[slot].setPreset(cfg.bank,cfg.preset);
+    soundFonts_[slot].setTranspose(cfg.transpose+core_.getPitchBend());
+    soundFonts_[slot].setSustain(core_.isSustainDown());
+    return true;
 }
-
-void OboeAudioStream::setReverbMix(float mix) {
-    core_.setReverbMix(mix);
-    reverb_.setMix(core_.getReverbMix());
-}
-
-void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
-    eqBass_.store(bassDb);
-    eqMid_.store(midDb);
-    eqTreble_.store(trebleDb);
-    const int sr = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
-    eq_.configure(static_cast<float>(sr), bassDb, midDb, trebleDb);
-}
-
-void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
-    voices_.noteOn(midiNote, velocity, layer);
-    if (sfLoader_.isLoaded()) {
-        sfLoader_.noteOn(midiNote, velocity);
-    }
-}
-
-void OboeAudioStream::noteOff(int midiNote) {
-    voices_.noteOff(midiNote, core_.isSustainDown());
-    if (sfLoader_.isLoaded()) {
-        sfLoader_.noteOff(midiNote);
-    }
-}
-
-int OboeAudioStream::getActiveVoiceCount() {
-    return voices_.activeVoiceCount();
-}
-
-bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) {
-    registry_.registerPath(slotIndex, path);
-    if (path.empty()) {
-        sfLoader_.unload();
-        return true;
-    }
-    float sr = static_cast<float>(core_.getSampleRate());
-    if (sr <= 0.0f) {
-        sr = 48000.0f;
-    }
-    const bool ok = sfLoader_.loadSoundFont(path, sr);
-    if (!ok) {
-        LOGE("Falha ao carregar SoundFont em '%s'", path.c_str());
-    }
-    return ok;
-}
-
-void OboeAudioStream::setPreset(int bank, int preset) {
-    sfLoader_.setPreset(bank, preset);
-}
-
-bool OboeAudioStream::isSoundFontLoaded() const {
-    return sfLoader_.isLoaded();
+bool OboeAudioStream::isSoundFontLoaded(int slot) const {
+    return slot>=0&&slot<tmt::core::kMaxLayers&&soundFonts_[slot].isLoaded();
 }
 
 oboe::DataCallbackResult OboeAudioStream::onAudioReady(
-    oboe::AudioStream* /*audioStream*/,
-    void* audioData,
-    int32_t numFrames
-) {
-    auto* out = static_cast<float*>(audioData);
-    if (out == nullptr || numFrames <= 0) {
-        return oboe::DataCallbackResult::Continue;
-    }
+    oboe::AudioStream*,void* audioData,int32_t numFrames) {
+    auto* out=static_cast<float*>(audioData);
+    if(!out||numFrames<=0)return oboe::DataCallbackResult::Continue;
+    const int frames=static_cast<int>(numFrames);
+    std::fill(out,out+frames*2,0.0f);
+    if(!running_.load()||frames>kMaxCallbackFrames)return oboe::DataCallbackResult::Continue;
 
-    const int frames = static_cast<int>(numFrames);
-    std::fill(out, out + frames * 2, 0.0f);
+    for(auto& scratch:layerScratch_)
+        std::fill(scratch.begin(),scratch.begin()+frames*2,0.0f);
 
-    if (!running_.load()) {
-        return oboe::DataCallbackResult::Continue;
-    }
+    const float sr=static_cast<float>(std::max(1000,core_.getSampleRate()));
+    const float attackStep=1.0f/std::max(1.0f,0.008f*sr);
+    const float releaseStep=1.0f/std::max(1.0f,0.16f*sr);
+    const float bend=core_.getPitchBend();
 
-    const int srInt = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
-    const double sr = static_cast<double>(srInt);
-    const float masterVol = core_.getMasterVolume();
-    const double bendRatio = std::pow(2.0, static_cast<double>(core_.getPitchBend()) / 12.0);
-    const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
-    const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
-
-    if (static_cast<int>(synthScratch_.size()) < frames) {
-        synthScratch_.resize(static_cast<size_t>(frames));
-    }
-    std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
-
-    const bool sfLoaded = sfLoader_.isLoaded();
-    if (sfLoaded) {
-        if (static_cast<int>(sfScratch_.size()) < frames * 2) {
-            sfScratch_.resize(frames * 2);
+    // Fallback oscillator voices are rendered per part; SoundFont parts are rendered
+    // by their own TinySoundFont instance below.
+    voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& voice) {
+        const int layer=voice.layer;
+        if(layer<0||layer>=tmt::core::kMaxLayers||soundFonts_[layer].isLoaded())return;
+        const auto cfg=core_.getLayerConfig(layer);
+        if(!cfg.enabled){voice.releasing=true;}
+        if(voice.releasing){
+            voice.env-=releaseStep;
+            if(voice.env<=0.0f){voice.env=0.0f;voice.active=false;voice.releasing=false;return;}
+        } else if(voice.env<1.0f) {
+            voice.env=std::min(1.0f,voice.env+attackStep);
         }
-        sfLoader_.renderSamples(sfScratch_.data(), frames);
-    } else {
-        // Oscilador simples fica apenas como fallback quando não há SoundFont.
-        voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
-            if (v.releasing) {
-                v.env -= releaseStep;
-                if (v.env <= 0.0f) {
-                    v.env = 0.0f;
-                    v.active = false;
-                    v.releasing = false;
-                    return;
-                }
-            } else if (v.env < 1.0f) {
-                v.env += attackStep;
-                if (v.env > 1.0f) v.env = 1.0f;
-            }
+        const double semitones=static_cast<double>(voice.note-69)+
+            static_cast<double>(cfg.transpose+bend);
+        const double frequency=440.0*std::pow(2.0,semitones/12.0);
+        const double phaseInc=kTwoPi*frequency/static_cast<double>(sr);
+        auto& scratch=layerScratch_[layer];
+        const float amp=voice.velocity*voice.env*0.22f;
+        for(int i=0;i<frames;++i){
+            const float wave=static_cast<float>(0.72*std::sin(voice.phase)+
+                0.20*std::sin(2.0*voice.phase)+0.08*std::sin(3.0*voice.phase));
+            voice.phase+=phaseInc;
+            if(voice.phase>=kTwoPi)voice.phase-=kTwoPi;
+            const float sample=wave*amp;
+            scratch[i*2]+=sample;
+            scratch[i*2+1]+=sample;
+        }
+    });
 
-            const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
-            const double phaseInc = (kTwoPi * freq) / sr;
-            for (int i = 0; i < frames; ++i) {
-                const float wave = static_cast<float>(
-                    0.70 * std::sin(v.phase) +
-                    0.22 * std::sin(2.0 * v.phase) +
-                    0.08 * std::sin(3.0 * v.phase)
-                );
-                v.phase += phaseInc;
-                if (v.phase >= kTwoPi) v.phase -= kTwoPi;
-                synthScratch_[i] += wave * v.velocity * v.env * 0.36f;
-            }
-        });
-    }
-
-    // Sem boost, EQ, reverb ou limiter: preserva o estéreo original do SoundFont.
-    // Headroom moderado evita somar ganho artificial no caminho de saída.
-    const float ampGain = masterVol * 0.85f;
-    for (int i = 0; i < frames; ++i) {
-        if (sfLoaded) {
-            out[i * 2] = sfScratch_[i * 2] * ampGain;
-            out[i * 2 + 1] = sfScratch_[i * 2 + 1] * ampGain;
-        } else {
-            const float centered = synthScratch_[i] * ampGain * 0.70710678f;
-            out[i * 2] = centered;
-            out[i * 2 + 1] = centered;
+    for(int layer=0;layer<tmt::core::kMaxLayers;++layer){
+        const auto cfg=core_.getLayerConfig(layer);
+        if(!cfg.enabled||cfg.gain<=0.00001f)continue;
+        if(soundFonts_[layer].isLoaded())
+            soundFonts_[layer].renderSamples(layerScratch_[layer].data(),frames);
+        const float pan=clampPan(cfg.pan);
+        const float leftGain=pan>0.0f?1.0f-pan:1.0f;
+        const float rightGain=pan<0.0f?1.0f+pan:1.0f;
+        const float gain=cfg.gain;
+        const auto& scratch=layerScratch_[layer];
+        for(int i=0;i<frames;++i){
+            out[i*2]+=scratch[i*2]*gain*leftGain;
+            out[i*2+1]+=scratch[i*2+1]*gain*rightGain;
         }
     }
 
+    eq_.setGainsDb(eqBass_.load(),eqMid_.load(),eqTreble_.load());
+    reverb_.setMix(core_.getReverbMix());
+    chorus_.setMix(chorusMix_.load());
+    const float master=core_.getMasterVolume();
+    for(int i=0;i<frames;++i){
+        float left=out[i*2],right=out[i*2+1];
+        eq_.processStereo(left,right);
+        float chorusL=left,chorusR=right;
+        chorus_.processStereo(left,right,chorusL,chorusR);
+        float wetL=chorusL,wetR=chorusR;
+        reverb_.processStereo(chorusL,chorusR,wetL,wetR);
+        out[i*2]=tmt::dsp::AudioDsp::softLimit(wetL*master*0.92f);
+        out[i*2+1]=tmt::dsp::AudioDsp::softLimit(wetR*master*0.92f);
+    }
     return oboe::DataCallbackResult::Continue;
 }
-
 } // namespace tmt::audio
