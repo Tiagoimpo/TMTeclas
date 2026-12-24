@@ -141,7 +141,6 @@ class MainActivity : ComponentActivity() {
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
-                var showGospelRack by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     toneLibrary.clear()
@@ -396,13 +395,7 @@ class MainActivity : ComponentActivity() {
                     color = OledPalette.Background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        if (showGospelRack) {
-                            GospelStageRackHost(
-                                onBackToStage = { showGospelRack = false },
-                                onPanicMidi = { safeAudio { AudioBridge.nativeAllNotesOff() } }
-                            )
-                        } else {
-                            TMTeclasStageScreen(
+                        TMTeclasStageScreen(
                                 midiStatus = midiStatus,
                                 lastMidiSummary = lastMidiSummary,
                                 masterVolume = masterVolume,
@@ -482,9 +475,7 @@ class MainActivity : ComponentActivity() {
                                 onRescanMidi = {
                                     midiManager.scanAndConnect()
                                 },
-                                onOpenRack = { showGospelRack = true },
-                            )
-                        }
+                        )
                     }
                 }
             }
