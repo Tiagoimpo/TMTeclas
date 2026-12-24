@@ -1417,7 +1417,7 @@ private fun ModulesAndFadersScreen(
                                         RoundedCornerShape(15.dp)).padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Box(Modifier.size(54.dp).clip(RoundedCornerShape(13.dp))
-                                            .background(Brush.linearGradient(listOf(palette.AccentCyan.copy(alpha = 0.24f), Color(0xFF17263A))),
+                                            .background(Brush.linearGradient(listOf(palette.AccentCyan.copy(alpha = 0.24f), Color(0xFF17263A)))),
                                             contentAlignment = Alignment.Center) {
                                             Icon(Icons.Default.MusicNote, null, tint = palette.AccentCyan, modifier = Modifier.size(28.dp))
                                         }
