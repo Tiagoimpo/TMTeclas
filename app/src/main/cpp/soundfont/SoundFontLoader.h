@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <mutex>
 #include <string>
 
@@ -29,6 +30,7 @@ public:
 
 private:
     mutable std::mutex mutex_;
+    std::atomic<bool> loaded_{false};
     tsf* tsf_ = nullptr;
     std::string loadedPath_;
 };
