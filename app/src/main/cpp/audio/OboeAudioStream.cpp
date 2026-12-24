@@ -51,10 +51,7 @@ bool OboeAudioStream::start() {
 
         int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
         core_.setSampleRate(sr);
-        reverb_.setSampleRate(static_cast<float>(sr));
-        reverb_.setMix(core_.getReverbMix());
-        eq_.configure(static_cast<float>(sr), eqBass_.load(), eqMid_.load(), eqTreble_.load());
-
+        // Saída limpa: sem equalizador ou reverb no caminho do áudio.
         res = stream_->requestStart();
         if (res != oboe::Result::OK) {
             stream_->close();
@@ -196,47 +193,11 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
     const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
-    eq_.configure(static_cast<float>(sr), eqBass_.load(), eqMid_.load(), eqTreble_.load());
-    reverb_.setMix(core_.getReverbMix());
-
     static thread_local std::vector<float> synthMono;
     if (static_cast<int>(synthMono.size()) < frames) {
         synthMono.resize(frames);
     }
     std::fill(synthMono.begin(), synthMono.begin() + frames, 0.0f);
-
-    voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
-        if (v.releasing) {
-            v.env -= releaseStep;
-            if (v.env <= 0.0f) {
-                v.env = 0.0f;
-                v.active = false;
-                v.releasing = false;
-                return;
-            }
-        } else if (v.env < 1.0f) {
-            v.env += attackStep;
-            if (v.env > 1.0f) {
-                v.env = 1.0f;
-            }
-        }
-
-        const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
-        const double phaseInc = (kTwoPi * freq) / sr;
-
-        for (int i = 0; i < frames; ++i) {
-            const float wave = static_cast<float>(
-                0.70 * std::sin(v.phase) +
-                0.22 * std::sin(2.0 * v.phase) +
-                0.08 * std::sin(3.0 * v.phase)
-            );
-            v.phase += phaseInc;
-            if (v.phase >= kTwoPi) {
-                v.phase -= kTwoPi;
-            }
-            synthMono[i] += wave * v.velocity * v.env * 0.36f;
-        }
-    });
 
     const bool sfLoaded = sfLoader_.isLoaded();
     if (sfLoaded) {
@@ -244,29 +205,49 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             sfScratch_.resize(frames * 2);
         }
         sfLoader_.renderSamples(sfScratch_.data(), frames);
+    } else {
+        // Oscilador simples fica apenas como fallback quando não há SoundFont.
+        voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
+            if (v.releasing) {
+                v.env -= releaseStep;
+                if (v.env <= 0.0f) {
+                    v.env = 0.0f;
+                    v.active = false;
+                    v.releasing = false;
+                    return;
+                }
+            } else if (v.env < 1.0f) {
+                v.env += attackStep;
+                if (v.env > 1.0f) v.env = 1.0f;
+            }
+
+            const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
+            const double phaseInc = (kTwoPi * freq) / sr;
+            for (int i = 0; i < frames; ++i) {
+                const float wave = static_cast<float>(
+                    0.70 * std::sin(v.phase) +
+                    0.22 * std::sin(2.0 * v.phase) +
+                    0.08 * std::sin(3.0 * v.phase)
+                );
+                v.phase += phaseInc;
+                if (v.phase >= kTwoPi) v.phase -= kTwoPi;
+                synthMono[i] += wave * v.velocity * v.env * 0.36f;
+            }
+        });
     }
 
-    constexpr float kLiveBoost = 2.0f;
-    const float ampGain = masterVol * kLiveBoost;
-
+    // Sem boost, EQ, reverb ou limiter: preserva o estéreo original do SoundFont.
+    // Headroom moderado evita somar ganho artificial no caminho de saída.
+    const float ampGain = masterVol * 0.85f;
     for (int i = 0; i < frames; ++i) {
-        float monoSample = synthMono[i];
         if (sfLoaded) {
-            const float sfMono = 0.5f * (sfScratch_[i * 2] + sfScratch_[i * 2 + 1]);
-            monoSample += sfMono;
+            out[i * 2] = sfScratch_[i * 2] * ampGain;
+            out[i * 2 + 1] = sfScratch_[i * 2 + 1] * ampGain;
+        } else {
+            const float centered = synthMono[i] * ampGain * 0.70710678f;
+            out[i * 2] = centered;
+            out[i * 2 + 1] = centered;
         }
-
-        const float eqSample = eq_.process(monoSample);
-        float panL = 0.0f;
-        float panR = 0.0f;
-        tmt::dsp::AudioDsp::applyPan(eqSample, 0.0f, panL, panR);
-
-        float revL = 0.0f;
-        float revR = 0.0f;
-        reverb_.processStereo(panL, panR, revL, revR);
-
-        out[i * 2] = tmt::dsp::AudioDsp::softLimit(revL * ampGain);
-        out[i * 2 + 1] = tmt::dsp::AudioDsp::softLimit(revR * ampGain);
     }
 
     return oboe::DataCallbackResult::Continue;
