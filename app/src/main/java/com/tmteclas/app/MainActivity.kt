@@ -482,8 +482,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onRescanMidi = {
                                     midiManager.scanAndConnect()
-                                }
-                            onOpenRack = { showGospelRack = true },
+                                },
+                                onOpenRack = { showGospelRack = true },
                             )
                         }
                     }
