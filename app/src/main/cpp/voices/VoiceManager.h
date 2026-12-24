@@ -28,6 +28,13 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         for (auto& voice : voices_) if (voice.active) fn(voice);
     }
+    template <typename Fn>
+    bool tryForEachActiveVoice(Fn&& fn) {
+        std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+        if (!lock.owns_lock()) return false;
+        for (auto& voice : voices_) if (voice.active) fn(voice);
+        return true;
+    }
 private:
     int pickSlot(int midiNote, int layer);
     std::mutex mutex_;
