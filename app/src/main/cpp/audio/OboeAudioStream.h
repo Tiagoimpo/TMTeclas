@@ -60,6 +60,7 @@ private:
     std::atomic<float> eqTreble_{0.0f};
 
     std::vector<float> sfScratch_;
+    std::vector<float> synthScratch_;
 };
 
 } // namespace tmt::audio
