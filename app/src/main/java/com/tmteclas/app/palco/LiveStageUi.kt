@@ -1571,7 +1571,7 @@ fun TMTeclasStageScreen(
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Barra superior: PALCO ativo + TM TIMBRES + PANIC
+        // Cabeçalho do palco: marca, seção atual, tema e status MIDI
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1903,7 +1903,7 @@ fun TMTeclasStageScreen(
                 }
             }
 
-            // Controles do teclado + botão SEGUNDO TECLADO dentro do PALCO
+            // Controles de configuração do teclado dentro do PALCO
             Card(
                 colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
                 shape = RoundedCornerShape(10.dp),
