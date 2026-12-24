@@ -2225,3 +2225,4 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         ChordSheetOverlay(onClose = { showChordSheet = false })
     }
     }
+}
