@@ -1391,8 +1391,7 @@ fun TMTeclasStageScreen(
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit
-,
-    onOpenRack: () -> Unit = {}) {
+) {
     var showChordSheet by remember { mutableStateOf(false) }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
