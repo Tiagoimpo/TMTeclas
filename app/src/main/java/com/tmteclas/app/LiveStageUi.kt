@@ -114,6 +114,13 @@ private enum class ConfigSection(val label: String) {
     MIDI_AUDIO("PASTA MIDI & ÁUDIO")
 }
 
+private enum class MenuBarPosition(val label: String) {
+    TOP("Em cima"),
+    BOTTOM("Embaixo"),
+    LEFT("Esquerda"),
+    RIGHT("Direita")
+}
+
 private enum class KeyFormat(val label: String) {
     CLASSIC("CLÁSSICO"),
     ROUNDED("ARREDONDADO"),
@@ -1364,6 +1371,77 @@ private fun TmTimbresConfigSheet(
 }
 
 @Composable
+private fun MacMenuButton(
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = accent,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun MacStyleMenuBar(
+    position: MenuBarPosition,
+    accent: Color,
+    onMenu: (String) -> Unit,
+    onSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val vertical = position == MenuBarPosition.LEFT || position == MenuBarPosition.RIGHT
+    val shell = modifier
+        .clip(RoundedCornerShape(12.dp))
+        .background(Color(0xF21A222D))
+        .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(12.dp))
+        .padding(5.dp)
+
+    if (vertical) {
+        Column(
+            modifier = shell.width(70.dp).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            listOf("PALCO", "TIMBRES", "MIDI", "FADERS", "TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
+                MacMenuButton(item, accent, Modifier.fillMaxWidth()) { onMenu(item) }
+            }
+            HorizontalDivider(color = accent.copy(alpha = 0.25f))
+            MacMenuButton("AJUSTES", OledPalette.AccentAmber, Modifier.fillMaxWidth(), onSettings)
+        }
+    } else {
+        Row(
+            modifier = shell.fillMaxWidth().height(48.dp).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            listOf("PALCO", "TIMBRES", "MIDI", "FADERS", "TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
+                MacMenuButton(item, accent) { onMenu(item) }
+            }
+            Spacer(Modifier.width(3.dp))
+            HorizontalDivider(
+                modifier = Modifier.width(1.dp).height(24.dp),
+                color = accent.copy(alpha = 0.25f)
+            )
+            MacMenuButton("AJUSTES", OledPalette.AccentAmber, onClick = onSettings)
+        }
+    }
+}
+
+@Composable
 fun TMTeclasStageScreen(
     midiStatus: String,
     lastMidiSummary: String,
@@ -1412,6 +1490,19 @@ fun TMTeclasStageScreen(
     var showVsExclusive by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val menuPrefs = remember(context) {
+        context.getSharedPreferences("tmteclas_menu_bar", Context.MODE_PRIVATE)
+    }
+    var menuBarPosition by remember {
+        mutableStateOf(
+            runCatching {
+                MenuBarPosition.valueOf(
+                    menuPrefs.getString("position", MenuBarPosition.TOP.name) ?: MenuBarPosition.TOP.name
+                )
+            }.getOrDefault(MenuBarPosition.TOP)
+        )
+    }
+    var showMenuSettings by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -1464,9 +1555,18 @@ fun TMTeclasStageScreen(
         )
     }
 
+    Box(
+        modifier = Modifier.fillMaxSize().background(palette.background)
+    ) {
+    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
+    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
+    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 54.dp else 6.dp
+    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 6.dp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(start = menuStart, end = menuEnd, top = menuTop, bottom = menuBottom)
             .background(palette.background)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -2030,7 +2130,98 @@ Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         }
     }
 
+    val menuAlignment = when (menuBarPosition) {
+        MenuBarPosition.TOP -> Alignment.TopCenter
+        MenuBarPosition.BOTTOM -> Alignment.BottomCenter
+        MenuBarPosition.LEFT -> Alignment.CenterStart
+        MenuBarPosition.RIGHT -> Alignment.CenterEnd
+    }
+    MacStyleMenuBar(
+        position = menuBarPosition,
+        accent = palette.accentPrimary,
+        modifier = Modifier.align(menuAlignment),
+        onMenu = { item ->
+            when (item) {
+                "PALCO" -> {
+                    tmTimbresExpanded = false
+                    showSecondKeyboard = false
+                    showFadersFullScreen = false
+                    showVsExclusive = false
+                }
+                "TIMBRES" -> {
+                    activeConfigSection = ConfigSection.TIMBRES
+                    tmTimbresExpanded = true
+                }
+                "MIDI" -> {
+                    activeConfigSection = ConfigSection.MIDI_AUDIO
+                    tmTimbresExpanded = true
+                }
+                "FADERS" -> showFadersFullScreen = true
+                "TECLADO" -> showSecondKeyboard = true
+                "VS" -> showVsExclusive = true
+                "CIFRAS" -> showChordSheet = true
+                "PANIC" -> onPanic()
+            }
+        },
+        onSettings = { showMenuSettings = true }
+    )
+
+    if (showMenuSettings) {
+        Dialog(onDismissRequest = { showMenuSettings = false }) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF101923)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.border(1.dp, palette.accentPrimary, RoundedCornerShape(16.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("POSIÇÃO DA MENU BAR", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Escolha onde a barra de menus deve aparecer.", color = palette.textSecondary, fontSize = 11.sp)
+                    MenuBarPosition.entries.forEach { option ->
+                        val selected = menuBarPosition == option
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.18f) else OledPalette.SurfaceCard)
+                                .border(1.dp, if (selected) palette.accentPrimary else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    menuBarPosition = option
+                                    menuPrefs.edit().putString("position", option.name).apply()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(option.label, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(
+                                when (option) {
+                                    MenuBarPosition.TOP -> "↑"
+                                    MenuBarPosition.BOTTOM -> "↓"
+                                    MenuBarPosition.LEFT -> "←"
+                                    MenuBarPosition.RIGHT -> "→"
+                                },
+                                color = if (selected) palette.accentPrimary else palette.textSecondary,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = { showMenuSettings = false },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary)
+                    ) {
+                        Text("FECHAR", color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+
     if (showChordSheet) {
         ChordSheetOverlay(onClose = { showChordSheet = false })
     }
-}
+    }
