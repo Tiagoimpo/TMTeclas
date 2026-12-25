@@ -137,7 +137,7 @@ private enum class ScreenBorderStyle(val label: String) {
     NONE("Sem borda")
 }
 
-private enum class KeyFormat(val label: String) {
+enum class KeyFormat(val label: String) {
     CLASSIC("CLÁSSICO"),
     ROUNDED("ARREDONDADO"),
     STAGE_LED("LED PALCO")
@@ -235,7 +235,7 @@ private fun VerticalConsoleFader(value: Float, onValueChange: (Float) -> Unit, a
 }
 
 @Composable
-private fun CustomizablePianoKeyboard(
+fun CustomizablePianoKeyboard(
     onNoteOn: (Int, Int) -> Unit,
     onNoteOff: (Int) -> Unit,
     height: Dp,
@@ -1522,7 +1522,8 @@ fun TMTeclasStageScreen(
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
-    onRescanMidi: () -> Unit
+    onRescanMidi: () -> Unit,
+    onSetBassGlide: (Int, Boolean, Float) -> Unit
 ) {
     var showChordSheet by remember { mutableStateOf(false) }
     var showModulesAndFaders by remember { mutableStateOf(true) }
@@ -2207,6 +2208,7 @@ fun TMTeclasStageScreen(
                 "BAIXO" -> {
                     showModulesAndFaders = false
                     showBassTab = true
+                    onSetBassGlide(selectedSlotIndex, true, 350f)
                     showSecondKeyboard = false
                     showFadersFullScreen = false
                     showVsExclusive = false
@@ -2237,6 +2239,9 @@ fun TMTeclasStageScreen(
             onApplyTone = { tone -> onSelectToneForSlot(selectedSlotIndex, tone) },
             onImportSingleFile = onImportSingleFile,
             onImportFolder = onImportFolder,
+            onNoteOn = onTriggerQuickPad,
+            onNoteOff = onReleaseQuickPad,
+            onGlideChange = { onSetBassGlide(selectedSlotIndex, true, it) },
             onClose = { showBassTab = false }
         )
     }
