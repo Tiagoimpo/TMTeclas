@@ -136,6 +136,7 @@ void WavSampleLoader::renderSamples(float*out,int frames,float outputRate){
     if(!lock.owns_lock()){std::fill(out,out+frames*2,0.0f);return;}
     if(!loaded_.load()||stereoSamples_.empty()){std::fill(out,out+frames*2,0.0f);return;}
     const double transpose=std::pow(2.0,transpose_.load()/12.0);
+    const double vibratoDepth=modulationDepth_.load();
     const double end=static_cast<double>(stereoSamples_.size()/2U);
     const float releaseStep=1.0f/std::max(1.0f,0.12f*outputRate);
     for(auto&v:voices_){
@@ -151,7 +152,6 @@ void WavSampleLoader::renderSamples(float*out,int frames,float outputRate){
                 if(v.glideRemainingFrames==0) v.baseIncrement=v.targetIncrement;
             }
             // CC1 aplica vibrato gradual, com profundidade de até meio semitom.
-            const double vibratoDepth=modulationDepth_.load();
             const double vibrato=std::sin(v.vibratoPhase)*vibratoDepth;
             const double step=v.baseIncrement*transpose*std::pow(2.0,vibrato/12.0);
             constexpr double twoPi=6.28318530717958647692;
