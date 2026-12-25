@@ -61,6 +61,7 @@ object AudioBridge {
     external fun nativeAllNotesOff()
     external fun nativeSetSustain(down: Boolean)
     external fun nativeSetPitchBend(semitones: Float)
+    external fun nativeMidiControlChange(controller: Int, value: Int)
     external fun nativeSetLayerEnabled(slot: Int, enabled: Boolean)
     external fun nativeSetLayerVolume(slot: Int, volume: Float)
     external fun nativeSetLayerPan(slot: Int, pan: Float)
@@ -289,6 +290,7 @@ class MainActivity : ComponentActivity() {
                         context = context,
                         onControllerStatusChange = { status -> midiStatus = status },
                         onMidiControlChange = { cc, channel, value ->
+                            safeAudio { AudioBridge.nativeMidiControlChange(cc, value) }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
                             if (midiLearnArmed && value > 10) {
                                 handleMidiLearnCapture("CC", cc, channel)
