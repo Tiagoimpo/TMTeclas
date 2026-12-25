@@ -67,9 +67,10 @@ void OboeAudioStream::processQueuedCommands() {
                 const auto cfg = core_.getLayerConfig(layer);
                 if (!cfg.enabled || cfg.gain <= 0.0001f) break;
                 const float velocity = std::clamp(command.value, 0.0f, 1.0f);
+                // Empty PARTs stay silent. Only a WAV or SoundFont explicitly assigned
+                // by the user may generate sound; do not fall back to the factory sine voice.
                 if (wavSamples_[layer].isLoaded()) wavSamples_[layer].noteOn(note, velocity, static_cast<float>(core_.getSampleRate()));
                 else if (soundFonts_[layer].isLoaded()) soundFonts_[layer].noteOn(note, velocity);
-                else voices_.noteOn(note, velocity, layer);
                 break;
             }
             case CommandType::NoteOff: {
