@@ -24,10 +24,10 @@ class MidiControllerManager(
     private val onMidiNoteOn: (note: Int, channel: Int, velocity: Int) -> Unit,
     private val onMidiNoteOff: (note: Int, channel: Int) -> Unit,
     private val onMidiPitchBend: (channel: Int, value14Bit: Int) -> Unit,
+    private val onMidiDisconnected: () -> Unit,
     private val onLastMidiEvent: (LastMidiEvent) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val unusedParserGuard = Unit
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
 
@@ -201,6 +201,7 @@ class MidiControllerManager(
         if (target == null) {
             openDevice?.close()
             openDevice = null
+            onMidiDisconnected()
             onMidiPitchBend(0, 8192)
             onControllerStatusChange("Controlador MIDI desconectado")
             return
@@ -248,6 +249,7 @@ class MidiControllerManager(
             midiManager?.unregisterDeviceCallback(deviceCallback)
             openDevice?.close()
             openDevice = null
+            onMidiDisconnected()
             onMidiPitchBend(0, 8192)
         } catch (ex: Exception) {
             Log.w("TMTeclasMidi", "Erro ao encerrar MIDI", ex)
