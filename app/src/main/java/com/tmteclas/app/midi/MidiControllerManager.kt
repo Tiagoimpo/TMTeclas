@@ -125,7 +125,8 @@ class MidiControllerManager(
         val channel = status and 0x0F
         when (type) {
             0x90 -> {
-                mainHandler.post {
+                // Prioriza Note On/Off sobre atualizações visuais pendentes.
+                mainHandler.postAtFrontOfQueue {
                     onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, data2,
                         if (data2 > 0) "Nota $data1 • Vel $data2 • Ch ${channel + 1}"
                         else "Nota $data1 OFF • Ch ${channel + 1}"))
@@ -133,7 +134,7 @@ class MidiControllerManager(
                     else onMidiNoteOff(data1, channel)
                 }
             }
-            0x80 -> mainHandler.post {
+            0x80 -> mainHandler.postAtFrontOfQueue {
                 onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, 0,
                     "Nota $data1 OFF • Ch ${channel + 1}"))
                 onMidiNoteOff(data1, channel)
