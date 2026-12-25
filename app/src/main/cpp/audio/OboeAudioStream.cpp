@@ -139,7 +139,9 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
 }
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
-    voices_.noteOn(midiNote, velocity, layer);
+    const auto noteConfig = core_.getLayerConfig(layer);
+    const int soundingNote = midiNote + noteConfig.transpose;
+    voices_.noteOn(midiNote, velocity, layer, soundingNote);
     if (layer >= 0 && layer < tmt::core::kMaxLayers) {
         const auto cfg = core_.getLayerConfig(layer);
         if (cfg.enabled) sfLoaders_[static_cast<size_t>(layer)].noteOn(midiNote + cfg.transpose, velocity);
@@ -261,7 +263,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         if (!cfg.enabled || sfLoaders_[static_cast<size_t>(v.layer)].isLoaded()) return;
         if (v.releasing) { v.env -= releaseStep; if (v.env <= 0.0f) { v.env = 0.0f; v.active = false; v.releasing = false; return; } }
         else if (v.env < 1.0f) { v.env += attackStep; if (v.env > 1.0f) v.env = 1.0f; }
-        const double freq = 440.0 * std::pow(2.0, (v.note - 69 + cfg.transpose) / 12.0) * bendRatio;
+        const double freq = 440.0 * std::pow(2.0, (v.soundingNote - 69) / 12.0) * bendRatio;
         const double phaseInc = (kTwoPi * freq) / sr;
         const float pan = std::max(-1.0f, std::min(1.0f, cfg.pan));
         const float left = std::sqrt(0.5f * (1.0f-pan)) * cfg.gain * masterVol * 0.85f;
