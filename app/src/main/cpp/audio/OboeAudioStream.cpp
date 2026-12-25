@@ -23,6 +23,7 @@ OboeAudioStream::OboeAudioStream() {
 
 namespace {
 constexpr double kTwoPi = 6.28318530717958647692;
+constexpr int kMaxCallbackFrames = 8192;
 } // namespace
 
 bool OboeAudioStream::start() {
@@ -69,12 +70,11 @@ bool OboeAudioStream::start() {
         if (burst > 0) {
             stream_->setBufferSizeInFrames(burst * 2);
         }
-        const int32_t configuredFrames = stream_->getBufferSizeInFrames();
-        const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
+        // Capacidade fixa alocada antes da callback; nunca redimensionar no tempo real.
         for (auto& scratch : sfScratch_) {
-            scratch.resize(static_cast<size_t>(scratchFrames) * 2);
+            scratch.resize(static_cast<size_t>(kMaxCallbackFrames) * 2);
         }
-        synthScratch_.resize(static_cast<size_t>(scratchFrames));
+        synthScratch_.resize(static_cast<size_t>(kMaxCallbackFrames));
 
         // Saída limpa: sem equalizador ou reverb no caminho do áudio.
         res = stream_->requestStart();
@@ -238,6 +238,10 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
 
     const int frames = static_cast<int>(numFrames);
     std::fill(out, out + frames * 2, 0.0f);
+    if (frames > kMaxCallbackFrames) {
+        // Proteção sem alocação: callback fora da capacidade recebe silêncio.
+        return oboe::DataCallbackResult::Continue;
+    }
 
     if (!running_.load()) {
         return oboe::DataCallbackResult::Continue;
@@ -250,9 +254,6 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
     const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
-    if (static_cast<int>(synthScratch_.size()) < frames) {
-        synthScratch_.resize(static_cast<size_t>(frames));
-    }
     std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
 
     bool sfLoaded = false;
@@ -263,7 +264,6 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         if (!layerEnabled_[slotIndex].load() || slotGain <= 0.0001f || !loader.isLoaded()) continue;
         sfLoaded = true;
         auto& scratch = sfScratch_[static_cast<size_t>(slot)];
-        if (static_cast<int>(scratch.size()) < frames * 2) scratch.resize(static_cast<size_t>(frames) * 2);
         loader.renderSamples(scratch.data(), frames);
         const float pan = layerPan_[slotIndex].load();
         const float leftGain = slotGain * std::sqrt(0.5f * (1.0f - pan));
