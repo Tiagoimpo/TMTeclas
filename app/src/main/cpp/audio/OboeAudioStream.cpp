@@ -22,7 +22,6 @@ OboeAudioStream::OboeAudioStream() {
 }
 
 namespace {
-constexpr double kTwoPi = 6.28318530717958647692;
 constexpr int kMaxCallbackFrames = 8192;
 } // namespace
 
@@ -279,12 +278,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         return oboe::DataCallbackResult::Continue;
     }
 
-    const int srInt = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
-    const double sr = static_cast<double>(srInt);
     const float masterVol = core_.getMasterVolume();
-    const double bendRatio = std::pow(2.0, static_cast<double>(core_.getPitchBend()) / 12.0);
-    const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
-    const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
     // Consome eventos MIDI na thread de áudio: VoiceManager passa a ter
     // propriedade exclusiva das vozes durante a reprodução, sem mutex na callback.
@@ -332,45 +326,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         }
     }
 
-    // Não existe timbre substituto: o caminho de síntese fallback fica silenciado.
-    voices_.forEachActiveVoiceRealtime([&](tmt::voices::SynthVoice& v) {
-        if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
-        const size_t voiceSlot = static_cast<size_t>(v.layer);
-        if (!sfSlotLoaded[voiceSlot]) return;
-        const float voiceGain = layerVolume_[voiceSlot].load();
-        if (!layerEnabled_[voiceSlot].load() || voiceGain <= 0.0001f) return;
-        if (v.releasing) {
-            v.env -= releaseStep;
-            if (v.env <= 0.0f) {
-                v.env = 0.0f;
-                v.active = false;
-                v.releasing = false;
-                return;
-            }
-        } else if (v.env < 1.0f) {
-            v.env += attackStep;
-            if (v.env > 1.0f) v.env = 1.0f;
-        }
-
-        const float pan = layerPan_[voiceSlot].load();
-        const float leftGain = voiceGain * std::sqrt(0.5f * (1.0f - pan));
-        const float rightGain = voiceGain * std::sqrt(0.5f * (1.0f + pan));
-        const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
-        const double phaseInc = (kTwoPi * freq) / sr;
-        for (int i = 0; i < frames; ++i) {
-            const float wave = static_cast<float>(
-                0.70 * std::sin(v.phase) +
-                0.22 * std::sin(2.0 * v.phase) +
-                0.08 * std::sin(3.0 * v.phase)
-            );
-            v.phase += phaseInc;
-            if (v.phase >= kTwoPi) v.phase -= kTwoPi;
-            const float sample = wave * v.velocity * v.env * 0.36f;
-            out[i * 2] += sample * leftGain;
-            out[i * 2 + 1] += sample * rightGain;
-        }
-    });
-
+    // Slots sem SF2 não produzem áudio; não há oscilador ou preset substituto.
     voices_.publishActiveVoiceCount();
 
     // Master com soft limiter para conter picos ao somar SF2 e fallback.
