@@ -570,19 +570,18 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onReleaseQuickPad = { note ->
                                     val pressedSlots = activeQuickPadSlots[note]
-                                    val releaseSlot = if (!pressedSlots.isNullOrEmpty()) {
-                                        pressedSlots.removeAt(pressedSlots.lastIndex).also {
-                                            if (pressedSlots.isEmpty()) activeQuickPadSlots.remove(note)
-                                        }
-                                    } else selectedSlot
-                                    val channelQueue = activeQuickPadChannels[note]
-                                    val releaseChannel = if (!channelQueue.isNullOrEmpty()) {
-                                        channelQueue.removeAt(channelQueue.lastIndex).also {
-                                            if (channelQueue.isEmpty()) activeQuickPadChannels.remove(note)
-                                        }
-                                    } else layers[releaseSlot.coerceIn(0, 7)].midiChannel
-                                    safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
-                                    midiManager.sendNoteOff(releaseChannel, note)
+                                    if (!pressedSlots.isNullOrEmpty()) {
+                                        val releaseSlot = pressedSlots.removeAt(pressedSlots.lastIndex)
+                                        if (pressedSlots.isEmpty()) activeQuickPadSlots.remove(note)
+                                        val channelQueue = activeQuickPadChannels[note]
+                                        val releaseChannel = if (!channelQueue.isNullOrEmpty()) {
+                                            channelQueue.removeAt(channelQueue.lastIndex).also {
+                                                if (channelQueue.isEmpty()) activeQuickPadChannels.remove(note)
+                                            }
+                                        } else layers[releaseSlot.coerceIn(0, 7)].midiChannel
+                                        safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
+                                        midiManager.sendNoteOff(releaseChannel, note)
+                                    }
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
