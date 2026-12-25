@@ -523,7 +523,7 @@ private fun SecondIndependentKeyboardModal(
 
     var whiteKeyCount by remember { mutableIntStateOf(14) }
     var octaveShift by remember { mutableIntStateOf(0) }
-    var keyHeightDp by remember { mutableIntStateOf(148) }
+    var keyHeightDp by remember { mutableIntStateOf(240) }
     var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
@@ -535,54 +535,12 @@ private fun SecondIndependentKeyboardModal(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF070B14),
-                            Color(0xFF141029),
-                            Color(0xFF061622),
-                            Color(0xFF05070C)
-                        )
-                    )
-                )
+                .background(Color(0xFF060B12))
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFFA855F7).copy(alpha = 0.24f), Color.Transparent),
-                        center = Offset(size.width * 0.22f, size.height * 0.25f),
-                        radius = size.minDimension * 0.65f
-                    ),
-                    radius = size.minDimension * 0.65f,
-                    center = Offset(size.width * 0.22f, size.height * 0.25f)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF22D3EE).copy(alpha = 0.22f), Color.Transparent),
-                        center = Offset(size.width * 0.80f, size.height * 0.30f),
-                        radius = size.minDimension * 0.60f
-                    ),
-                    radius = size.minDimension * 0.60f,
-                    center = Offset(size.width * 0.80f, size.height * 0.30f)
-                )
-                val baseLineY = size.height * 0.42f
-                val stepX = size.width / 28f
-                for (i in 0..28) {
-                    val amp = (20f + ((i * 19) % 45)).dp.toPx()
-                    drawLine(
-                        color = Color(0xFF22D3EE).copy(alpha = 0.14f),
-                        start = Offset(i * stepX, baseLineY - amp),
-                        end = Offset(i * stepX, baseLineY + amp),
-                        strokeWidth = 2.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(10.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
@@ -590,7 +548,7 @@ private fun SecondIndependentKeyboardModal(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF0E1522).copy(alpha = 0.90f))
-                        .border(1.dp, OledPalette.AccentPurple.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -600,14 +558,14 @@ private fun SecondIndependentKeyboardModal(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.AccentGreen.copy(alpha = 0.18f))
+                                    .background(OledPalette.AccentCyan.copy(alpha = 0.14f))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "INDEPENDENTE (SEM MIDI)",
                                     maxLines = 1,
                                     softWrap = false,
-                                    color = OledPalette.AccentGreen,
+                                    color = OledPalette.AccentCyan,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 8.sp
                                 )
@@ -631,66 +589,56 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.SurfaceActive)
-                            .border(1.dp, OledPalette.AccentPurple, RoundedCornerShape(8.dp))
-                            .clickable { showTonePicker = !showTonePicker }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = if (showTonePicker) "Fechar Timbres" else "Escolher Timbre (${toneLibrary.size})",
-                            color = OledPalette.AccentPurple,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        )
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(OledPalette.SurfaceActive)
+                        .border(1.dp, OledPalette.AccentCyan, RoundedCornerShape(8.dp))
+                        .clickable { showTonePicker = !showTonePicker }.padding(horizontal = 11.dp, vertical = 8.dp)) {
+                        Text(if (showTonePicker) "Fechar timbres" else "Timbres (${toneLibrary.size})",
+                            color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.AccentCyan)
-                            .clickable { onImportSingleFile() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("Importar Arquivo", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(OledPalette.AccentCyan)
+                        .clickable { onImportSingleFile() }.padding(horizontal = 11.dp, vertical = 8.dp)) {
+                        Text("Importar .SF2", color = Color(0xFF041018), fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.AccentGreen)
-                            .clickable { onImportFolder() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("Importar Pasta", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(OledPalette.SurfaceActive)
+                        .border(1.dp, OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                        .clickable { onImportFolder() }.padding(horizontal = 11.dp, vertical = 8.dp)) {
+                        Text("Importar pasta", color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
-
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     KeyFormat.entries.forEach { fmt ->
                         val active = keyFormat == fmt
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) OledPalette.AccentPurple else OledPalette.SurfaceCard)
-                                .border(1.dp, if (active) OledPalette.AccentPurple else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
-                                .clickable { keyFormat = fmt }
-                                .padding(horizontal = 9.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = fmt.label,
-                                color = if (active) Color.White else OledPalette.TextSecondary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp
-                            )
+                        Box(Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceCard)
+                            .border(1.dp, if (active) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                            .clickable { keyFormat = fmt }.padding(horizontal = 9.dp, vertical = 7.dp)) {
+                            Text(fmt.label, color = if (active) Color(0xFF041018) else OledPalette.TextSecondary,
+                                fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1)
                         }
+                    }
+                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(OledPalette.SurfaceCard)
+                        .clickable { whiteKeyCount = (whiteKeyCount - 2).coerceAtLeast(7) }
+                        .padding(horizontal = 9.dp, vertical = 7.dp)) {
+                        Text("− TECLAS", color = OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("$whiteKeyCount teclas", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(OledPalette.SurfaceCard)
+                        .clickable { whiteKeyCount = (whiteKeyCount + 2).coerceAtMost(28) }
+                        .padding(horizontal = 9.dp, vertical = 7.dp)) {
+                        Text("+ TECLAS", color = OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(OledPalette.SurfaceCard)
+                        .clickable { keyHeightDp = (keyHeightDp - 16).coerceAtLeast(150) }
+                        .padding(horizontal = 9.dp, vertical = 7.dp)) {
+                        Text("ALTURA −", color = OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(OledPalette.SurfaceCard)
+                        .clickable { keyHeightDp = (keyHeightDp + 16).coerceAtMost(300) }
+                        .padding(horizontal = 9.dp, vertical = 7.dp)) {
+                        Text("ALTURA +", color = OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -752,103 +700,36 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1420).copy(alpha = 0.88f)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ConsoleKnob(
-                            label = "VOL",
-                            value = vol,
-                            accentColor = OledPalette.AccentPurple,
-                            size = 38.dp,
-                            valueText = "${(vol * 100).roundToInt()}%",
-                            onValueChange = { vol = it }
-                        )
-
+                Card(colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
+                    shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ConsoleKnob(label = "VOL", value = vol, accentColor = OledPalette.AccentCyan,
+                            size = 42.dp, valueText = "${(vol * 100).roundToInt()}%", onValueChange = { vol = it })
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("OITAVA", color = OledPalette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.clip(RoundedCornerShape(7.dp)).background(OledPalette.SurfaceActive)
+                                    .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                    Text("−", color = OledPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Text(if (octaveShift >= 0) "+$octaveShift" else "$octaveShift",
+                                    color = OledPalette.AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Box(Modifier.clip(RoundedCornerShape(7.dp)).background(OledPalette.SurfaceActive)
+                                    .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                    Text("+", color = OledPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text("2º TECLADO", color = OledPalette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                Spacer(modifier = Modifier.height(4.dp))
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
-                            .clickable { whiteKeyCount = (whiteKeyCount - 2).coerceAtLeast(7) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Menos Teclas", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        text = "$whiteKeyCount teclas",
-                        color = OledPalette.AccentCyan,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
-                            .clickable { whiteKeyCount = (whiteKeyCount + 2).coerceAtMost(28) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Mais Teclas", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
-                            .clickable { keyHeightDp = (keyHeightDp - 16).coerceAtLeast(90) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Altura -", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
-                            .clickable { keyHeightDp = (keyHeightDp + 16).coerceAtMost(240) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Altura +", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
-                            .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("-1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
-                            .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("+1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
@@ -860,7 +741,7 @@ private fun SecondIndependentKeyboardModal(
                     startNote = startNote,
                     whiteKeyCount = whiteKeyCount,
                     keyFormat = keyFormat,
-                    accentColor = OledPalette.AccentPurple
+                    accentColor = OledPalette.AccentCyan
                 )
             }
         }
@@ -1451,14 +1332,12 @@ private fun ModulesAndFadersScreen(
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     val palette = OledPalette
     val deviceConfiguration = LocalConfiguration.current
-    val moduleCardWidth = if (deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-        ((deviceConfiguration.screenWidthDp.dp - 52.dp) / 5).coerceAtLeast(64.dp)
-    } else {
-        104.dp
-    }
+    val isLandscape = deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val moduleCardWidth = if (isLandscape) ((deviceConfiguration.screenWidthDp.dp - 76.dp) / 6).coerceIn(64.dp, 86.dp) else 96.dp
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(horizontal = 12.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("MÓDULOS / FADERS", modifier = Modifier.weight(1f), color = palette.AccentCyan, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
                     Text("VOLTAR", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
@@ -1466,7 +1345,7 @@ private fun ModulesAndFadersScreen(
             Row(modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 layers.sortedBy { it.index }.forEach { layer ->
                     val selected = layer.index == selectedSlotIndex
-                    val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
+                    val activeColor = if (layer.isEnabled) palette.AccentCyan else palette.TextSecondary
                     Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).clickable { onSelectSlot(layer.index); pickerSlot = layer.index }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
@@ -1475,8 +1354,8 @@ private fun ModulesAndFadersScreen(
                         }
                         Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
-                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentCyan.copy(alpha = 0.12f) else palette.AccentRed.copy(alpha = 0.18f)).border(1.dp, if (layer.isEnabled) palette.AccentCyan else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(if (layer.isEnabled) "ON" else "MUTE", color = if (layer.isEnabled) palette.AccentCyan else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
