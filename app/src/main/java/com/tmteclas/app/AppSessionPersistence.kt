@@ -60,7 +60,7 @@ object AppSessionPersistence {
                             else -> obj.optString("soundName", "Timbre")
                         },
                         soundPath = if (exists) path else "",
-                        isEnabled = exists && obj.optBoolean("isEnabled", false),
+                        isEnabled = !missingAssignedFile && obj.optBoolean("isEnabled", false),
                         volume = obj.optDouble("volume", 0.85).toFloat().coerceIn(0f, 1f),
                         pan = obj.optDouble("pan", 0.0).toFloat().coerceIn(-1f, 1f),
                         transposeSemitones = obj.optInt("transposeSemitones", 0).coerceIn(-24, 24),
@@ -98,7 +98,7 @@ object AppSessionPersistence {
                         put("volume", layer.volume.coerceIn(0f, 1f).toDouble())
                         put("pan", layer.pan.coerceIn(-1f, 1f).toDouble())
                         put("transposeSemitones", layer.transposeSemitones)
-                        put("isEnabled", layer.isEnabled && layer.soundPath.isNotBlank() && !layer.soundError)
+                        put("isEnabled", layer.isEnabled && !layer.soundError)
                         put("soundError", layer.soundError)
                     })
                 }
