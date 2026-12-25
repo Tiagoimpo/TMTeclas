@@ -48,6 +48,8 @@ fun BassStageTab(
     onNoteOff: (Int) -> Unit,
     onGlideChange: (Float) -> Unit,
     onPresetChange: (Int) -> Unit,
+    onDownloadBassPack: (String) -> Unit,
+    downloadStatus: String,
     onClose: () -> Unit
 ) {
     var instrument by remember { mutableStateOf("ELÉTRICO • FINGER") }
@@ -122,6 +124,23 @@ fun BassStageTab(
                         keyFormat = KeyFormat.STAGE_LED,
                         accentColor = OledPalette.AccentCyan
                     )
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("BAIXAR TIMBRES GRATUITOS • CC0", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    FreeBassSoundfontStore.packs.forEach { pack ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(pack.name, color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(pack.description, color = OledPalette.TextSecondary, fontSize = 9.sp)
+                            }
+                            Button(onClick = { onDownloadBassPack(pack.id) }, colors = ButtonDefaults.buttonColors(containerColor = OledPalette.SurfaceActive)) {
+                                Text("BAIXAR", color = OledPalette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Text(downloadStatus, color = OledPalette.TextSecondary, fontSize = 9.sp)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
