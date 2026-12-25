@@ -444,6 +444,22 @@ class MainActivity : ComponentActivity() {
                                 onSetBassPreset = { slotIdx, preset ->
                                     safeAudio { AudioBridge.nativeSetLayerPreset(slotIdx, preset) }
                                 },
+                                onDownloadBassPack = { packId ->
+                                    scope.launch {
+                                        try {
+                                            freePackStatus = "Preparando download do banco de baixo…"
+                                            val item = FreeBassSoundfontStore.download(context, packId) { message ->
+                                                freePackStatus = message
+                                            }
+                                            toneLibrary.removeAll { it.id == item.id || it.internalPath == item.internalPath }
+                                            toneLibrary.add(item)
+                                            applyToneToSlot(selectedSlot, item)
+                                            freePackStatus = "${item.displayName} instalado e aplicado na PART ${selectedSlot + 1}"
+                                        } catch (error: Exception) {
+                                            freePackStatus = "Falha no banco de baixo: ${error.message ?: "erro desconhecido"}"
+                                        }
+                                    }
+                                },
                                 onTriggerQuickPad = { note, vel ->
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[selectedSlot]
