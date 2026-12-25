@@ -523,7 +523,7 @@ private fun SecondIndependentKeyboardModal(
 
     var whiteKeyCount by remember { mutableIntStateOf(14) }
     var octaveShift by remember { mutableIntStateOf(0) }
-    var keyHeightDp by remember { mutableIntStateOf(240) }
+    var keyHeightDp by remember { mutableIntStateOf(280) }
     var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
@@ -727,9 +727,7 @@ private fun SecondIndependentKeyboardModal(
                         Text("2º TECLADO", color = OledPalette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.weight(1f))
 
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
