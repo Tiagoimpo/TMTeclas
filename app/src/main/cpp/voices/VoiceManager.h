@@ -22,7 +22,7 @@ struct SynthVoice {
 class VoiceManager {
 public:
     void noteOn(int midiNote, float velocity, int layer = 0);
-    void noteOff(int midiNote, bool sustainDown);
+    void noteOff(int midiNote, bool sustainDown, int layer = -1);
     void releaseSustainedNotes();
     void allNotesOff();
     int activeVoiceCount();
