@@ -9,6 +9,7 @@
 #include <oboe/Oboe.h>
 #include <array>
 #include <cstdint>
+#include <cstddef>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -46,10 +47,10 @@ public:
 
 private:
     static constexpr int kMaxCallbackFrames = 8192;
-    static constexpr size_t kCommandQueueCapacity = 1024;
-    enum class CommandType : uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff };
+    static constexpr std::size_t kCommandQueueCapacity = 1024;
+    enum class CommandType : std::uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff };
     struct AudioCommand { CommandType type = CommandType::AllNotesOff; int a = 0; int b = 0; float value = 0.0f; };
-    struct CommandCell { std::atomic<size_t> sequence{0}; AudioCommand command{}; };
+    struct CommandCell { std::atomic<std::size_t> sequence{0}; AudioCommand command{}; };
     bool enqueueCommand(const AudioCommand& command);
     bool dequeueCommand(AudioCommand& command);
     void processQueuedCommands();
