@@ -43,6 +43,7 @@ public:
     int getActiveVoiceCount();
 
     bool loadSoundFontSlot(int slotIndex, const std::string& path);
+    bool isLayerSoundLoaded(int slotIndex) const;
     void setPreset(int slotIndex, int bank, int preset);
     bool isSoundFontLoaded() const;
 
