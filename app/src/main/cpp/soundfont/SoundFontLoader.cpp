@@ -125,6 +125,14 @@ void SoundFontLoader::setSustain(bool down) {
 #endif
 }
 
+void SoundFontLoader::controlChange(int controller, int value) {
+    if (controller < 0 || controller > 127 || value < 0 || value > 127) return;
+    std::lock_guard<std::mutex> lock(mutex_);
+#if TM_HAS_TSF
+    if (tsf_) tsf_channel_midi_control(tsf_, kTsfChannel, controller, value);
+#endif
+}
+
 void SoundFontLoader::allNotesOff() {
     std::lock_guard<std::mutex> lock(mutex_);
 #if TM_HAS_TSF
