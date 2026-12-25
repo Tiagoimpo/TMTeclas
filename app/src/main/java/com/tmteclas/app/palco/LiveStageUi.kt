@@ -2197,6 +2197,10 @@ fun TMTeclasStageScreen(
         accent = palette.accentPrimary,
         modifier = Modifier.align(menuAlignment),
         onMenu = { item ->
+            if (item != "BAIXO") {
+                showBassTab = false
+                onSetBassGlide(selectedSlotIndex, false, 0f)
+            }
             when (item) {
                 "MÓDULOS" -> { showBassTab = false; showModulesAndFaders = true }
                 "PALCO" -> {
@@ -2250,7 +2254,10 @@ fun TMTeclasStageScreen(
             onPresetChange = { onSetBassPreset(selectedSlotIndex, it) },
             onDownloadBassPack = onDownloadBassPack,
             downloadStatus = freePackStatus,
-            onClose = { showBassTab = false }
+            onClose = {
+                showBassTab = false
+                onSetBassGlide(selectedSlotIndex, false, 0f)
+            }
         )
     }
 
