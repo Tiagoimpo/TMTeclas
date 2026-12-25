@@ -512,6 +512,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
                                         safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
+                                        midiManager.sendNoteOn(0, note, vel.coerceIn(1, 127))
                                     }
                                 },
                                 onReleaseQuickPad = { note ->
@@ -522,6 +523,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     } else selectedSlot
                                     safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
+                                    midiManager.sendNoteOff(0, note)
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
