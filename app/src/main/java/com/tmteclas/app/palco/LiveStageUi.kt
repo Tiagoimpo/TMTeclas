@@ -339,13 +339,22 @@ fun CustomizablePianoKeyboard(
                             Spacer(modifier = Modifier.height(2.dp))
                         }
                         if (showLabels && (degree == 0 || whiteKeyCount <= 10)) {
-                            Text(
-                                text = "${noteLabels[degree]}${octave + 3}",
-                                color = Color(0xFF334155),
-                                fontSize = if (whiteKeyCount <= 10) 10.sp else 8.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFDCE6F0).copy(alpha = 0.94f))
+                                    .padding(horizontal = 3.dp, vertical = 1.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${noteLabels[degree]}${octave + 3}",
+                                    color = Color(0xFF152536),
+                                    fontSize = if (whiteKeyCount <= 10) 10.sp else 8.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
@@ -2134,15 +2143,18 @@ fun TMTeclasStageScreen(
                             color = OledPalette.AccentCyan,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
-                            modifier = Modifier.weight(1f)
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
                         )
                     }
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         KeyFormat.entries.forEach { fmt ->
