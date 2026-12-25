@@ -69,6 +69,7 @@ private:
     std::array<std::atomic<float>, tmt::core::kMaxLayers> layerVolume_{};
     std::array<std::atomic<float>, tmt::core::kMaxLayers> layerPan_{};
     std::array<std::atomic<int>, tmt::core::kMaxLayers> layerTranspose_{};
+    std::array<std::array<std::atomic<int>, 128>, tmt::core::kMaxLayers> transposedNotes_{};
     std::vector<float> synthScratch_;
 };
 
