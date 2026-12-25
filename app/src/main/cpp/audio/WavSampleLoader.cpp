@@ -143,8 +143,9 @@ void WavSampleLoader::renderSamples(float*out,int frames,float outputRate){
             const double vibratoDepth=modulationDepth_.load();
             const double vibrato=std::sin(v.vibratoPhase)*vibratoDepth;
             const double step=v.baseIncrement*transpose*std::pow(2.0,vibrato/12.0);
-            v.vibratoPhase+=kTwoPi*5.2/static_cast<double>(std::max(1000.0f,outputRate));
-            if(v.vibratoPhase>=kTwoPi)v.vibratoPhase-=kTwoPi;
+            constexpr double twoPi=6.28318530717958647692;
+            v.vibratoPhase+=twoPi*5.2/static_cast<double>(std::max(1000.0f,outputRate));
+            if(v.vibratoPhase>=twoPi)v.vibratoPhase-=twoPi;
             if(v.releasing){v.envelope-=releaseStep;if(v.envelope<=0.0f){v.active=false;break;}}
             const size_t idx=static_cast<size_t>(v.position);
             const size_t last=static_cast<size_t>(end)-1;
