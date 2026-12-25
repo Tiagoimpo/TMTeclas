@@ -102,7 +102,18 @@ void WavSampleLoader::noteOn(int note,float velocity,float outputRate){
 }
 void WavSampleLoader::noteOff(int note){
     std::lock_guard<std::mutex> lock(mutex_);
-    for(auto&v:voices_)if(v.active&&v.note==note){v.attacking=false;if(sustainDown_)v.sustained=true;else v.releasing=true;}
+    // Uma soltura libera apenas uma ocorrência da mesma nota, preservando
+    // outras teclas/voices que ainda estejam pressionadas.
+    Voice* oldest=nullptr;
+    for(auto&v:voices_) {
+        if(v.active&&v.note==note&&!v.releasing&&
+           (!oldest||v.age<oldest->age)) oldest=&v;
+    }
+    if(oldest) {
+        oldest->attacking=false;
+        if(sustainDown_) oldest->sustained=true;
+        else oldest->releasing=true;
+    }
 }
 void WavSampleLoader::setSustain(bool down){
     std::lock_guard<std::mutex> lock(mutex_);sustainDown_=down;
