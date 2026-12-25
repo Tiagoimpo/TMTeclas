@@ -309,7 +309,7 @@ class MainActivity : ComponentActivity() {
                             targetSlots.forEach { slot ->
                                 if (cc == 0) midiBankMsb[slot] = value
                                 if (cc == 32) midiBankLsb[slot] = value
-                                if (cc !in setOf(64, 120, 121, 123)) {
+                                if (cc != 64 && cc != 120 && cc != 121 && cc != 123) {
                                     safeAudio { AudioBridge.nativeSetLayerControlChange(slot, cc, value) }
                                 }
                             }
