@@ -1390,7 +1390,7 @@ private fun MacStyleMenuBar(
                 "CIFRAS" to "CIF",
                 "PANIC" to "PANIC"
             ).forEach { (item, shortLabel) ->
-                MacMenuButton(shortLabel, if (item == "PANIC") OledPalette.AccentRed else accent, Modifier.fillMaxWidth()) { onMenu(item) }
+                MacMenuButton(shortLabel, if (item == "PANIC") OledPalette.TextSecondary else accent, Modifier.fillMaxWidth()) { onMenu(item) }
             }
             HorizontalDivider(color = accent.copy(alpha = 0.25f))
             MacMenuButton("AJUST.", OledPalette.TextSecondary, Modifier.fillMaxWidth(), onSettings)
@@ -1805,7 +1805,7 @@ fun TMTeclasStageScreen(
                 val midiConnected = midiStatus.contains("conect", ignoreCase = true) && !midiDisconnected
                 val midiBadgeColor = when {
                     midiDisconnected -> OledPalette.AccentAmber
-                    midiConnected -> OledPalette.AccentGreen
+                    midiConnected -> OledPalette.AccentCyan
                     else -> palette.textSecondary
                 }
                 Row(
