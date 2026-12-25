@@ -122,6 +122,13 @@ private enum class MenuBarPosition(val label: String) {
     RIGHT("Direita")
 }
 
+private enum class MenuBarStyle(val label: String, val description: String) {
+    SLIM_DARK("Slim Dark", "Grafite discreto e compacto"),
+    GLASS("Glass", "Translúcido com acabamento fosco"),
+    STUDIO("Studio", "Painel de equipamento musical"),
+    MINIMAL("Minimal", "Somente os nomes, sem moldura")
+}
+
 private enum class ScreenBorderStyle(val label: String) {
     SLIM_DARK("Slim Dark"),
     NONE("Sem borda")
@@ -1286,6 +1293,7 @@ private fun MacMenuButton(
 @Composable
 private fun MacStyleMenuBar(
     position: MenuBarPosition,
+    style: MenuBarStyle,
     accent: Color,
     onMenu: (String) -> Unit,
     onSettings: () -> Unit,
@@ -1293,10 +1301,29 @@ private fun MacStyleMenuBar(
 ) {
     val vertical = position == MenuBarPosition.LEFT || position == MenuBarPosition.RIGHT
     val shell = modifier
-        .clip(RoundedCornerShape(12.dp))
-        .background(Color(0xF21A222D))
-        .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(12.dp))
-        .padding(5.dp)
+        .clip(RoundedCornerShape(if (style == MenuBarStyle.MINIMAL) 6.dp else 12.dp))
+        .background(
+            when (style) {
+                MenuBarStyle.SLIM_DARK -> Color(0xF20D1117)
+                MenuBarStyle.GLASS -> Color(0xB82A3442)
+                MenuBarStyle.STUDIO -> Color(0xFF171C23)
+                MenuBarStyle.MINIMAL -> Color.Transparent
+            }
+        )
+        .then(
+            if (style == MenuBarStyle.MINIMAL) Modifier
+            else Modifier.border(
+                if (style == MenuBarStyle.STUDIO) 1.5.dp else 1.dp,
+                when (style) {
+                    MenuBarStyle.SLIM_DARK -> Color(0xFF303844)
+                    MenuBarStyle.GLASS -> Color(0x88FFFFFF)
+                    MenuBarStyle.STUDIO -> accent.copy(alpha = 0.48f)
+                    MenuBarStyle.MINIMAL -> Color.Transparent
+                },
+                RoundedCornerShape(if (style == MenuBarStyle.MINIMAL) 6.dp else 12.dp)
+            )
+        )
+        .padding(if (style == MenuBarStyle.MINIMAL) 2.dp else 5.dp)
 
     if (vertical) {
         Column(
@@ -1521,6 +1548,16 @@ fun TMTeclasStageScreen(
                         ?: ScreenBorderStyle.SLIM_DARK.name
                 )
             }.getOrDefault(ScreenBorderStyle.SLIM_DARK)
+        )
+    }
+    var menuBarStyle by remember {
+        mutableStateOf(
+            runCatching {
+                MenuBarStyle.valueOf(
+                    menuPrefs.getString("bar_style", MenuBarStyle.SLIM_DARK.name)
+                        ?: MenuBarStyle.SLIM_DARK.name
+                )
+            }.getOrDefault(MenuBarStyle.SLIM_DARK)
         )
     }
     var showMenuSettings by remember { mutableStateOf(false) }
@@ -2135,6 +2172,7 @@ fun TMTeclasStageScreen(
 
     if (showMenuBar) MacStyleMenuBar(
         position = menuBarPosition,
+        style = menuBarStyle,
         accent = palette.accentPrimary,
         modifier = Modifier.align(menuAlignment),
         onMenu = { item ->
@@ -2201,6 +2239,35 @@ fun TMTeclasStageScreen(
                         ) {
                             Text(option.label, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             if (selected) Text("✓", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                    HorizontalDivider(color = OledPalette.BorderSubtle)
+                    Text("ESTILO DA MENU BAR", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Personalize a aparência da barra de navegação.", color = palette.textSecondary, fontSize = 11.sp)
+                    MenuBarStyle.entries.forEach { option ->
+                        val selected = menuBarStyle == option
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.14f) else OledPalette.SurfaceCard)
+                                .border(1.dp, if (selected) palette.accentPrimary else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    menuBarStyle = option
+                                    menuPrefs.edit().putString("bar_style", option.name).apply()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(option.label, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                if (selected) Text("✓", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Text(option.description, color = palette.textSecondary, fontSize = 10.sp)
                         }
                     }
                     MenuBarPosition.entries.forEach { option ->
