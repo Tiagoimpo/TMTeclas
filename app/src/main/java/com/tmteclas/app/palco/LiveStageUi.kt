@@ -11,6 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -283,26 +286,19 @@ private fun CustomizablePianoKeyboard(
                             if (pressed) accentColor.copy(alpha = 0.55f)
                             else Color(0xFFF1F5F9)
                         )
-                        .pointerInput(midiNote) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val ev = awaitPointerEvent()
-                                    when (ev.type) {
-                                        PointerEventType.Press -> {
-                                            pressed = true
-                                            onNoteOn(midiNote, 112)
-                                        }
-                                        PointerEventType.Release,
-                                        PointerEventType.Exit -> {
-                                            if (pressed) {
-                                                pressed = false
-                                                onNoteOff(midiNote)
-                                            }
-                                        }
-                                        else -> if (ev.changes.none { it.pressed } && pressed) {
-                                            pressed = false
-                                            onNoteOff(midiNote)
-                                        }
+                        .pointerInput(midiNote, onNoteOn, onNoteOff) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                pressed = true
+                                onNoteOn(midiNote, 112)
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    // Sempre envia Note Off, inclusive se o toque for cancelado
+                                    // por multitouch, gesto interrompido ou recomposição.
+                                    if (pressed) {
+                                        pressed = false
+                                        onNoteOff(midiNote)
                                     }
                                 }
                             }
@@ -359,26 +355,17 @@ private fun CustomizablePianoKeyboard(
                                     if (keyFormat == KeyFormat.STAGE_LED) accentColor.copy(alpha = 0.65f) else Color(0xFF334155),
                                     blackShape
                                 )
-                                .pointerInput(midiNote) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val ev = awaitPointerEvent()
-                                            when (ev.type) {
-                                                PointerEventType.Press -> {
-                                                    pressed = true
-                                                    onNoteOn(midiNote, 114)
-                                                }
-                                                PointerEventType.Release,
-                                                PointerEventType.Exit -> {
-                                                    if (pressed) {
-                                                        pressed = false
-                                                        onNoteOff(midiNote)
-                                                    }
-                                                }
-                                                else -> if (ev.changes.none { it.pressed } && pressed) {
-                                                    pressed = false
-                                                    onNoteOff(midiNote)
-                                                }
+                                .pointerInput(midiNote, onNoteOn, onNoteOff) {
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
+                                        pressed = true
+                                        onNoteOn(midiNote, 114)
+                                        try {
+                                            waitForUpOrCancellation()
+                                        } finally {
+                                            if (pressed) {
+                                                pressed = false
+                                                onNoteOff(midiNote)
                                             }
                                         }
                                     }
