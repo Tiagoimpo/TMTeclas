@@ -393,6 +393,7 @@ class MainActivity : ComponentActivity() {
                     color = OledPalette.Background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        AppAutoUpdateChecker()
                         TMTeclasStageScreen(
                                 midiStatus = midiStatus,
                                 lastMidiSummary = lastMidiSummary,
