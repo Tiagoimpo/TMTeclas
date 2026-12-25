@@ -145,8 +145,8 @@ void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     }
 }
 
-void OboeAudioStream::noteOff(int midiNote) {
-    voices_.noteOff(midiNote, core_.isSustainDown());
+void OboeAudioStream::noteOff(int midiNote, int layer) {
+    voices_.noteOff(midiNote, layer, core_.isSustainDown());
     if (sfLoader_.isLoaded()) {
         sfLoader_.noteOff(midiNote);
     }
