@@ -3,25 +3,63 @@
 namespace tmt::voices {
 
 int VoiceManager::pickSlot(int midiNote, int layer) {
+    // Reaproveita a voz da mesma nota/canal quando já estiver ativa.
     for (int i = 0; i < kMaxVoices; ++i) {
         if (voices_[i].active && voices_[i].note == midiNote && voices_[i].layer == layer) {
             return i;
         }
     }
+
+    constexpr int kMaxVoicesPerLayer = 16;
+    int layerVoiceCount = 0;
+    int layerVictim = -1;
+
+    // Primeiro procura uma vaga livre e contabiliza as vozes deste slot.
     for (int i = 0; i < kMaxVoices; ++i) {
-        if (!voices_[i].active) {
-            return i;
+        if (!voices_[i].active) return i;
+        if (voices_[i].layer != layer) continue;
+        ++layerVoiceCount;
+
+        if (layerVictim < 0) {
+            layerVictim = i;
+            continue;
+        }
+
+        const SynthVoice& candidate = voices_[i];
+        const SynthVoice& current = voices_[layerVictim];
+        // Prioridade: release/sustain primeiro, depois envelope mais baixo,
+        // e por último a voz mais antiga.
+        const int candidatePriority = (candidate.releasing || candidate.sustained) ? 0 : 1;
+        const int currentPriority = (current.releasing || current.sustained) ? 0 : 1;
+        if (candidatePriority < currentPriority ||
+            (candidatePriority == currentPriority &&
+             (candidate.env < current.env ||
+              (candidate.env == current.env && candidate.age < current.age)))) {
+            layerVictim = i;
         }
     }
-    int oldestIdx = 0;
-    uint64_t oldestAge = voices_[0].age;
+
+    // Ao atingir o teto do slot, rouba uma voz daquele mesmo slot.
+    if (layerVoiceCount >= kMaxVoicesPerLayer && layerVictim >= 0) {
+        return layerVictim;
+    }
+
+    // Atingido o limite global, aplica a mesma política de prioridade
+    // entre todas as vozes para preservar a nota recém-solicitada.
+    int victim = 0;
     for (int i = 1; i < kMaxVoices; ++i) {
-        if (voices_[i].age < oldestAge) {
-            oldestAge = voices_[i].age;
-            oldestIdx = i;
+        const SynthVoice& candidate = voices_[i];
+        const SynthVoice& current = voices_[victim];
+        const int candidatePriority = (candidate.releasing || candidate.sustained) ? 0 : 1;
+        const int currentPriority = (current.releasing || current.sustained) ? 0 : 1;
+        if (candidatePriority < currentPriority ||
+            (candidatePriority == currentPriority &&
+             (candidate.env < current.env ||
+              (candidate.env == current.env && candidate.age < current.age)))) {
+            victim = i;
         }
     }
-    return oldestIdx;
+    return victim;
 }
 
 void VoiceManager::noteOn(int midiNote, float velocity, int layer) {
