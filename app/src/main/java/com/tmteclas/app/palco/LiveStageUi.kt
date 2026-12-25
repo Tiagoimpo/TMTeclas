@@ -499,7 +499,7 @@ private fun SecondIndependentKeyboardModal(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF0E1522).copy(alpha = 0.90f))
-                        .border(1.dp, OledPalette.AccentPurple.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -508,7 +508,7 @@ private fun SecondIndependentKeyboardModal(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = "SEGUNDO TECLADO",
-                                color = OledPalette.AccentPurple,
+                                color = OledPalette.AccentCyan,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp
                             )
@@ -516,14 +516,14 @@ private fun SecondIndependentKeyboardModal(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.AccentGreen.copy(alpha = 0.18f))
+                                    .background(OledPalette.AccentCyan.copy(alpha = 0.18f))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "INDEPENDENTE (SEM MIDI)",
                                     maxLines = 1,
                                     softWrap = false,
-                                    color = OledPalette.AccentGreen,
+                                    color = OledPalette.AccentCyan,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 8.sp
                                 )
@@ -550,7 +550,8 @@ private fun SecondIndependentKeyboardModal(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -558,13 +559,13 @@ private fun SecondIndependentKeyboardModal(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(OledPalette.SurfaceActive)
-                            .border(1.dp, OledPalette.AccentPurple, RoundedCornerShape(8.dp))
+                            .border(1.dp, OledPalette.AccentCyan, RoundedCornerShape(8.dp))
                             .clickable { showTonePicker = !showTonePicker }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = if (showTonePicker) "Fechar Timbres" else "Escolher Timbre (${toneLibrary.size})",
-                            color = OledPalette.AccentPurple,
+                            color = OledPalette.AccentCyan,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
                         )
@@ -583,7 +584,7 @@ private fun SecondIndependentKeyboardModal(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.AccentGreen)
+                            .background(OledPalette.AccentCyan)
                             .clickable { onImportFolder() }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
@@ -595,8 +596,8 @@ private fun SecondIndependentKeyboardModal(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) OledPalette.AccentPurple else OledPalette.SurfaceCard)
-                                .border(1.dp, if (active) OledPalette.AccentPurple else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceCard)
+                                .border(1.dp, if (active) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
                                 .clickable { keyFormat = fmt }
                                 .padding(horizontal = 9.dp, vertical = 6.dp)
                         ) {
@@ -661,7 +662,7 @@ private fun SecondIndependentKeyboardModal(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Text("USAR", color = OledPalette.AccentGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -684,7 +685,7 @@ private fun SecondIndependentKeyboardModal(
                         ConsoleKnob(
                             label = "VOL",
                             value = vol,
-                            accentColor = OledPalette.AccentPurple,
+                            accentColor = OledPalette.AccentCyan,
                             size = 38.dp,
                             valueText = "${(vol * 100).roundToInt()}%",
                             onValueChange = { vol = it }
@@ -776,7 +777,7 @@ private fun SecondIndependentKeyboardModal(
                     startNote = startNote,
                     whiteKeyCount = whiteKeyCount,
                     keyFormat = keyFormat,
-                    accentColor = OledPalette.AccentPurple
+                    accentColor = OledPalette.AccentCyan
                 )
             }
         }
