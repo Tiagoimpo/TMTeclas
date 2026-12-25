@@ -1524,7 +1524,8 @@ fun TMTeclasStageScreen(
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit,
     onSetBassGlide: (Int, Boolean, Float) -> Unit,
-    onSetBassPreset: (Int, Int) -> Unit
+    onSetBassPreset: (Int, Int) -> Unit,
+    onDownloadBassPack: (String) -> Unit
 ) {
     var showChordSheet by remember { mutableStateOf(false) }
     var showModulesAndFaders by remember { mutableStateOf(true) }
@@ -2246,6 +2247,8 @@ fun TMTeclasStageScreen(
             onNoteOff = onReleaseQuickPad,
             onGlideChange = { onSetBassGlide(selectedSlotIndex, true, it) },
             onPresetChange = { onSetBassPreset(selectedSlotIndex, it) },
+            onDownloadBassPack = onDownloadBassPack,
+            downloadStatus = freePackStatus,
             onClose = { showBassTab = false }
         )
     }
