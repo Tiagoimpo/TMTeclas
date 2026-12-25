@@ -332,12 +332,11 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         }
     }
 
-    // O oscilador de fallback continua disponível nos slots sem SF2, mesmo
-    // quando outros slots estão usando SoundFonts. O pan também é respeitado.
+    // Não existe timbre substituto: o caminho de síntese fallback fica silenciado.
     voices_.forEachActiveVoiceRealtime([&](tmt::voices::SynthVoice& v) {
         if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
         const size_t voiceSlot = static_cast<size_t>(v.layer);
-        if (sfSlotLoaded[voiceSlot]) return;
+        if (!sfSlotLoaded[voiceSlot]) return;
         const float voiceGain = layerVolume_[voiceSlot].load();
         if (!layerEnabled_[voiceSlot].load() || voiceGain <= 0.0001f) return;
         if (v.releasing) {
