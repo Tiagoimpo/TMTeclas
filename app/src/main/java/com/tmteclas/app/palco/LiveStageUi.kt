@@ -6,6 +6,10 @@ import android.media.AudioManager
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.os.Build
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1519,98 +1523,206 @@ private fun ChannelOledMiniDisplay(
     }
 }
 
+private data class LibraryVisualTheme(
+    val id: Int, val name: String, val subtitle: String,
+    val background: Color, val panel: Color, val card: Color,
+    val accent: Color, val secondary: Color, val text: Color,
+    val columnsMinWidth: Dp, val compact: Boolean, val mono: Boolean, val radius: Dp
+)
+
+private val libraryVisualThemes = listOf(
+    LibraryVisualTheme(0,"Motif XF / Montage Dark","WORKSTATION • CYAN / ÂMBAR",Color(0xFF080D13),Color(0xFF111C27),Color(0xFF142333),Color(0xFF22D3EE),Color(0xFFF59E0B),Color(0xFFF1F5F9),132.dp,false,true,7.dp),
+    LibraryVisualTheme(1,"Nord Stage Crimson","LIVE PANEL • CRIMSON",Color(0xFF10090B),Color(0xFF241216),Color(0xFF32171D),Color(0xFFFF304F),Color(0xFFFF8A9B),Color(0xFFFFF1F2),150.dp,false,false,10.dp),
+    LibraryVisualTheme(2,"Korg Kronos / Nautilus OLED","OLED RACK • FINE LINE",Color(0xFF05080D),Color(0xFF0B111A),Color(0xFF101A27),Color(0xFF48D7FF),Color(0xFF8DA6BC),Color(0xFFEAF6FF),124.dp,true,true,5.dp),
+    LibraryVisualTheme(3,"Roland Fantom Matrix","MODULAR • ELECTRIC BLUE",Color(0xFF070B16),Color(0xFF101A31),Color(0xFF172747),Color(0xFF3985FF),Color(0xFF7CB4FF),Color(0xFFF2F6FF),142.dp,false,false,4.dp),
+    LibraryVisualTheme(4,"Yamaha MODX+ Neon","STAGE NEON • PURPLE / CYAN",Color(0xFF0B0715),Color(0xFF1B1230),Color(0xFF21183A),Color(0xFFB66CFF),Color(0xFF39E6E6),Color(0xFFF8F1FF),126.dp,true,false,12.dp),
+    LibraryVisualTheme(5,"DX7 Retro FM","DIGITAL FM • LCD",Color(0xFF07110F),Color(0xFF10211D),Color(0xFF142B25),Color(0xFF69E6C1),Color(0xFF9BC7B9),Color(0xFFD8FFF1),132.dp,true,true,3.dp),
+    LibraryVisualTheme(6,"Juno / Prophet Analog","ANALOG • WARM AMBER",Color(0xFF120D08),Color(0xFF24190F),Color(0xFF302114),Color(0xFFFFB34D),Color(0xFFE8A879),Color(0xFFFFF4E6),146.dp,false,false,9.dp),
+    LibraryVisualTheme(7,"Steinway / Concert Ivory","CONCERT • STUDIO LIGHT",Color(0xFFE8E7E1),Color(0xFFF5F4EF),Color(0xFFFFFFFF),Color(0xFF8B6A38),Color(0xFF6D747B),Color(0xFF20252B),150.dp,false,false,12.dp),
+    LibraryVisualTheme(8,"MPC / Pad Studio","PAD GRID • FAST ACCESS",Color(0xFF0B0D10),Color(0xFF171B20),Color(0xFF20262D),Color(0xFFFF6B35),Color(0xFFFFB36B),Color(0xFFF8FAFC),112.dp,true,true,2.dp),
+    LibraryVisualTheme(9,"Stealth Stage AMOLED","PURE BLACK • MINIMAL",Color(0xFF000000),Color(0xFF050505),Color(0xFF080808),Color(0xFFB5F7FF),Color(0xFF69747A),Color(0xFFEAF0F2),138.dp,true,false,4.dp)
+)
+
 @Composable
 private fun ModulesAndFadersScreen(
-    layers: List<LayerUiState>,
-    selectedSlotIndex: Int,
-    masterVolume: Float,
-    toneLibrary: List<ImportedToneItem>,
-    onSelectSlot: (Int) -> Unit,
-    onToggleSlot: (Int) -> Unit,
-    onChangeSlotVolume: (Int, Float) -> Unit,
+    layers: List<LayerUiState>, selectedSlotIndex: Int, masterVolume: Float,
+    toneLibrary: List<ImportedToneItem>, onSelectSlot: (Int) -> Unit,
+    onToggleSlot: (Int) -> Unit, onChangeSlotVolume: (Int, Float) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
-    onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
-    onDismiss: () -> Unit
+    onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit, onDismiss: () -> Unit
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     val palette = OledPalette
     val deviceConfiguration = LocalConfiguration.current
-    val moduleCardWidth = if (deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-        ((deviceConfiguration.screenWidthDp.dp - 52.dp) / 5).coerceAtLeast(64.dp)
-    } else {
-        104.dp
-    }
+    val moduleCardWidth = if (deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        ((deviceConfiguration.screenWidthDp.dp - 52.dp) / 5).coerceAtLeast(64.dp) else 104.dp
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
+        Column(Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Box(Modifier.clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
                     Text("VOLTAR", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 layers.sortedBy { it.index }.forEach { layer ->
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
-                    Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         val cleanToneName = layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim()
-                        val isEmptyTone = cleanToneName.isBlank() || cleanToneName.equals("Sem timbre", ignoreCase = true)
-                        ChannelOledMiniDisplay(
-                            slotLabel = String.format("%02d", layer.index + 1),
-                            midiChannelLabel = "CH${layer.index + 1}",
-                            toneName = if (isEmptyTone) "---" else cleanToneName,
-                            volume = layer.volume,
-                            selected = selected,
-                            empty = isEmptyTone,
-                            onOpenLibrary = { onSelectSlot(layer.index); pickerSlot = layer.index }
-                        )
+                        val isEmptyTone = cleanToneName.isBlank() || cleanToneName.equals("Sem timbre", true)
+                        ChannelOledMiniDisplay(slotLabel = String.format("%02d", layer.index + 1), midiChannelLabel = "CH\${layer.index + 1}", toneName = if (isEmptyTone) "---" else cleanToneName, volume = layer.volume, selected = selected, empty = isEmptyTone, onOpenLibrary = { onSelectSlot(layer.index); pickerSlot = layer.index })
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
-                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
-                Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ChannelOledMiniDisplay(
-                        slotLabel = "MASTER",
-                        midiChannelLabel = "---",
-                        toneName = "SAÍDA GERAL",
-                        volume = masterVolume,
-                        selected = true,
-                        empty = false
-                    )
-                    VerticalConsoleFader(value = masterVolume, onValueChange = onChangeMasterVolume, accentColor = palette.AccentCyan, modifier = Modifier.weight(1f).fillMaxWidth())
+                Column(Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChannelOledMiniDisplay("MASTER", "---", "SAÍDA GERAL", masterVolume, true, false)
+                    VerticalConsoleFader(masterVolume, onChangeMasterVolume, palette.AccentCyan, Modifier.weight(1f).fillMaxWidth())
                     Text("GERAL", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
+
     if (pickerSlot != null) {
         val slot = pickerSlot!!
-        Dialog(onDismissRequest = { pickerSlot = null }) {
-            Card(modifier = Modifier.fillMaxWidth().height(520.dp), colors = CardDefaults.cardColors(containerColor = palette.SurfaceCard), shape = RoundedCornerShape(14.dp)) {
-                Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("BIBLIOTECA • MÓDULO ${String.format("%02d", slot + 1)}", color = palette.AccentCyan, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+        val context = LocalContext.current
+        val prefs = remember(context) { context.getSharedPreferences("tm_teclas_library_ui", Context.MODE_PRIVATE) }
+        var themeId by remember { mutableIntStateOf(prefs.getInt("library_theme_id", 0).coerceIn(0, 9)) }
+        val theme = libraryVisualThemes[themeId]
+        var currentFolder by remember { mutableStateOf<String?>(null) }
+        var showThemePicker by remember { mutableStateOf(false) }
+        val sourceLayer = layers.firstOrNull { it.index == slot }
+        var selectedTonePath by remember(slot, toneLibrary) { mutableStateOf(toneLibrary.firstOrNull { it.internalPath == sourceLayer?.soundPath }?.internalPath) }
+        var lastTapPath by remember { mutableStateOf<String?>(null) }
+        var lastTapAt by remember { mutableStateOf(0L) }
+
+        val folders = toneLibrary.mapNotNull { item ->
+            val folder = item.folderPath.replace('\\', '/').trim('/')
+            when {
+                folder.isBlank() || folder.equals("Raiz", true) -> null
+                currentFolder == null -> folder.substringBefore('/')
+                folder.startsWith("$currentFolder/") -> folder.removePrefix("$currentFolder/").substringBefore('/')
+                else -> null
+            }
+        }.distinct().sorted()
+        val visibleTones = toneLibrary.filter { item ->
+            val folder = item.folderPath.replace('\\', '/').trim('/').ifBlank { "Raiz" }
+            if (currentFolder == null) folder.equals("Raiz", true) else folder.equals(currentFolder, true)
+        }.sortedBy { it.displayName.lowercase() }
+
+        Dialog(onDismissRequest = { pickerSlot = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Card(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f), colors = CardDefaults.cardColors(containerColor = theme.background), shape = RoundedCornerShape(theme.radius)) {
+                Column(Modifier.fillMaxSize().padding(if (theme.compact) 9.dp else 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("BIBLIOTECA DE TIMBRES", color = theme.accent, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text("MÓDULO \${String.format("%02d", slot + 1)}  •  SOM \${String.format("%02d", slot + 1)}  •  SLOT \${slot + 1}", color = theme.secondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                        IconButton(onClick = { pickerSlot = null }) { Icon(Icons.Default.Close, contentDescription = "Fechar biblioteca", tint = theme.text) }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (currentFolder != null) Button(onClick = { currentFolder = currentFolder?.substringBeforeLast('/', "").ifBlank { null } }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                            Text("‹ VOLTAR", color = theme.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(currentFolder?.substringAfterLast('/') ?: "BANCOS E TIMBRES", color = theme.text, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(if (currentFolder == null) "\${folders.size} bancos  •  \${visibleTones.size} avulsos" else "\${visibleTones.size} timbres neste banco", color = theme.secondary, fontSize = 8.sp)
+                        }
+                        Button(onClick = { showThemePicker = true }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                            Text("TEMAS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
                     if (toneLibrary.isEmpty()) {
-                        Text("Nenhum timbre disponível. Importe arquivos pela aba TIMBRES.", color = palette.TextSecondary, fontSize = 11.sp)
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text("Nenhum timbre disponível. Importe arquivos pela aba TIMBRES.", color = theme.secondary, fontSize = 11.sp, textAlign = TextAlign.Center) }
                     } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
-                                Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable { onSelectToneForSlot(slot, tone); pickerSlot = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(tone.displayName, color = palette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        Text(tone.format, color = palette.TextSecondary, fontSize = 9.sp)
+                        LazyVerticalGrid(columns = GridCells.Adaptive(minSize = theme.columnsMinWidth), modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            items(folders, key = { "folder:$it" }) { folder ->
+                                val folderPath = if (currentFolder == null) folder else "$currentFolder/$folder"
+                                val folderCount = toneLibrary.count { it.folderPath.replace('\\', '/').trim('/').startsWith(folderPath) }
+                                Column(Modifier.fillMaxWidth().height(if (theme.compact) 76.dp else 88.dp).clip(RoundedCornerShape(theme.radius)).background(theme.panel).border(1.dp, theme.secondary.copy(alpha = 0.5f), RoundedCornerShape(theme.radius)).clickable { currentFolder = folderPath }.padding(9.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.FolderOpen, contentDescription = null, tint = theme.secondary, modifier = Modifier.size(17.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("BANCO", color = theme.secondary, fontSize = 8.sp, fontWeight = FontWeight.Black)
                                     }
-                                    Text("USAR", color = palette.AccentGreen, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(folder, color = theme.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("$folderCount PRESETS  ›", color = theme.accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            items(visibleTones, key = { it.internalPath }) { tone ->
+                                val selected = selectedTonePath == tone.internalPath
+                                val shape = RoundedCornerShape(theme.radius)
+                                Column(Modifier.fillMaxWidth().height(if (theme.compact) 68.dp else 82.dp).clip(shape).background(if (selected) theme.accent.copy(alpha = 0.16f) else theme.card).border(if (selected) 1.6.dp else 0.8.dp, if (selected) theme.accent else theme.secondary.copy(alpha = 0.36f), shape).clickable {
+                                    val now = SystemClock.elapsedRealtime()
+                                    if (selectedTonePath != tone.internalPath) {
+                                        selectedTonePath = tone.internalPath
+                                        onSelectToneForSlot(slot, tone)
+                                    }
+                                    val doubleTap = lastTapPath == tone.internalPath && now - lastTapAt in 1..330
+                                    lastTapPath = tone.internalPath
+                                    lastTapAt = now
+                                    if (doubleTap) pickerSlot = null
+                                }.padding(8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(if (selected) "ATIVO" else tone.format, color = if (selected) theme.accent else theme.secondary, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                        if (selected) Box(Modifier.size(6.dp).clip(CircleShape).background(theme.accent))
+                                    }
+                                    Text(tone.displayName, color = theme.text, fontSize = if (theme.compact) 10.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, fontFamily = if (theme.mono) FontFamily.Monospace else FontFamily.Default)
                                 }
                             }
                         }
                     }
-                    Button(onClick = { pickerSlot = null }, modifier = Modifier.fillMaxWidth()) { Text("FECHAR") }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (selectedTonePath != null) "Selecionado • toque duplo ou USAR para confirmar" else "Selecione um timbre para ativar no slot", color = theme.secondary, fontSize = 8.sp, modifier = Modifier.weight(1f), maxLines = 2)
+                        Button(onClick = { if (selectedTonePath != null) pickerSlot = null }, enabled = selectedTonePath != null, colors = ButtonDefaults.buttonColors(containerColor = theme.accent, disabledContainerColor = theme.panel), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
+                            Text("USAR", color = if (theme.id == 7) Color.White else Color.Black, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                        }
+                        Button(onClick = { pickerSlot = null }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("FECHAR", color = theme.text, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showThemePicker) Dialog(onDismissRequest = { showThemePicker = false }) {
+            Card(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.88f), colors = CardDefaults.cardColors(containerColor = theme.background), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("10 TEMAS DE WORKSTATION", color = theme.accent, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                        IconButton(onClick = { showThemePicker = false }) { Icon(Icons.Default.Close, contentDescription = "Fechar temas", tint = theme.text) }
+                    }
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(libraryVisualThemes, key = { it.id }) { option ->
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(option.radius)).background(option.panel).border(if (themeId == option.id) 1.5.dp else 0.7.dp, if (themeId == option.id) option.accent else option.secondary.copy(alpha = 0.4f), RoundedCornerShape(option.radius)).clickable {
+                                themeId = option.id
+                                prefs.edit().putInt("library_theme_id", option.id).apply()
+                                showThemePicker = false
+                            }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(6.dp)).background(option.background).border(1.dp, option.accent, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                                    Text("Aa", color = option.accent, fontWeight = FontWeight.Black, fontSize = 11.sp, fontFamily = if (option.mono) FontFamily.Monospace else FontFamily.Default)
+                                }
+                                Spacer(Modifier.width(9.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(option.name, color = option.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(option.subtitle, color = option.secondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (themeId == option.id) Text("ATIVO", color = option.accent, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
+                    }
+                    Button(onClick = { showThemePicker = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = theme.accent)) {
+                        Text("VOLTAR À BIBLIOTECA", color = if (theme.id == 7) Color.White else Color.Black, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
     }
 }
+
 
 @Composable
 fun TMTeclasStageScreen(
