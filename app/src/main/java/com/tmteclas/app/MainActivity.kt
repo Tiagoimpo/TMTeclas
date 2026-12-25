@@ -561,6 +561,8 @@ class MainActivity : ComponentActivity() {
                                         if (targetLayer.volume < 0.1f) {
                                             layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
                                             safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
+                                         }
+                                         midiManager.sendControlChange(layers[selectedSlot].midiChannel, 7, (layers[selectedSlot].volume * 127f).toInt().coerceIn(0, 127))
                                         }
                                         activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
                                         activeQuickPadChannels.getOrPut(note) { mutableListOf() }.add(targetLayer.midiChannel)
