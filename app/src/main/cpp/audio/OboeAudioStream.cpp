@@ -132,6 +132,15 @@ void OboeAudioStream::processQueuedCommands() {
                 soundFonts_[slot].setMonophonicGlide(command.b != 0, command.value);
                 break;
             }
+            case CommandType::LayerPreset: {
+                const int slot = command.a;
+                if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
+                const int bank = command.b;
+                const int preset = static_cast<int>(command.value);
+                core_.setLayerPreset(slot, bank, preset);
+                soundFonts_[slot].setPreset(bank, preset);
+                break;
+            }
             case CommandType::AllNotesOff:
                 core_.setSustain(false);
                 voices_.allNotesOff();
@@ -269,9 +278,10 @@ void OboeAudioStream::setLayerGlide(int slot,bool enabled,float glideTimeMs) {
                     std::clamp(glideTimeMs, 0.0f, 2000.0f)});
 }
 void OboeAudioStream::setLayerPreset(int slot,int bank,int preset) {
-    if(slot<0||slot>=tmt::core::kMaxLayers)return;
-    core_.setLayerPreset(slot,bank,preset);
-    soundFonts_[slot].setPreset(bank,preset);
+    if (slot < 0 || slot >= tmt::core::kMaxLayers || bank < 0 || preset < 0) return;
+    // SoundFont state is owned by the audio callback. Queue preset changes so
+    // UI/JNI threads never contend with the real-time renderer's loader mutex.
+    enqueueCommand({CommandType::LayerPreset, slot, bank, static_cast<float>(preset)});
 }
 void OboeAudioStream::noteOn(int note,float velocity,int layer) {
     if(layer<0||layer>=tmt::core::kMaxLayers||note<0||note>127)return;
