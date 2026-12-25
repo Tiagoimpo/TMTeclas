@@ -156,6 +156,17 @@ class MidiControllerManager(
         }
     }
 
+    private fun resetParserState() {
+        synchronized(parserLock) {
+            runningStatus = -1
+            pendingStatus = -1
+            pendingData1 = -1
+            pendingDataCount = 0
+            inSystemExclusive = false
+            systemBytesRemaining = 0
+        }
+    }
+
     private val deviceCallback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(device: MidiDeviceInfo) {
             mainHandler.post { scanAndConnect() }
@@ -199,6 +210,7 @@ class MidiControllerManager(
 
         val target = devices.firstOrNull { it.outputPortCount > 0 } ?: devices.firstOrNull()
         if (target == null) {
+            resetParserState()
             openDevice?.close()
             openDevice = null
             onMidiDisconnected()
@@ -246,6 +258,7 @@ class MidiControllerManager(
 
     fun stop() {
         try {
+            resetParserState()
             midiManager?.unregisterDeviceCallback(deviceCallback)
             openDevice?.close()
             openDevice = null
