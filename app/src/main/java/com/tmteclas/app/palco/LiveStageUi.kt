@@ -1634,7 +1634,6 @@ fun TMTeclasStageScreen(
             onSelectSlot = onSelectSlot,
             onToggleSlot = onToggleSlot,
             onChangeSlotVolume = onChangeSlotVolume,
-            onChangeMidiChannel = onChangeMidiChannel,
             onChangeMasterVolume = onChangeMasterVolume,
             onUpdateChannelFx = { slotIdx, updatedFx -> fxBySlot[slotIdx] = updatedFx },
             onPanic = onPanic,
@@ -2179,6 +2178,7 @@ fun TMTeclasStageScreen(
             onSelectSlot = onSelectSlot,
             onToggleSlot = onToggleSlot,
             onChangeSlotVolume = onChangeSlotVolume,
+            onChangeMidiChannel = onChangeMidiChannel,
             onChangeMasterVolume = onChangeMasterVolume,
             onSelectToneForSlot = onSelectToneForSlot,
             onDismiss = { showModulesAndFaders = false }
