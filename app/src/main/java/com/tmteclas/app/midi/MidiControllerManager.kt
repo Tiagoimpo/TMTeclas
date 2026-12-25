@@ -50,7 +50,19 @@ class MidiControllerManager(
                     val value = msg[index].toInt() and 0xFF
 
                     // MIDI real-time pode aparecer entre bytes de qualquer mensagem.
-                    if (value >= 0xF8) continue
+                    if (value >= 0xF8) {
+                        if (value == 0xFF) {
+                            runningStatus = -1
+                            pendingStatus = -1
+                            pendingData1 = -1
+                            pendingDataCount = 0
+                            mainHandler.postAtFrontOfQueue {
+                                onMidiDisconnected()
+                                onMidiPitchBend(0, 8192)
+                            }
+                        }
+                        continue
+                    }
 
                     if (inSystemExclusive) {
                         if (value == 0xF7) {
