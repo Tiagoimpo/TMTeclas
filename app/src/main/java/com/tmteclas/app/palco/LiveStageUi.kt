@@ -1635,7 +1635,7 @@ private fun ModulesAndFadersScreen(
                         val isEmptyTone = cleanToneName.isBlank() || cleanToneName.equals("Sem timbre", true)
                         ChannelOledMiniDisplay(
                             slotLabel = String.format("%02d", layer.index + 1),
-                            midiChannelLabel = "CH${layer.index + 1}",
+                            midiChannelLabel = "CH${layer.midiChannel}",
                             toneName = if (isEmptyTone) "---" else cleanToneName,
                             volume = layer.volume,
                             selected = selected,
@@ -1875,7 +1875,9 @@ fun TMTeclasStageScreen(
     var showChordSheet by remember(initialScreen) { mutableStateOf(initialScreen == "CIFRAS") }
     var showModulesAndFaders by remember(initialScreen) { mutableStateOf(initialScreen == "MODULES") }
     var tmTimbresExpanded by remember(initialScreen) { mutableStateOf(initialScreen == "TIMBRES" || initialScreen == "MIDI") }
-    var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
+    var activeConfigSection by remember(initialScreen) {
+        mutableStateOf(if (initialScreen == "MIDI") ConfigSection.MIDI_AUDIO else ConfigSection.TIMBRES)
+    }
 
     val fxBySlot = remember { mutableStateMapOf<Int, ChannelFxState>() }
     var masterReverb by remember { mutableFloatStateOf(0.28f) }
@@ -2055,7 +2057,11 @@ fun TMTeclasStageScreen(
         if (tmTimbresExpanded) {
             TmTimbresConfigSheet(
                 activeSection = activeConfigSection,
-                onSelectSection = { activeConfigSection = it },
+                onSelectSection = {
+                    activeConfigSection = it
+                    activeScreen = if (it == ConfigSection.MIDI_AUDIO) "MIDI" else "TIMBRES"
+                    onScreenChanged(activeScreen)
+                },
                 activeSlot = activeSlot,
                 toneLibrary = toneLibrary,
                 midiStatus = midiStatus,
