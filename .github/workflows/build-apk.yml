@@ -2,7 +2,7 @@ name: Build TMTeclas APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "melhorias/audio-midi-completo" ]
   workflow_dispatch:
 
 jobs:
