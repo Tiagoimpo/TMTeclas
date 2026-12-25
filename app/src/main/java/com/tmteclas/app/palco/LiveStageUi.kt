@@ -1426,8 +1426,8 @@ private fun ModulesAndFadersScreen(
     if (pickerSlot != null) {
         val slot = pickerSlot!!
         val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-        Dialog(onDismissRequest = { pickerSlot = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Card(Modifier.fillMaxWidth(0.94f).height(screenHeight * 0.84f),
+        Dialog(onDismissRequest = { pickerSlot = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            Card(Modifier.fillMaxSize().padding(8.dp),
                 colors = CardDefaults.cardColors(containerColor = palette.SurfaceCard), shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2262,14 +2262,14 @@ fun TMTeclasStageScreen(
     }
 
     if (showMenuSettings) {
-        Dialog(onDismissRequest = { showMenuSettings = false }) {
+        Dialog(onDismissRequest = { showMenuSettings = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             Card(
+                modifier = Modifier.fillMaxSize().padding(8.dp).border(1.dp, palette.accentPrimary, RoundedCornerShape(16.dp)),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF101923)),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.border(1.dp, palette.accentPrimary, RoundedCornerShape(16.dp))
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("POSIÇÃO DA MENU BAR", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
