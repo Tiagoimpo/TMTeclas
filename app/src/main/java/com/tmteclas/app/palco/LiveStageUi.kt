@@ -1523,7 +1523,8 @@ fun TMTeclasStageScreen(
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit,
-    onSetBassGlide: (Int, Boolean, Float) -> Unit
+    onSetBassGlide: (Int, Boolean, Float) -> Unit,
+    onSetBassPreset: (Int, Int) -> Unit
 ) {
     var showChordSheet by remember { mutableStateOf(false) }
     var showModulesAndFaders by remember { mutableStateOf(true) }
@@ -2196,7 +2197,7 @@ fun TMTeclasStageScreen(
         modifier = Modifier.align(menuAlignment),
         onMenu = { item ->
             when (item) {
-                "MÓDULOS" -> showModulesAndFaders = true
+                "MÓDULOS" -> { showBassTab = false; showModulesAndFaders = true }
                 "PALCO" -> {
                     showBassTab = false
                     showModulesAndFaders = false
@@ -2215,17 +2216,19 @@ fun TMTeclasStageScreen(
                     tmTimbresExpanded = false
                 }
                 "TIMBRES" -> {
+                    showBassTab = false
                     activeConfigSection = ConfigSection.TIMBRES
                     tmTimbresExpanded = true
                 }
                 "MIDI" -> {
+                    showBassTab = false
                     activeConfigSection = ConfigSection.MIDI_AUDIO
                     tmTimbresExpanded = true
                 }
-                "FADERS" -> showFadersFullScreen = true
-                "2º TECLADO" -> showSecondKeyboard = true
-                "VS" -> showVsExclusive = true
-                "CIFRAS" -> showChordSheet = true
+                "FADERS" -> { showBassTab = false; showFadersFullScreen = true }
+                "2º TECLADO" -> { showBassTab = false; showSecondKeyboard = true }
+                "VS" -> { showBassTab = false; showVsExclusive = true }
+                "CIFRAS" -> { showBassTab = false; showChordSheet = true }
                 "PANIC" -> onPanic()
             }
         },
@@ -2242,6 +2245,7 @@ fun TMTeclasStageScreen(
             onNoteOn = onTriggerQuickPad,
             onNoteOff = onReleaseQuickPad,
             onGlideChange = { onSetBassGlide(selectedSlotIndex, true, it) },
+            onPresetChange = { onSetBassPreset(selectedSlotIndex, it) },
             onClose = { showBassTab = false }
         )
     }
