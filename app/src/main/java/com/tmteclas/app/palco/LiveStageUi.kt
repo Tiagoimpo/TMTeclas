@@ -1624,7 +1624,7 @@ private fun ModulesAndFadersScreen(
                         IconButton(onClick = { pickerSlot = null }) { Icon(Icons.Default.Close, contentDescription = "Fechar biblioteca", tint = theme.text) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (currentFolder != null) Button(onClick = { currentFolder = currentFolder?.substringBeforeLast('/', "").ifBlank { null } }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                        if (currentFolder != null) Button(onClick = { currentFolder = currentFolder?.substringBeforeLast('/').takeIf { !it.isNullOrBlank() } }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
                             Text("‹ VOLTAR", color = theme.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         Column(Modifier.weight(1f)) {
@@ -1641,7 +1641,7 @@ private fun ModulesAndFadersScreen(
                         LazyVerticalGrid(columns = GridCells.Adaptive(minSize = theme.columnsMinWidth), modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             items(folders, key = { "folder:$it" }) { folder ->
                                 val folderPath = if (currentFolder == null) folder else "$currentFolder/$folder"
-                                val folderCount = toneLibrary.count { it.folderPath.replace('\\', '/').trim('/').startsWith(folderPath) }
+                                val folderCount = toneLibrary.count { it.folderPath.replace('\\', '/').trim('/').let { it == folderPath || it.startsWith("$folderPath/") } }
                                 Column(Modifier.fillMaxWidth().height(if (theme.compact) 76.dp else 88.dp).clip(RoundedCornerShape(theme.radius)).background(theme.panel).border(1.dp, theme.secondary.copy(alpha = 0.5f), RoundedCornerShape(theme.radius)).clickable { currentFolder = folderPath }.padding(9.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.FolderOpen, contentDescription = null, tint = theme.secondary, modifier = Modifier.size(17.dp))
