@@ -245,7 +245,10 @@ class MidiControllerManager(
             mgr.devices?.toList() ?: emptyList()
         }
 
-        val target = devices.firstOrNull { it.outputPortCount > 0 || it.inputPortCount > 0 }
+        // Prefer a device that can transmit MIDI into the app (device output ports).
+        // Fall back to an input-port-only device when the user needs MIDI OUT only.
+        val target = devices.firstOrNull { it.outputPortCount > 0 }
+            ?: devices.firstOrNull { it.inputPortCount > 0 }
         if (target == null) {
             connectionGeneration++
             resetParserState()
