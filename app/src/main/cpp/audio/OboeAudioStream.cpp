@@ -93,7 +93,7 @@ void OboeAudioStream::stop() {
     std::lock_guard<std::mutex> lock(streamMutex_);
     running_.store(false);
     voices_.allNotesOff();
-    sfLoader_.unload();
+    for (auto& loader : sfLoaders_) loader.unload();
     if (stream_ != nullptr) {
         stream_->stop();
         stream_->close();
@@ -140,15 +140,15 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     voices_.noteOn(midiNote, velocity, layer);
-    if (sfLoader_.isLoaded()) {
-        sfLoader_.noteOn(midiNote, velocity);
+    if (layer >= 0 && layer < tmt::core::kMaxLayers && sfLoaders_[static_cast<size_t>(layer)].isLoaded()) {
+        sfLoaders_[static_cast<size_t>(layer)].noteOn(midiNote, velocity);
     }
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
     voices_.noteOff(midiNote, layer, core_.isSustainDown());
-    if (sfLoader_.isLoaded()) {
-        sfLoader_.noteOff(midiNote);
+    if (layer >= 0 && layer < tmt::core::kMaxLayers && sfLoaders_[static_cast<size_t>(layer)].isLoaded()) {
+        sfLoaders_[static_cast<size_t>(layer)].noteOff(midiNote);
     }
 }
 
@@ -157,28 +157,32 @@ int OboeAudioStream::getActiveVoiceCount() {
 }
 
 bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return false;
     registry_.registerPath(slotIndex, path);
+    auto& loader = sfLoaders_[static_cast<size_t>(slotIndex)];
     if (path.empty()) {
-        sfLoader_.unload();
+        loader.unload();
         return true;
     }
     float sr = static_cast<float>(core_.getSampleRate());
     if (sr <= 0.0f) {
         sr = 48000.0f;
     }
-    const bool ok = sfLoader_.loadSoundFont(path, sr);
+    const bool ok = loader.loadSoundFont(path, sr);
     if (!ok) {
         LOGE("Falha ao carregar SoundFont em '%s'", path.c_str());
     }
     return ok;
 }
 
-void OboeAudioStream::setPreset(int bank, int preset) {
-    sfLoader_.setPreset(bank, preset);
+void OboeAudioStream::setPreset(int slotIndex, int bank, int preset) {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return;
+    sfLoaders_[static_cast<size_t>(slotIndex)].setPreset(bank, preset);
 }
 
 bool OboeAudioStream::isSoundFontLoaded() const {
-    return sfLoader_.isLoaded();
+    for (const auto& loader : sfLoaders_) if (loader.isLoaded()) return true;
+    return false;
 }
 
 oboe::DataCallbackResult OboeAudioStream::onAudioReady(
@@ -210,13 +214,17 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     }
     std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
 
-    const bool sfLoaded = sfLoader_.isLoaded();
-    if (sfLoaded) {
-        if (static_cast<int>(sfScratch_.size()) < frames * 2) {
-            sfScratch_.resize(frames * 2);
-        }
-        sfLoader_.renderSamples(sfScratch_.data(), frames);
-    } else {
+    bool sfLoaded = false;
+    for (int slot = 0; slot < tmt::core::kMaxLayers; ++slot) {
+        auto& loader = sfLoaders_[static_cast<size_t>(slot)];
+        if (!loader.isLoaded()) continue;
+        sfLoaded = true;
+        auto& scratch = sfScratch_[static_cast<size_t>(slot)];
+        if (static_cast<int>(scratch.size()) < frames * 2) scratch.resize(static_cast<size_t>(frames) * 2);
+        loader.renderSamples(scratch.data(), frames);
+        for (int i = 0; i < frames * 2; ++i) out[i] += scratch[static_cast<size_t>(i)];
+    }
+    if (!sfLoaded) {
         // Oscilador simples fica apenas como fallback quando não há SoundFont.
         voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
             if (v.releasing) {
@@ -252,8 +260,8 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float ampGain = masterVol * 0.85f;
     for (int i = 0; i < frames; ++i) {
         if (sfLoaded) {
-            out[i * 2] = sfScratch_[i * 2] * ampGain;
-            out[i * 2 + 1] = sfScratch_[i * 2 + 1] * ampGain;
+            out[i * 2] *= ampGain;
+            out[i * 2 + 1] *= ampGain;
         } else {
             const float centered = synthScratch_[i] * ampGain * 0.70710678f;
             out[i * 2] = centered;
