@@ -24,6 +24,7 @@
 | TM-007 | 24/12/2026 | Ao abrir o app, não carregar timbres de fábrica nos faders; deixar somente os timbres que o usuário adicionou ou selecionou. | ⬜ | Pedido registrado para implementação e validação; preservar seleção/carregamento de timbres do usuário. |
 | TM-008 | 25/12/2026 | Revisão visual geral da interface: menu lateral mais compacto, alinhamento, espaçamentos e acabamento de produto final, mantendo tema escuro/ciano. | ⬜ | Ideia registrada; executar depois de corrigir e validar a compilação prioritária. |
 | TM-009 | 25/12/2026 | Ajustes visuais da aba SEGUNDO TECLADO em retrato e revisão das telas sem alterar áudio, MIDI ou lógica de execução. | 🟡 | Pedido visual descrito e parcialmente implementado em alterações anteriores; revisar no aparelho após build verde. |
+| TM-010 | 25/12/2026 | Otimizar o motor C++/Oboe/TinySoundFont + Kotlin para 5–8 slots simultâneos: limites de polifonia e voice stealing, bypass de slots inativos, mix buffer pré-alocado, limiter master, Oboe low-latency e fila lock-free de eventos MIDI; preservar UI, SF2 e canais MIDI. | ⬜ | Pedido registrado. Auditoria técnica dos arquivos reais antes da implementação; não declarar ausência de xruns nem estabilidade em 8 slots sem teste de carga no aparelho. |
 
 ## Regras de execução
 1. Toda ideia nova entra primeiro aqui com novo ID, data e status ⬜.
