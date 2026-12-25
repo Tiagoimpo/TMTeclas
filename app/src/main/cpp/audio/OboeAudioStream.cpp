@@ -396,7 +396,7 @@ bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     }
     const auto cfg=core_.getLayerConfig(slot);
     soundFonts_[slot].setPreset(cfg.bank,cfg.preset);
-    soundFonts_[slot].setTranspose(cfg.transpose+core_.getPitchBend());
+    soundFonts_[slot].setTranspose(cfg.transpose+layerPitchBend_[slot]);
     soundFonts_[slot].setSustain(core_.isSustainDown());
     return true;
 }
@@ -431,7 +431,6 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float sr=static_cast<float>(std::max(1000,core_.getSampleRate()));
     const float attackStep=1.0f/std::max(1.0f,0.008f*sr);
     const float releaseStep=1.0f/std::max(1.0f,0.16f*sr);
-    const float bend=core_.getPitchBend();
 
     // Fallback oscillator voices are rendered per part; SoundFont parts are rendered
     // by their own TinySoundFont instance below.
