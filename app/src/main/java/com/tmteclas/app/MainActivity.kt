@@ -328,6 +328,11 @@ class MainActivity : ComponentActivity() {
                             safeAudio { AudioBridge.nativeSetPitchBend(normalized * 2.0f) }
                             lastMidiSummary = "Pitch Bend: ${"%.2f".format(normalized * 2.0f)} st (Ch ${channel + 1})"
                         },
+                        onMidiDisconnected = {
+                            // Evita notas presas e pedal sustain ativo após retirar o controlador.
+                            safeAudio { AudioBridge.nativeSetSustain(false) }
+                            safeAudio { AudioBridge.nativeAllNotesOff() }
+                        },
                         onMidiNoteOff = { note, channel ->
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
