@@ -112,7 +112,9 @@ void OboeAudioStream::processQueuedCommands() {
                 core_.setLayerEnabled(slot, enabled);
                 if (!enabled) {
                     voices_.allNotesOffForLayer(slot);
+                    soundFonts_[slot].setSustain(false);
                     soundFonts_[slot].allNotesOff();
+                    wavSamples_[slot].setSustain(false);
                     wavSamples_[slot].allNotesOff();
                 }
                 break;
