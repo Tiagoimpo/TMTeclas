@@ -5,6 +5,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,8 +32,32 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
+      - name: Build signed APK
         run: ./gradlew assembleDebug -PversionCode=${{ github.run_number }} -PversionName="1.0.${{ github.run_number }}" --stacktrace
+
+      - name: Prepare release assets
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REPOSITORY: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          mkdir -p release-assets
+          cp app/build/outputs/apk/debug/*.apk release-assets/TMTeclas.apk
+          VERSION_NAME="1.0.${RUN_NUMBER}"
+          TAG_NAME="v${VERSION_NAME}"
+          APK_URL="https://github.com/${REPOSITORY}/releases/download/${TAG_NAME}/TMTeclas.apk"
+          printf '{"versionCode":%s,"versionName":"%s","apkUrl":"%s"}\n' "${RUN_NUMBER}" "${VERSION_NAME}" "${APK_URL}" > release-assets/update.json
+
+      - name: Publish GitHub Release for in-app updater
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: TM TECLAS v1.0.${{ github.run_number }}
+          generate_release_notes: true
+          files: |
+            release-assets/TMTeclas.apk
+            release-assets/update.json
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
