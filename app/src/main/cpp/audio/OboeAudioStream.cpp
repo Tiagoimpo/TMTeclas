@@ -93,7 +93,7 @@ void OboeAudioStream::stop() {
     std::lock_guard<std::mutex> lock(streamMutex_);
     running_.store(false);
     voices_.allNotesOff();
-    sfLoader_.unload();
+    for (auto& loader : sfLoaders_) loader.unload();
     if (stream_ != nullptr) {
         stream_->stop();
         stream_->close();
@@ -140,15 +140,19 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     voices_.noteOn(midiNote, velocity, layer);
-    if (sfLoader_.isLoaded()) {
-        sfLoader_.noteOn(midiNote, velocity);
+    if (layer >= 0 && layer < tmt::core::kMaxLayers) {
+        const auto cfg = core_.getLayerConfig(layer);
+        if (cfg.enabled) sfLoaders_[static_cast<size_t>(layer)].noteOn(midiNote + cfg.transpose, velocity);
     }
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
     voices_.noteOff(midiNote, core_.isSustainDown(), layer);
-    if (sfLoader_.isLoaded()) {
-        sfLoader_.noteOff(midiNote);
+    if (layer >= 0 && layer < tmt::core::kMaxLayers) {
+        const auto cfg = core_.getLayerConfig(layer);
+        sfLoaders_[static_cast<size_t>(layer)].noteOff(midiNote + cfg.transpose);
+    } else {
+        for (auto& loader : sfLoaders_) loader.noteOff(midiNote);
     }
 }
 
@@ -182,28 +186,32 @@ int OboeAudioStream::getActiveVoiceCount() {
 }
 
 bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return false;
     registry_.registerPath(slotIndex, path);
+    auto& loader = sfLoaders_[static_cast<size_t>(slotIndex)];
     if (path.empty()) {
-        sfLoader_.unload();
+        loader.unload();
         return true;
     }
     float sr = static_cast<float>(core_.getSampleRate());
     if (sr <= 0.0f) {
         sr = 48000.0f;
     }
-    const bool ok = sfLoader_.loadSoundFont(path, sr);
+    const bool ok = loader.loadSoundFont(path, sr);
     if (!ok) {
         LOGE("Falha ao carregar SoundFont em '%s'", path.c_str());
     }
     return ok;
 }
 
-void OboeAudioStream::setPreset(int bank, int preset) {
-    sfLoader_.setPreset(bank, preset);
+void OboeAudioStream::setPreset(int bank, int preset, int layer) {
+    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    sfLoaders_[static_cast<size_t>(layer)].setPreset(bank, preset);
 }
 
 bool OboeAudioStream::isSoundFontLoaded() const {
-    return sfLoader_.isLoaded();
+    for (const auto& loader : sfLoaders_) if (loader.isLoaded()) return true;
+    return false;
 }
 
 oboe::DataCallbackResult OboeAudioStream::onAudioReady(
