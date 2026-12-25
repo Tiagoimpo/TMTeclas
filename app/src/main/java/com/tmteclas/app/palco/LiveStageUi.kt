@@ -1439,7 +1439,7 @@ private fun ModulesAndFadersScreen(
             Row(modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 layers.sortedBy { it.index }.forEach { layer ->
                     val selected = layer.index == selectedSlotIndex
-                    val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
+                    val activeColor = palette.AccentCyan
                     Column(modifier = Modifier.width(116.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).clickable { onSelectSlot(layer.index); pickerSlot = layer.index }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
@@ -1458,8 +1458,8 @@ private fun ModulesAndFadersScreen(
                         Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                            Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentCyan.copy(alpha = 0.14f) else palette.SurfaceActive).border(1.dp, if (layer.isEnabled) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentCyan else palette.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                             Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if (midiLearnArmed && learnTargetSlot == layer.index) palette.AccentAmber.copy(alpha = 0.2f) else palette.SurfaceActive).border(1.dp, if (midiLearnArmed && learnTargetSlot == layer.index) palette.AccentAmber else palette.BorderSubtle, RoundedCornerShape(7.dp)).clickable {
                                 if (midiLearnArmed && learnTargetSlot == layer.index) onCancelMidiLearn() else onArmMidiLearn("SLOT_VOL", layer.index)
