@@ -140,8 +140,6 @@ private fun AlignedChannelFaderCard(
 
     val cardBorderColor by animateColorAsState(
         targetValue = when {
-            moveDirection == 1 -> Color(0xFF22C55E)
-            moveDirection == -1 -> Color(0xFFF59E0B)
             state.isMaster -> accentColor
             isSelected -> accentColor.copy(alpha = 0.85f)
             else -> Color(0xFF1E293B)
@@ -173,17 +171,9 @@ private fun AlignedChannelFaderCard(
 
         Spacer(Modifier.height(4.dp))
 
-        // Indicador ao vivo de subindo / descendo / percentual
-        val statusText = when (moveDirection) {
-            1 -> "▲ +${deltaPercent.coerceAtLeast(1)}%"
-            -1 -> "▼ ${deltaPercent.coerceAtMost(-1)}%"
-            else -> "${(state.volume * 100f).toInt()}%"
-        }
-        val statusColor = when (moveDirection) {
-            1 -> Color(0xFF4ADE80)
-            -1 -> Color(0xFFFBBF24)
-            else -> Color(0xFF94A3B8)
-        }
+        // Leitura numérica estável: movimento não troca a cor do canal.
+        val statusText = "${(state.volume * 100f).toInt()}%"
+        val statusColor = if (moveDirection != 0) accentColor else Color(0xFF94A3B8)
         Text(
             text = statusText,
             color = statusColor,
@@ -264,14 +254,15 @@ private fun AlignedChannelFaderCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (state.enabled) Color(0xFF14532D) else Color(0xFF1E293B))
+                    .background(if (state.enabled) accentColor.copy(alpha = 0.16f) else Color(0xFF1E293B))
+                    .border(1.dp, if (state.enabled) accentColor.copy(alpha = 0.65f) else Color(0xFF334155), RoundedCornerShape(8.dp))
                     .clickable(onClick = onToggleEnabled)
                     .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = if (state.enabled) "ON" else "OFF",
-                    color = if (state.enabled) Color(0xFF86EFAC) else Color(0xFF94A3B8),
+                    color = if (state.enabled) accentColor else Color(0xFF94A3B8),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
