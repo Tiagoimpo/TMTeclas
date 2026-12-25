@@ -184,7 +184,7 @@ void OboeAudioStream::processQueuedCommands() {
                 core_.setSustain(false);
                 voices_.allNotesOff();
                 for (auto& font : soundFonts_) { font.setSustain(false); font.allNotesOff(); }
-                for (auto& sampler : wavSamples_) sampler.allNotesOff();
+                for (auto& sampler : wavSamples_) { sampler.setSustain(false); sampler.allNotesOff(); }
                 break;
         }
     }
@@ -193,7 +193,7 @@ void OboeAudioStream::processQueuedCommands() {
         core_.setSustain(false);
         voices_.allNotesOff();
         for (auto& font : soundFonts_) { font.setSustain(false); font.allNotesOff(); }
-        for (auto& sampler : wavSamples_) sampler.allNotesOff();
+        for (auto& sampler : wavSamples_) { sampler.setSustain(false); sampler.allNotesOff(); }
         globalPitchBend_ = 0.0f;
         layerPitchBend_.fill(0.0f);
     }
@@ -282,7 +282,7 @@ void OboeAudioStream::stop() {
         font.setSustain(false);
         font.allNotesOff();
     }
-    for (auto& sampler : wavSamples_) sampler.allNotesOff();
+    for (auto& sampler : wavSamples_) { sampler.setSustain(false); sampler.allNotesOff(); }
     // Discard commands queued before shutdown; never replay stale Note On after restart.
     AudioCommand pending;
     while (dequeueCommand(pending)) {}
