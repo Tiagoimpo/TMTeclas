@@ -199,7 +199,7 @@ private fun ConsoleKnob(
 
 @Composable
 private fun VerticalConsoleFader(value: Float, onValueChange: (Float) -> Unit, accentColor: Color, modifier: Modifier = Modifier) {
-    Box(modifier.width(46.dp).pointerInput(value) {
+    Box(modifier.width(50.dp).pointerInput(value) {
         detectVerticalDragGestures { change, _ ->
             onValueChange(1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
         }
@@ -219,7 +219,7 @@ private fun VerticalConsoleFader(value: Float, onValueChange: (Float) -> Unit, a
             val fill = usable * v
             drawRoundRect(Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.65f), accentColor, accentColor.copy(alpha = 0.7f))),
                 Offset(x, pad + usable - fill), Size(trackW, fill), CornerRadius(trackW / 2f, trackW / 2f))
-            val kh = 21.dp.toPx(); val kw = 36.dp.toPx()
+            val kh = 21.dp.toPx(); val kw = 38.dp.toPx()
             val ky = (pad + usable * (1f - v) - kh / 2f).coerceIn(0f, h - kh); val kx = (w - kw) / 2f
             drawRoundRect(Color(0xFF020617).copy(alpha = 0.75f), Offset(kx + 1.dp.toPx(), ky + 2.dp.toPx()), Size(kw, kh), CornerRadius(5.dp.toPx(), 5.dp.toPx()))
             drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF8FAFC), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFFCBD5E1))),
@@ -1393,7 +1393,7 @@ private fun ModulesAndFadersScreen(
                             Text("ABRIR BIBLIOTECA", color = palette.AccentCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                         }
                         Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                        VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
+                        VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f))
                         Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         }
