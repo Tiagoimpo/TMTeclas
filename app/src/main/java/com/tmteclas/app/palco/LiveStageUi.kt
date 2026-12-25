@@ -963,6 +963,13 @@ private fun TmTimbresConfigSheet(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        text = "GeneralUser GS • S. Christian Collins • licença própria v2.0 • uso musical livre, inclusive comercial.",
+                        color = OledPalette.TextSecondary.copy(alpha = 0.78f),
+                        fontSize = 8.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     Row(
                         modifier = Modifier
