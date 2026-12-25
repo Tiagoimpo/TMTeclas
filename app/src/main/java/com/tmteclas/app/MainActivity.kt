@@ -64,6 +64,7 @@ object AudioBridge {
     external fun nativeSetLayerVolume(slot: Int, volume: Float)
     external fun nativeSetLayerPan(slot: Int, pan: Float)
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
+    external fun nativeSetLayerGlide(slot: Int, enabled: Boolean, glideTimeMs: Float)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeSetMasterVolume(volume: Float)
@@ -436,6 +437,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onPanic = {
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
+                                },
+                                onSetBassGlide = { slotIdx, enabled, glideMs ->
+                                    safeAudio { AudioBridge.nativeSetLayerGlide(slotIdx, enabled, glideMs) }
                                 },
                                 onTriggerQuickPad = { note, vel ->
                                     safeAudio { AudioBridge.nativeStartEngine() }
