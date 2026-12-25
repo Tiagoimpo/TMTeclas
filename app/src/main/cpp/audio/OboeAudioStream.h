@@ -23,6 +23,10 @@ public:
     bool isRunning() const;
 
     void setMasterVolume(float volume);
+    void setLayerEnabled(int slot, bool enabled);
+    void setLayerVolume(int slot, float volume);
+    void setLayerPan(int slot, float pan);
+    void setLayerTranspose(int slot, int semitones);
     float getMasterVolume() const;
 
     void setPitchBend(float semitones);
@@ -61,6 +65,10 @@ private:
     std::atomic<float> eqTreble_{0.0f};
 
     std::array<std::vector<float>, tmt::core::kMaxLayers> sfScratch_;
+    std::array<std::atomic<bool>, tmt::core::kMaxLayers> layerEnabled_{};
+    std::array<std::atomic<float>, tmt::core::kMaxLayers> layerVolume_{};
+    std::array<std::atomic<float>, tmt::core::kMaxLayers> layerPan_{};
+    std::array<std::atomic<int>, tmt::core::kMaxLayers> layerTranspose_{};
     std::vector<float> synthScratch_;
 };
 
