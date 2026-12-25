@@ -162,14 +162,14 @@ class MidiControllerManager(
                     "Nota $data1 OFF • Ch ${channel + 1}"))
                 onMidiNoteOff(data1, channel)
             }
-            0xB0 -> mainHandler.post {
+            0xB0 -> mainHandler.postAtFrontOfQueue {
                 onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
                     "CC $data1: $data2 • Ch ${channel + 1}"))
                 onMidiControlChange(data1, channel, data2)
             }
             0xE0 -> {
                 val bend14Bit = (data2 shl 7) or data1
-                mainHandler.post {
+                mainHandler.postAtFrontOfQueue {
                     onLastMidiEvent(LastMidiEvent("PITCH_BEND", 0xE0, channel, bend14Bit,
                         "Pitch Bend: $bend14Bit • Ch ${channel + 1}"))
                     onMidiPitchBend(channel, bend14Bit)
