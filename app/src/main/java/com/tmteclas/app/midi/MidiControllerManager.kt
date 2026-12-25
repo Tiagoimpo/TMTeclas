@@ -55,18 +55,9 @@ class MidiControllerManager(
 
                     // MIDI real-time pode aparecer entre bytes de qualquer mensagem.
                     if (value >= 0xF8) {
-                        if (value == 0xFF) {
-                            runningStatus = -1
-                            pendingStatus = -1
-                            pendingData1 = -1
-                            pendingDataCount = 0
-                            inSystemExclusive = false
-                            systemBytesRemaining = 0
-                            mainHandler.postAtFrontOfQueue {
-                                onMidiDisconnected()
-                                onMidiPitchBend(0, 8192)
-                            }
-                        }
+                        // Real-Time messages (including System Reset 0xFF) may be
+                        // interleaved with channel messages. They must not be treated
+                        // as a transport disconnect or corrupt the running-status parser.
                         continue
                     }
 
