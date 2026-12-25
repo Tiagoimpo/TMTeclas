@@ -31,97 +31,127 @@ class MidiControllerManager(
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
 
+    // O parser mantém running status e mensagens fragmentadas entre chamadas onSend.
+    private val parserLock = Any()
+    private var runningStatus = -1
+    private var pendingStatus = -1
+    private var pendingData1 = -1
+    private var pendingDataCount = 0
+    private var inSystemExclusive = false
+    private var systemBytesRemaining = 0
+
     private val portReceiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
-            var i = offset
-            val end = offset + count
-            while (i < end) {
-                val statusByte = msg[i].toInt() and 0xFF
-                if (statusByte >= 0xF8) {
-                    // Mensagens de tempo em tempo real de 1 byte
-                    i += 1
-                    continue
-                }
-                if (statusByte < 0x80) {
-                    i += 1
-                    continue
-                }
+            val end = (offset + count).coerceAtMost(msg.size)
+            synchronized(parserLock) {
+                for (index in offset.coerceAtLeast(0) until end) {
+                    val value = msg[index].toInt() and 0xFF
 
-                val msgType = statusByte and 0xF0
-                val channel = statusByte and 0x0F
+                    // MIDI real-time pode aparecer entre bytes de qualquer mensagem.
+                    if (value >= 0xF8) continue
 
-                when (msgType) {
-                    0x90 -> {
-                        if (i + 2 < end) {
-                            val note = msg[i + 1].toInt() and 0x7F
-                            val vel = msg[i + 2].toInt() and 0x7F
-                            mainHandler.post {
-                                onLastMidiEvent(LastMidiEvent("NOTE", note, channel, vel, "Nota $note • Vel $vel • Ch ${channel + 1}"))
-                                if (vel > 0) {
-                                    onMidiNoteOn(note, channel, vel)
-                                } else {
-                                    onMidiNoteOff(note, channel)
-                                }
+                    if (inSystemExclusive) {
+                        if (value == 0xF7) inSystemExclusive = false
+                        continue
+                    }
+
+                    if (systemBytesRemaining > 0) {
+                        if (value < 0x80) systemBytesRemaining--
+                        continue
+                    }
+
+                    if (value >= 0x80) {
+                        pendingDataCount = 0
+                        pendingData1 = -1
+                        when (value) {
+                            0xF0 -> {
+                                inSystemExclusive = true
+                                runningStatus = -1
+                                pendingStatus = -1
                             }
-                            i += 3
-                        } else {
-                            break
-                        }
-                    }
-                    0x80 -> {
-                        if (i + 2 < end) {
-                            val note = msg[i + 1].toInt() and 0x7F
-                            val vel = msg[i + 2].toInt() and 0x7F
-                            mainHandler.post {
-                                onLastMidiEvent(LastMidiEvent("NOTE", note, channel, 0, "Nota $note OFF • Ch ${channel + 1}"))
-                                onMidiNoteOff(note, channel)
+                            0xF1, 0xF3 -> {
+                                runningStatus = -1
+                                pendingStatus = -1
+                                systemBytesRemaining = 1
                             }
-                            i += 3
-                        } else {
-                            break
-                        }
-                    }
-                    0xB0 -> {
-                        if (i + 2 < end) {
-                            val cc = msg[i + 1].toInt() and 0x7F
-                            val value = msg[i + 2].toInt() and 0x7F
-                            mainHandler.post {
-                                onLastMidiEvent(LastMidiEvent("CC", cc, channel, value, "CC $cc: $value • Ch ${channel + 1}"))
-                                onMidiControlChange(cc, channel, value)
+                            0xF2 -> {
+                                runningStatus = -1
+                                pendingStatus = -1
+                                systemBytesRemaining = 2
                             }
-                            i += 3
-                        } else {
-                            break
-                        }
-                    }
-                    0xC0, 0xD0 -> {
-                        i += 2
-                    }
-                    0xE0 -> {
-                        if (i + 2 < end) {
-                            val lsb = msg[i + 1].toInt() and 0x7F
-                            val msb = msg[i + 2].toInt() and 0x7F
-                            val bend14Bit = (msb shl 7) or lsb
-                            mainHandler.post {
-                                onLastMidiEvent(LastMidiEvent(
-                                    "PITCH_BEND", 0xE0, channel, bend14Bit,
-                                    "Pitch Bend: $bend14Bit • Ch ${channel + 1}"
-                                ))
-                                onMidiPitchBend(channel, bend14Bit)
+                            0xF6, 0xF7 -> {
+                                runningStatus = -1
+                                pendingStatus = -1
                             }
-                            i += 3
-                        } else {
-                            break
+                            in 0x80..0xEF -> {
+                                runningStatus = value
+                                pendingStatus = value
+                            }
+                            else -> {
+                                runningStatus = -1
+                                pendingStatus = -1
+                            }
                         }
+                        continue
                     }
-                    0xA0 -> {
-                        // Polyphonic aftertouch ainda não está mapeado para parâmetros do motor.
-                        i += if (i + 2 < end) 3 else end - i
+
+                    val status = if (pendingStatus >= 0) pendingStatus else runningStatus
+                    if (status < 0) continue
+                    val type = status and 0xF0
+                    val required = if (type == 0xC0 || type == 0xD0) 1 else 2
+                    if (pendingDataCount == 0) {
+                        pendingData1 = value and 0x7F
+                        pendingDataCount = 1
+                    } else {
+                        dispatchMidiMessage(status, pendingData1, value and 0x7F)
+                        pendingDataCount = 0
+                        pendingData1 = -1
                     }
-                    else -> {
-                        i += 1
+                    if (required == 1 && pendingDataCount == 1) {
+                        dispatchMidiMessage(status, pendingData1, 0)
+                        pendingDataCount = 0
+                        pendingData1 = -1
                     }
+                    pendingStatus = runningStatus
                 }
+            }
+        }
+    }
+
+    private fun dispatchMidiMessage(status: Int, data1: Int, data2: Int) {
+        val type = status and 0xF0
+        val channel = status and 0x0F
+        when (type) {
+            0x90 -> {
+                mainHandler.post {
+                    onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, data2,
+                        if (data2 > 0) "Nota $data1 • Vel $data2 • Ch ${channel + 1}"
+                        else "Nota $data1 OFF • Ch ${channel + 1}"))
+                    if (data2 > 0) onMidiNoteOn(data1, channel, data2)
+                    else onMidiNoteOff(data1, channel)
+                }
+            }
+            0x80 -> mainHandler.post {
+                onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, 0,
+                    "Nota $data1 OFF • Ch ${channel + 1}"))
+                onMidiNoteOff(data1, channel)
+            }
+            0xB0 -> mainHandler.post {
+                onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
+                    "CC $data1: $data2 • Ch ${channel + 1}"))
+                onMidiControlChange(data1, channel, data2)
+            }
+            0xE0 -> {
+                val bend14Bit = (data2 shl 7) or data1
+                mainHandler.post {
+                    onLastMidiEvent(LastMidiEvent("PITCH_BEND", 0xE0, channel, bend14Bit,
+                        "Pitch Bend: $bend14Bit • Ch ${channel + 1}"))
+                    onMidiPitchBend(channel, bend14Bit)
+                }
+            }
+            0xA0, 0xD0, 0xC0 -> {
+                // Aftertouch e Program Change são reconhecidos e preservam o parser,
+                // mas ainda não alteram parâmetros/presets do instrumento.
             }
         }
     }
