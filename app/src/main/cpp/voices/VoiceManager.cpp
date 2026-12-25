@@ -125,13 +125,63 @@ void VoiceManager::allNotesOff() {
     }
 }
 
-int VoiceManager::activeVoiceCount() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    int count = 0;
-    for (const auto& v : voices_) {
-        if (v.active) ++count;
+void VoiceManager::noteOnRealtime(int midiNote, float velocity, int layer) {
+    if (midiNote < 0 || midiNote > 127) return;
+    const float vel = velocity < 0.0f ? 0.0f : (velocity > 1.0f ? 1.0f : velocity);
+    if (vel <= 0.001f) {
+        noteOffRealtime(midiNote, layer, false);
+        return;
     }
-    return count;
+    const int slot = pickSlot(midiNote, layer);
+    SynthVoice& v = voices_[slot];
+    v.active = true;
+    v.note = midiNote;
+    v.layer = layer;
+    v.velocity = vel;
+    v.phase = 0.0;
+    v.env = 0.01f;
+    v.sustained = false;
+    v.releasing = false;
+    v.age = ++counter_;
+}
+
+void VoiceManager::noteOffRealtime(int midiNote, int layer, bool sustainDown) {
+    for (auto& v : voices_) {
+        if (v.active && v.note == midiNote && v.layer == layer) {
+            v.sustained = sustainDown;
+            v.releasing = !sustainDown;
+        }
+    }
+}
+
+void VoiceManager::releaseSustainedNotesRealtime() {
+    for (auto& v : voices_) {
+        if (v.active && v.sustained) {
+            v.sustained = false;
+            v.releasing = true;
+        }
+    }
+}
+
+void VoiceManager::allNotesOffRealtime() {
+    for (auto& v : voices_) {
+        v.active = false;
+        v.env = 0.0f;
+        v.sustained = false;
+        v.releasing = false;
+        v.note = -1;
+    }
+    publishedActiveVoiceCount_.store(0, std::memory_order_relaxed);
+}
+
+void VoiceManager::publishActiveVoiceCount() {
+    int count = 0;
+    for (const auto& v : voices_) if (v.active) ++count;
+    publishedActiveVoiceCount_.store(count, std::memory_order_relaxed);
+}
+
+int VoiceManager::activeVoiceCount() {
+    return publishedActiveVoiceCount_.load(std::memory_order_relaxed);
 }
 
 } // namespace tmt::voices
