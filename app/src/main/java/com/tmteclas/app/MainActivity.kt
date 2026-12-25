@@ -60,6 +60,10 @@ object AudioBridge {
     external fun nativeNoteOff(slot: Int, note: Int)
     external fun nativeAllNotesOff()
     external fun nativeSetSustain(down: Boolean)
+    external fun nativeSetLayerSustain(slot: Int, down: Boolean)
+    external fun nativeSetLayerPitchBend(slot: Int, semitones: Float)
+    external fun nativeSetLayerControlChange(slot: Int, controller: Int, value: Int)
+    external fun nativeAllNotesOffLayer(slot: Int)
     external fun nativeSetPitchBend(semitones: Float)
     external fun nativeMidiControlChange(controller: Int, value: Int)
     external fun nativeSetLayerEnabled(slot: Int, enabled: Boolean)
@@ -294,22 +298,23 @@ class MainActivity : ComponentActivity() {
                         context = context,
                         onControllerStatusChange = { status -> midiStatus = status },
                         onMidiControlChange = { cc, channel, value ->
-                            safeAudio { AudioBridge.nativeMidiControlChange(cc, value) }
+                            val targetSlot = channel.takeIf { it in 0..7 }
+                            targetSlot?.let { slot -> safeAudio { AudioBridge.nativeSetLayerControlChange(slot, cc, value) } }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
                             if (midiLearnArmed && value > 10) {
                                 handleMidiLearnCapture("CC", cc, channel)
                                 return@MidiControllerManager
                             }
                             when (cc) {
-                                64 -> safeAudio { AudioBridge.nativeSetSustain(value >= 64) }
-                                120, 123 -> {
-                                    safeAudio { AudioBridge.nativeSetSustain(false) }
-                                    safeAudio { AudioBridge.nativeAllNotesOff() }
+                                64 -> targetSlot?.let { slot -> safeAudio { AudioBridge.nativeSetLayerSustain(slot, value >= 64) } }
+                                120, 123 -> targetSlot?.let { slot ->
+                                    safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
+                                    safeAudio { AudioBridge.nativeAllNotesOffLayer(slot) }
                                 }
-                                121 -> {
-                                    safeAudio { AudioBridge.nativeSetSustain(false) }
-                                    safeAudio { AudioBridge.nativeMidiControlChange(1, 0) }
-                                    safeAudio { AudioBridge.nativeSetPitchBend(0.0f) }
+                                121 -> targetSlot?.let { slot ->
+                                    safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
+                                    safeAudio { AudioBridge.nativeSetLayerControlChange(slot, 1, 0) }
+                                    safeAudio { AudioBridge.nativeSetLayerPitchBend(slot, 0.0f) }
                                 }
                             }
                             midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
@@ -328,8 +333,10 @@ class MainActivity : ComponentActivity() {
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
                                 }
                             } else {
-                                for (layer in layers) {
-                                    if (layer.isEnabled && layer.volume > 0.005f) {
+                                val targetSlot = channel.takeIf { it in 0..7 }
+                                targetSlot?.let { slot ->
+                                    val layer = layers[slot]
+                                    if (layer.isEnabled && layer.volume > 0.005f && layer.soundPath.isNotBlank()) {
                                         safeAudio { AudioBridge.nativeNoteOn(layer.index, note, velocity) }
                                     }
                                 }
@@ -338,29 +345,30 @@ class MainActivity : ComponentActivity() {
                         onMidiPitchBend = { channel, value14Bit ->
                             // Faixa MIDI padrão de pitch bend: -2 a +2 semitons.
                             val normalized = (value14Bit - 8192) / 8192.0f
-                            safeAudio { AudioBridge.nativeSetPitchBend(normalized * 2.0f) }
+                            channel.takeIf { it in 0..7 }?.let { slot -> safeAudio { AudioBridge.nativeSetLayerPitchBend(slot, normalized * 2.0f) } }
                             lastMidiSummary = "Pitch Bend: ${"%.2f".format(normalized * 2.0f)} st (Ch ${channel + 1})"
                         },
                         onMidiProgramChange = { channel, program ->
-                            // Program Change seleciona o mesmo timbre em todas as PARTs
-                            // ativas que já possuem um WAV/SoundFont atribuído.
-                            layers.filter { it.isEnabled && it.soundPath.isNotEmpty() }.forEach { layer ->
-                                safeAudio { AudioBridge.nativeSetLayerPreset(layer.index, program) }
+                            val targetSlot = channel.takeIf { it in 0..7 }
+                            targetSlot?.let { slot ->
+                                val layer = layers[slot]
+                                if (layer.isEnabled && layer.soundPath.isNotBlank()) safeAudio { AudioBridge.nativeSetLayerPreset(slot, program) }
                             }
-                            lastMidiSummary = "Program Change: ${program + 1} aplicado às PARTs ativas (Ch ${channel + 1})"
+                            lastMidiSummary = "Program Change: ${program + 1} (Ch ${channel + 1})"
                         },
                         onMidiDisconnected = {
                             // Evita notas presas, sustain ou vibrato ativo após retirar o controlador.
-                            safeAudio { AudioBridge.nativeSetSustain(false) }
-                            safeAudio { AudioBridge.nativeMidiControlChange(1, 0) }
-                            safeAudio { AudioBridge.nativeAllNotesOff() }
+                            for (slot in 0..7) {
+                                safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
+                                safeAudio { AudioBridge.nativeSetLayerControlChange(slot, 1, 0) }
+                                safeAudio { AudioBridge.nativeSetLayerPitchBend(slot, 0.0f) }
+                                safeAudio { AudioBridge.nativeAllNotesOffLayer(slot) }
+                            }
                         },
                         onMidiNoteOff = { note, channel ->
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
-                                for (layer in layers) {
-                                    safeAudio { AudioBridge.nativeNoteOff(layer.index, note) }
-                                }
+                                channel.takeIf { it in 0..7 }?.let { slot -> safeAudio { AudioBridge.nativeNoteOff(slot, note) } }
                             }
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
@@ -512,7 +520,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
                                         safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
-                                        midiManager.sendNoteOn(0, note, vel.coerceIn(1, 127))
+                                        midiManager.sendNoteOn(selectedSlot.coerceIn(0, 7), note, vel.coerceIn(1, 127))
                                     }
                                 },
                                 onReleaseQuickPad = { note ->
@@ -523,7 +531,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     } else selectedSlot
                                     safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
-                                    midiManager.sendNoteOff(0, note)
+                                    midiManager.sendNoteOff(releaseSlot.coerceIn(0, 7), note)
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
