@@ -141,6 +141,8 @@ class MainActivity : ComponentActivity() {
                 var selectedSlot by remember { mutableIntStateOf(0) }
                 // Guarda o PART de origem para o Note Off não depender do slot atualmente selecionado.
                 val activeQuickPadSlots = remember { mutableMapOf<Int, MutableList<Int>>() }
+                val activeQuickPadChannels = remember { mutableMapOf<Int, MutableList<Int>>() }
+                val activeMidiInputSlots = remember { mutableMapOf<Pair<Int, Int>, MutableList<List<Int>>>() }
                 var masterVolume by remember { mutableFloatStateOf(0.95f) }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
@@ -342,10 +344,10 @@ class MainActivity : ComponentActivity() {
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
                                 }
                             } else {
-                                layers.filter { it.midiChannel == channel }.forEach { layer ->
-                                    if (layer.isEnabled && layer.volume > 0.005f && layer.soundPath.isNotBlank()) {
-                                        safeAudio { AudioBridge.nativeNoteOn(layer.index, note, velocity) }
-                                    }
+                                val targetSlots = layers.filter { it.midiChannel == channel && it.isEnabled && it.volume > 0.005f && it.soundPath.isNotBlank() }.map { it.index }
+                                if (targetSlots.isNotEmpty()) {
+                                    activeMidiInputSlots.getOrPut(channel to note) { mutableListOf() }.add(targetSlots)
+                                    targetSlots.forEach { slot -> safeAudio { AudioBridge.nativeNoteOn(slot, note, velocity) } }
                                 }
                             }
                         },
@@ -364,6 +366,7 @@ class MainActivity : ComponentActivity() {
                             lastMidiSummary = "Program Change: ${program + 1} (Ch ${channel + 1})"
                         },
                         onMidiDisconnected = {
+                            activeMidiInputSlots.clear()
                             // Evita notas presas, sustain ou vibrato ativo após retirar o controlador.
                             for (slot in 0..7) {
                                 safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
@@ -375,7 +378,13 @@ class MainActivity : ComponentActivity() {
                         onMidiNoteOff = { note, channel ->
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
-                                layers.filter { it.midiChannel == channel }.forEach { layer -> safeAudio { AudioBridge.nativeNoteOff(layer.index, note) } }
+                                val key = channel to note
+                                val presses = activeMidiInputSlots[key]
+                                if (!presses.isNullOrEmpty()) {
+                                    val slots = presses.removeAt(0)
+                                    slots.forEach { slot -> safeAudio { AudioBridge.nativeNoteOff(slot, note) } }
+                                    if (presses.isEmpty()) activeMidiInputSlots.remove(key)
+                                }
                             }
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
