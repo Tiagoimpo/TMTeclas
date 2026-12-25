@@ -219,7 +219,7 @@ class MainActivity : ComponentActivity() {
                     layers[slotIndex] = layers[slotIndex].copy(
                         soundName = assignedName,
                         soundPath = tone.internalPath,
-                        isEnabled = false,
+                        isEnabled = true,
                         presetIndex = 0,
                         soundError = false
                     )
@@ -229,13 +229,14 @@ class MainActivity : ComponentActivity() {
                         val loaded = runCatching { AudioBridge.nativeIsLayerSoundLoaded(slotIndex) }.getOrDefault(false)
                         if (loaded) safeAudio { AudioBridge.nativeSetLayerPreset(slotIndex, 0) }
                         withContext(Dispatchers.Main) {
+                            val enabledAfterLoad = loaded && layers[slotIndex].isEnabled
                             layers[slotIndex] = layers[slotIndex].copy(
                                 soundName = if (loaded) assignedName else "Falha ao carregar SF2",
                                 soundPath = tone.internalPath,
-                                isEnabled = loaded,
+                                isEnabled = enabledAfterLoad,
                                 soundError = !loaded
                             )
-                            safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, loaded) }
+                            safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, enabledAfterLoad) }
                         }
                     }
                 }
