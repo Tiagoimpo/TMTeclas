@@ -147,11 +147,11 @@ class MidiControllerManager(
                     }
                     pendingStatus = runningStatus
                 }
-            }
-            if (dispatches.isNotEmpty()) {
-                // Um único envio por bloco recebido reduz a pressão na fila da UI
-                // sem alterar a ordem das mensagens MIDI nem executar estado Compose em background.
-                mainHandler.post { dispatches.forEach { it() } }
+                if (dispatches.isNotEmpty()) {
+                    // Um único envio por bloco recebido reduz a pressão na fila da UI.
+                    // O post permanece dentro do parserLock para preservar a ordem entre blocos.
+                    mainHandler.post { dispatches.forEach { it() } }
+                }
             }
         }
     }
