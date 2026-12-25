@@ -105,7 +105,7 @@ class MidiControllerManager(
                             val bend14Bit = (msb shl 7) or lsb
                             mainHandler.post {
                                 onLastMidiEvent(LastMidiEvent(
-                                    "CC",  pitchBendControlNumber, channel, bend14Bit,
+                                    "PITCH_BEND", 0xE0, channel, bend14Bit,
                                     "Pitch Bend: $bend14Bit • Ch ${channel + 1}"
                                 ))
                                 onMidiPitchBend(channel, bend14Bit)
