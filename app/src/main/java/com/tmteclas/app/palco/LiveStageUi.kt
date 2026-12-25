@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.awaitPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -203,9 +204,25 @@ private fun ConsoleKnob(
 
 @Composable
 private fun VerticalConsoleFader(value: Float, onValueChange: (Float) -> Unit, accentColor: Color, modifier: Modifier = Modifier) {
-    Box(modifier.width(50.dp).pointerInput(value) {
-        detectVerticalDragGestures { change, _ ->
-            onValueChange(1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
+    Box(modifier.width(50.dp).pointerInput(onValueChange) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val height = size.height.coerceAtLeast(1)
+            fun updateFromTouch(y: Float) {
+                onValueChange(1f - (y / height).coerceIn(0f, 1f))
+            }
+            // O toque já posiciona o fader; manter pressionado e arrastar altera
+            // o volume continuamente, sem exigir que o usuário acerte o cursor.
+            updateFromTouch(down.position.y)
+            down.consume()
+            do {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull() ?: break
+                if (change.pressed) {
+                    updateFromTouch(change.position.y)
+                    change.consume()
+                }
+            } while (event.changes.any { it.pressed })
         }
     }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
