@@ -72,6 +72,7 @@ object AudioBridge {
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
     external fun nativeSetLayerGlide(slot: Int, enabled: Boolean, glideTimeMs: Float)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
+    external fun nativeSetLayerPresetWithBank(slot: Int, bank: Int, presetIndex: Int)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeSetMasterVolume(volume: Float)
 }
@@ -142,6 +143,8 @@ class MainActivity : ComponentActivity() {
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
                 var lastMidiEvent by remember { mutableStateOf<LastMidiEvent?>(null) }
+                val midiBankMsb = remember { IntArray(8) }
+                val midiBankLsb = remember { IntArray(8) }
 
                 var midiLearnArmed by remember { mutableStateOf(false) }
                 var learnTargetAction by remember { mutableStateOf("SLOT_VOL") }
@@ -299,7 +302,11 @@ class MainActivity : ComponentActivity() {
                         onControllerStatusChange = { status -> midiStatus = status },
                         onMidiControlChange = { cc, channel, value ->
                             val targetSlot = channel.takeIf { it in 0..7 }
-                            targetSlot?.let { slot -> safeAudio { AudioBridge.nativeSetLayerControlChange(slot, cc, value) } }
+                            targetSlot?.let { slot ->
+                                if (cc == 0) midiBankMsb[slot] = value
+                                if (cc == 32) midiBankLsb[slot] = value
+                                safeAudio { AudioBridge.nativeSetLayerControlChange(slot, cc, value) }
+                            }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
                             if (midiLearnArmed && value > 10) {
                                 handleMidiLearnCapture("CC", cc, channel)
@@ -352,7 +359,10 @@ class MainActivity : ComponentActivity() {
                             val targetSlot = channel.takeIf { it in 0..7 }
                             targetSlot?.let { slot ->
                                 val layer = layers[slot]
-                                if (layer.isEnabled && layer.soundPath.isNotBlank()) safeAudio { AudioBridge.nativeSetLayerPreset(slot, program) }
+                                if (layer.isEnabled && layer.soundPath.isNotBlank()) {
+                                    val bank = (midiBankMsb[slot] shl 7) or midiBankLsb[slot]
+                                    safeAudio { AudioBridge.nativeSetLayerPresetWithBank(slot, bank, program) }
+                                }
                             }
                             lastMidiSummary = "Program Change: ${program + 1} (Ch ${channel + 1})"
                         },
