@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity() {
                         withContext(Dispatchers.Main) {
                             layers[slotIndex] = layers[slotIndex].copy(
                                 soundName = if (loaded) assignedName else "Falha ao carregar SF2",
-                                soundPath = if (loaded) tone.internalPath else "",
+                                soundPath = tone.internalPath,
                                 isEnabled = loaded,
                                 soundError = !loaded
                             )
