@@ -24,6 +24,7 @@ class MidiControllerManager(
     private val onMidiNoteOn: (note: Int, channel: Int, velocity: Int) -> Unit,
     private val onMidiNoteOff: (note: Int, channel: Int) -> Unit,
     private val onMidiPitchBend: (channel: Int, value14Bit: Int) -> Unit,
+    private val onMidiProgramChange: (channel: Int, program: Int) -> Unit,
     private val onMidiDisconnected: () -> Unit,
     private val onLastMidiEvent: (LastMidiEvent) -> Unit
 ) {
@@ -175,9 +176,13 @@ class MidiControllerManager(
                     onMidiPitchBend(channel, bend14Bit)
                 }
             }
-            0xA0, 0xD0, 0xC0 -> {
-                // Aftertouch e Program Change são reconhecidos e preservam o parser,
-                // mas ainda não alteram parâmetros/presets do instrumento.
+            0xC0 -> mainHandler.postAtFrontOfQueue {
+                onLastMidiEvent(LastMidiEvent("PROGRAM", data1, channel, data1,
+                    "Program Change: ${data1 + 1} • Ch ${channel + 1}"))
+                onMidiProgramChange(channel, data1)
+            }
+            0xA0, 0xD0 -> {
+                // Aftertouch é reconhecido e preserva o parser; ainda não altera parâmetros.
             }
         }
     }
