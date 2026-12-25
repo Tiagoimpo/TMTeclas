@@ -28,9 +28,15 @@ void VoiceManager::noteOff(int note,bool sustain) {
 }
 void VoiceManager::noteOffForLayer(int note,int layer,bool sustain) {
     std::lock_guard<std::mutex> lock(mutex_);
-    for(auto&v:voices_)if(v.active&&v.note==note&&v.layer==layer){
-        if(sustain){v.sustained=true;v.releasing=false;}
-        else{v.sustained=false;v.releasing=true;}
+    // Solta uma ocorrência por Note Off; notas repetidas continuam sustentadas.
+    SynthVoice* oldest=nullptr;
+    for(auto&v:voices_) {
+        if(v.active&&v.note==note&&v.layer==layer&&!v.releasing&&
+           (!oldest||v.age<oldest->age)) oldest=&v;
+    }
+    if(oldest) {
+        if(sustain){oldest->sustained=true;oldest->releasing=false;}
+        else{oldest->sustained=false;oldest->releasing=true;}
     }
 }
 void VoiceManager::releaseSustainedNotes() {
