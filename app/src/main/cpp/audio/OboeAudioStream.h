@@ -9,6 +9,7 @@
 
 #include <oboe/Oboe.h>
 #include <atomic>
+#include <cstdint>
 #include <array>
 #include <cmath>
 #include <mutex>
