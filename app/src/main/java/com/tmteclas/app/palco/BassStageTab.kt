@@ -47,6 +47,7 @@ fun BassStageTab(
     onNoteOn: (Int, Int) -> Unit,
     onNoteOff: (Int) -> Unit,
     onGlideChange: (Float) -> Unit,
+    onPresetChange: (Int) -> Unit,
     onClose: () -> Unit
 ) {
     var instrument by remember { mutableStateOf("ELÉTRICO • FINGER") }
@@ -71,13 +72,21 @@ fun BassStageTab(
             }
             Card(colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("TIPO DE BAIXO", color = OledPalette.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("TIPO DE BAIXO • PRESETS GM", color = OledPalette.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     bassTypes.forEach { type ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
                                 .background(if (instrument == type) OledPalette.SurfaceActive else Color.Transparent)
                                 .border(1.dp, if (instrument == type) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
-                                .clickable { instrument = type }.padding(10.dp),
+                                .clickable {
+                                    instrument = type
+                                    onPresetChange(when (type) {
+                                        "ELÉTRICO • FINGER" -> 33
+                                        "ELÉTRICO • SLAP" -> 36
+                                        "ACÚSTICO / UPRIGHT" -> 32
+                                        else -> 38
+                                    })
+                                }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(type, color = if (instrument == type) OledPalette.AccentCyan else OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
