@@ -61,7 +61,7 @@ void OboeAudioStream::processQueuedCommands() {
                 if (layer < 0 || layer >= tmt::core::kMaxLayers || note < 0 || note > 127) break;
                 const auto cfg = core_.getLayerConfig(layer);
                 if (!cfg.enabled || cfg.gain <= 0.0001f) break;
-                const float velocity = clamp01(command.value);
+                const float velocity = std::clamp(command.value, 0.0f, 1.0f);
                 if (wavSamples_[layer].isLoaded()) wavSamples_[layer].noteOn(note, velocity, static_cast<float>(core_.getSampleRate()));
                 else if (soundFonts_[layer].isLoaded()) soundFonts_[layer].noteOn(note, velocity);
                 else voices_.noteOn(note, velocity, layer);
