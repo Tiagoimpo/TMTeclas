@@ -59,6 +59,9 @@ private:
     std::atomic<size_t> dequeuePosition_{0};
     std::atomic<bool> commandOverflow_{false};
     std::mutex streamMutex_;
+    std::mutex loaderMutex_;
+    std::atomic<bool> loaderMaintenance_{false};
+    std::atomic<int> activeAudioCallbacks_{0};
     std::shared_ptr<oboe::AudioStream> stream_;
     std::atomic<bool> running_{false};
     tmt::core::EngineCore core_;
