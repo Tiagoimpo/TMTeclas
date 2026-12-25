@@ -145,11 +145,36 @@ void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     }
 }
 
-void OboeAudioStream::noteOff(int midiNote) {
-    voices_.noteOff(midiNote, core_.isSustainDown());
+void OboeAudioStream::noteOff(int midiNote, int layer) {
+    voices_.noteOff(midiNote, core_.isSustainDown(), layer);
     if (sfLoader_.isLoaded()) {
         sfLoader_.noteOff(midiNote);
     }
+}
+
+
+void OboeAudioStream::setLayerEnabled(int layer, bool enabled) {
+    auto cfg = core_.getLayerConfig(layer);
+    cfg.enabled = enabled;
+    core_.setLayerConfig(layer, cfg);
+}
+
+void OboeAudioStream::setLayerVolume(int layer, float volume) {
+    auto cfg = core_.getLayerConfig(layer);
+    cfg.gain = volume;
+    core_.setLayerConfig(layer, cfg);
+}
+
+void OboeAudioStream::setLayerPan(int layer, float pan) {
+    auto cfg = core_.getLayerConfig(layer);
+    cfg.pan = pan;
+    core_.setLayerConfig(layer, cfg);
+}
+
+void OboeAudioStream::setLayerTranspose(int layer, int semitones) {
+    auto cfg = core_.getLayerConfig(layer);
+    cfg.transpose = semitones;
+    core_.setLayerConfig(layer, cfg);
 }
 
 int OboeAudioStream::getActiveVoiceCount() {
