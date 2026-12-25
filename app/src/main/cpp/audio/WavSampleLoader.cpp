@@ -74,7 +74,7 @@ void WavSampleLoader::noteOn(int note,float velocity,float outputRate){
     std::lock_guard<std::mutex> lock(mutex_);if(!loaded_.load()||stereoSamples_.empty())return;
     int index=-1;for(int i=0;i<kVoiceCount;++i)if(!voices_[i].active){index=i;break;}
     if(index<0){index=0;for(int i=1;i<kVoiceCount;++i)if(voices_[i].age<voices_[index].age)index=i;}
-    auto&v=voices_[index];v=Voice{};v.active=true;v.note=note;v.gain=std::clamp(velocity,0.0f,1.0f);
+    auto&v=voices_[index];v=Voice{};v.active=true;v.attacking=true;v.note=note;v.gain=std::clamp(velocity,0.0f,1.0f);
     v.baseIncrement=(static_cast<double>(sourceSampleRate_)/outputRate)*std::pow(2.0,(note-60)/12.0);
     v.age=++ageCounter_;
 }
@@ -105,10 +105,25 @@ void WavSampleLoader::renderSamples(float*out,int frames,float outputRate){
             if(v.position>=end){v.active=false;break;}
             if(v.releasing){v.envelope-=releaseStep;if(v.envelope<=0.0f){v.active=false;break;}}
             const size_t idx=static_cast<size_t>(v.position);
-            const size_t next=std::min(idx+1,static_cast<size_t>(end)-1);
+            const size_t last=static_cast<size_t>(end)-1;
+            const size_t i0=idx>0?idx-1:0;
+            const size_t i1=idx;
+            const size_t i2=std::min(idx+1,last);
+            const size_t i3=std::min(idx+2,last);
             const float frac=static_cast<float>(v.position-static_cast<double>(idx));
-            const float l=stereoSamples_[idx*2]+(stereoSamples_[next*2]-stereoSamples_[idx*2])*frac;
-            const float r=stereoSamples_[idx*2+1]+(stereoSamples_[next*2+1]-stereoSamples_[idx*2+1])*frac;
+            const auto cubic=[&](float p0,float p1,float p2,float p3) {
+                const float a=2.0f*p1;
+                const float b=-p0+p2;
+                const float c=2.0f*p0-5.0f*p1+4.0f*p2-p3;
+                const float d=-p0+3.0f*p1-3.0f*p2+p3;
+                return 0.5f*(a+b*frac+c*frac*frac+d*frac*frac*frac);
+            };
+            const float l=cubic(stereoSamples_[i0*2],stereoSamples_[i1*2],stereoSamples_[i2*2],stereoSamples_[i3*2]);
+            const float r=cubic(stereoSamples_[i0*2+1],stereoSamples_[i1*2+1],stereoSamples_[i2*2+1],stereoSamples_[i3*2+1]);
+            if(v.attacking) {
+                v.envelope=std::min(1.0f,v.envelope+1.0f/std::max(1.0f,0.005f*outputRate));
+                if(v.envelope>=1.0f) v.attacking=false;
+            }
             const float amp=v.gain*v.envelope*0.7f;
             out[i*2]+=l*amp;out[i*2+1]+=r*amp;
             v.position+=step;
