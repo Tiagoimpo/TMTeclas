@@ -30,7 +30,7 @@ public:
     void setEq(float bassDb, float midDb, float trebleDb);
 
     void noteOn(int midiNote, float velocity, int layer = 0);
-    void noteOff(int midiNote);
+    void noteOff(int midiNote, int layer = 0);
     int getActiveVoiceCount();
 
     bool loadSoundFontSlot(int slotIndex, const std::string& path);
