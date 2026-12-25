@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -540,6 +541,7 @@ private fun SecondIndependentKeyboardModal(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .safeDrawingPadding()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -693,7 +695,7 @@ private fun SecondIndependentKeyboardModal(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Text("USAR", color = OledPalette.AccentGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1515,10 +1517,10 @@ fun TMTeclasStageScreen(
     Box(
         modifier = Modifier.fillMaxSize().background(palette.background)
     ) {
-    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
-    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
+    val menuStart = if (isLandscape && menuBarPosition == MenuBarPosition.LEFT) 64.dp else 8.dp
+    val menuEnd = if (isLandscape && menuBarPosition == MenuBarPosition.RIGHT) 64.dp else 8.dp
     val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 54.dp else 6.dp
-    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 6.dp
+    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM || (!isLandscape && (menuBarPosition == MenuBarPosition.LEFT || menuBarPosition == MenuBarPosition.RIGHT))) 54.dp else 6.dp
 
     Column(
         modifier = Modifier
