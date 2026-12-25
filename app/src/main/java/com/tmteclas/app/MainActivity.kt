@@ -541,6 +541,7 @@ class MainActivity : ComponentActivity() {
                                             safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
                                         }
                                         activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
+                                        activeQuickPadChannels.getOrPut(note) { mutableListOf() }.add(targetLayer.midiChannel)
                                         safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                         midiManager.sendNoteOn(targetLayer.midiChannel, note, vel.coerceIn(1, 127))
                                     }
@@ -552,8 +553,14 @@ class MainActivity : ComponentActivity() {
                                             if (pressedSlots.isEmpty()) activeQuickPadSlots.remove(note)
                                         }
                                     } else selectedSlot
+                                    val channelQueue = activeQuickPadChannels[note]
+                                    val releaseChannel = if (!channelQueue.isNullOrEmpty()) {
+                                        channelQueue.removeAt(channelQueue.lastIndex).also {
+                                            if (channelQueue.isEmpty()) activeQuickPadChannels.remove(note)
+                                        }
+                                    } else layers[releaseSlot.coerceIn(0, 7)].midiChannel
                                     safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
-                                    midiManager.sendNoteOff(layers[releaseSlot.coerceIn(0, 7)].midiChannel, note)
+                                    midiManager.sendNoteOff(releaseChannel, note)
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
