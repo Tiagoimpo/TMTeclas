@@ -102,6 +102,34 @@ void OboeAudioStream::processQueuedCommands() {
                 for (auto& font : soundFonts_) font.controlChange(command.a, command.b);
                 if (command.a == 1) for (auto& sampler : wavSamples_) sampler.setModulationWheel(command.b);
                 break;
+            case CommandType::LayerEnabled: {
+                const int slot = command.a;
+                if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
+                const bool enabled = command.b != 0;
+                core_.setLayerEnabled(slot, enabled);
+                if (!enabled) {
+                    voices_.allNotesOffForLayer(slot);
+                    soundFonts_[slot].allNotesOff();
+                    wavSamples_[slot].allNotesOff();
+                }
+                break;
+            }
+            case CommandType::LayerTranspose: {
+                const int slot = command.a;
+                if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
+                core_.setLayerTranspose(slot, command.value);
+                const float total = core_.getLayerConfig(slot).transpose + core_.getPitchBend();
+                soundFonts_[slot].setTranspose(total);
+                wavSamples_[slot].setTranspose(total);
+                break;
+            }
+            case CommandType::LayerGlide: {
+                const int slot = command.a;
+                if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
+                wavSamples_[slot].setMonophonicGlide(command.b != 0, command.value);
+                soundFonts_[slot].setMonophonicGlide(command.b != 0, command.value);
+                break;
+            }
             case CommandType::AllNotesOff:
                 core_.setSustain(false);
                 voices_.allNotesOff();
@@ -224,28 +252,19 @@ void OboeAudioStream::setEq(float bass, float mid, float treble) {
     eqTreble_.store(std::clamp(treble,-18.0f,18.0f));
 }
 void OboeAudioStream::setLayerEnabled(int slot,bool enabled) {
-    core_.setLayerEnabled(slot,enabled);
-    if(slot>=0&&slot<tmt::core::kMaxLayers&&!enabled){
-        voices_.allNotesOffForLayer(slot);
-        soundFonts_[slot].allNotesOff();
-        wavSamples_[slot].allNotesOff();
-    }
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    enqueueCommand({CommandType::LayerEnabled, slot, enabled ? 1 : 0, 0.0f});
 }
 void OboeAudioStream::setLayerVolume(int slot,float volume) { core_.setLayerVolume(slot,volume); }
 void OboeAudioStream::setLayerPan(int slot,float pan) { core_.setLayerPan(slot,pan); }
 void OboeAudioStream::setLayerTranspose(int slot,float semitones) {
-    core_.setLayerTranspose(slot,semitones);
-    if(slot>=0&&slot<tmt::core::kMaxLayers) {
-        const float totalTranspose=core_.getLayerConfig(slot).transpose+core_.getPitchBend();
-        soundFonts_[slot].setTranspose(totalTranspose);
-        wavSamples_[slot].setTranspose(totalTranspose);
-    }
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    enqueueCommand({CommandType::LayerTranspose, slot, 0, std::clamp(semitones, -48.0f, 48.0f)});
 }
 void OboeAudioStream::setLayerGlide(int slot,bool enabled,float glideTimeMs) {
-    if(slot>=0&&slot<tmt::core::kMaxLayers) {
-        wavSamples_[slot].setMonophonicGlide(enabled,glideTimeMs);
-        soundFonts_[slot].setMonophonicGlide(enabled,glideTimeMs);
-    }
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    enqueueCommand({CommandType::LayerGlide, slot, enabled ? 1 : 0,
+                    std::clamp(glideTimeMs, 0.0f, 2000.0f)});
 }
 void OboeAudioStream::setLayerPreset(int slot,int bank,int preset) {
     if(slot<0||slot>=tmt::core::kMaxLayers)return;
