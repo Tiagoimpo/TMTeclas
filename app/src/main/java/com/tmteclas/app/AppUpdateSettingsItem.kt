@@ -130,7 +130,7 @@ fun AppUpdateSettingsItem() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(if (progressKnown) "${(progress * 100).toInt()}% concluído" else "Recebendo APK...")
-                    if (progressKnown) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    if (progressKnown) LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
                     else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             },
