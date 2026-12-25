@@ -86,7 +86,13 @@ fun AppUpdateSettingsItem() {
         AlertDialog(
             onDismissRequest = { showConfirmation = false },
             title = { Text("Atualização disponível") },
-            text = { Text("Nova versão ${update!!.versionName} disponível. Deseja baixar e preparar a instalação?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Atual: ${BuildConfig.VERSION_NAME} → Nova: ${update!!.versionName}")
+                    if (update!!.releaseNotes.isNotBlank()) Text(update!!.releaseNotes)
+                    Text("O APK só será baixado após sua confirmação.")
+                }
+            },
             confirmButton = {
                 Button(onClick = {
                     val selected = update ?: return@Button
@@ -115,7 +121,7 @@ fun AppUpdateSettingsItem() {
                             downloadJob = null
                         }
                     }
-                }) { Text("BAIXAR") }
+                }) { Text("ATUALIZAR AGORA") }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showConfirmation = false }) { Text("CANCELAR") }
@@ -196,7 +202,6 @@ fun AppAutoUpdateChecker() {
             // Falha de rede é silenciosa na abertura; o botão manual continua disponível.
         } finally {
             checking = false
-            preferences.edit().putLong("next_auto_check_at", now + 6L * 60L * 60L * 1000L).apply()
         }
     }
 
@@ -227,9 +232,9 @@ fun AppAutoUpdateChecker() {
                                 progress = if (total > 0L) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
                             }
                             downloadedApk = file
+                            update = null
                             if (ApkUpdater.canInstallPackages(context)) {
                                 ApkUpdater.installApk(context, file)
-                                update = null
                             } else showPermission = true
                         } catch (_: CancellationException) {
                             status = "Download cancelado."
@@ -280,9 +285,17 @@ fun AppAutoUpdateChecker() {
             text = { Text("Permita a instalação de apps desconhecidos para o TM TECLAS. Depois volte ao app e toque em instalar atualização.") },
             confirmButton = {
                 Button(onClick = {
-                    showPermission = false
-                    ApkUpdater.openInstallPermissionSettings(context)
-                }) { Text("ABRIR PERMISSÃO") }
+                    val apk = downloadedApk
+                    if (apk != null && apk.exists() && ApkUpdater.canInstallPackages(context)) {
+                        showPermission = false
+                        ApkUpdater.installApk(context, apk)
+                    } else {
+                        showPermission = false
+                        ApkUpdater.openInstallPermissionSettings(context)
+                    }
+                }) {
+                    Text(if (ApkUpdater.canInstallPackages(context)) "INSTALAR AGORA" else "ABRIR PERMISSÃO")
+                }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showPermission = false }) { Text("AGORA NÃO") }
