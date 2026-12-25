@@ -5,6 +5,7 @@
 #include "../soundfont/SoundFontLoader.h"
 #include "../soundfont/SoundFontRegistry.h"
 #include "../voices/VoiceManager.h"
+#include "LockFreeMidiQueue.h"
 
 #include <oboe/Oboe.h>
 #include <atomic>
@@ -37,6 +38,7 @@ public:
 
     void noteOn(int midiNote, float velocity, int layer = 0);
     void noteOff(int midiNote, int layer = 0);
+    void allNotesOff();
     int getActiveVoiceCount();
 
     bool loadSoundFontSlot(int slotIndex, const std::string& path);
@@ -50,12 +52,25 @@ public:
     ) override;
 
 private:
+    enum class MidiEventType : uint8_t { NoteOn, NoteOff, ReleaseSustain, AllNotesOff };
+    struct MidiEvent {
+        MidiEventType type = MidiEventType::NoteOn;
+        int note = 0;
+        int layer = 0;
+        float velocity = 0.0f;
+        bool sustainDown = false;
+    };
+
+    bool enqueueMidiEvent(const MidiEvent& event);
+
     std::mutex streamMutex_;
     std::shared_ptr<oboe::AudioStream> stream_;
     std::atomic<bool> running_{false};
 
     tmt::core::EngineCore core_;
     tmt::voices::VoiceManager voices_;
+    LockFreeMidiQueue<MidiEvent, 1024> midiQueue_;
+    std::atomic<bool> midiQueueOverflow_{false};
     tmt::dsp::Eq3Band eq_;
     tmt::dsp::StereoReverb reverb_;
     tmt::sf::SoundFontRegistry registry_;
