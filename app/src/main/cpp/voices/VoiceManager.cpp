@@ -21,9 +21,14 @@ void VoiceManager::noteOn(int note,float velocity,int layer) {
 }
 void VoiceManager::noteOff(int note,bool sustain) {
     std::lock_guard<std::mutex> lock(mutex_);
-    for(auto&v:voices_)if(v.active&&v.note==note){
-        if(sustain){v.sustained=true;v.releasing=false;}
-        else{v.sustained=false;v.releasing=true;}
+    SynthVoice* oldest=nullptr;
+    for(auto&v:voices_) {
+        if(v.active&&v.note==note&&!v.releasing&&
+           (!oldest||v.age<oldest->age)) oldest=&v;
+    }
+    if(oldest) {
+        if(sustain){oldest->sustained=true;oldest->releasing=false;}
+        else{oldest->sustained=false;oldest->releasing=true;}
     }
 }
 void VoiceManager::noteOffForLayer(int note,int layer,bool sustain) {
