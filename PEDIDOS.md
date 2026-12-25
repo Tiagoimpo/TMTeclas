@@ -1,0 +1,35 @@
+# PEDIDOS — TM Teclas
+
+> Registro permanente de pedidos e ideias. Não apagar entradas: apenas atualizar o status e acrescentar histórico.
+> Branch de trabalho/build acompanhado: `feat/in-app-apk-updater`.
+> Critério de ✅: alteração no arquivo real + commit/push no branch + GitHub Actions verde para o commit correspondente. Build pendente nunca é ✅.
+> Inventário inicial reconstruído do histórico disponível em 25/12/2026; pedidos antigos podem ser acrescentados quando forem recuperados.
+
+## Status
+- ✅ Confirmado no build mais recente correspondente.
+- 🟡 Salvo/commitado no código, mas ainda sem confirmação no build mais recente.
+- ⚠️ Erro ou incompleto; requer correção.
+- ⬜ Na fila.
+
+## Pedidos
+
+| ID | Data | Pedido / resumo | Status | Evidência / observação |
+|---|---|---|---|---|
+| TM-001 | 25/12/2026 | Criar e manter este `PEDIDOS.md`, registrar todo pedido novo sem apagar histórico e aplicar o fluxo “CONTINUAR COM MEMÓRIA DE PEDIDOS”. | 🟡 | Este arquivo está sendo criado no branch `feat/in-app-apk-updater`; build Actions deste commit ainda precisa confirmar. |
+| TM-002 | 25/12/2026 | Biblioteca de timbres em grade compacta, separar bancos/pastas de timbres individuais, navegação por subpastas, seleção ativa, fechar visível, toque para atribuir ao slot de origem e duplo toque/USAR para confirmar e fechar; 10 temas persistentes que mudam o visual real da biblioteca. | ⚠️ | Código em `LiveStageUi.kt`, commit `33e7cdc6bfde0596110b347b0edcea6b7e9c2720`. Run `51851496941` falhou na compilação Kotlin em `LiveStageUi.kt:1622` (tokens `%rem`/sintaxe). Run `51851566351` estava em execução na última consulta. Não considerar compilado até run verde. |
+| TM-003 | 25/12/2026 | Corrigir a navegação de retorno da biblioteca de bancos/pastas, incluindo retorno ao nível raiz. | 🟡 | Correção incluída no commit `33e7cdc6bfde0596110b347b0edcea6b7e9c2720`; aguarda build verde do commit atual. |
+| TM-004 | 25/12/2026 | Criar mini displays OLED nos cabeçalhos dos canais/faders e no Master, com identificação do slot/canal, nome do timbre e nível de volume. | 🟡 | Código commitado anteriormente; houve build verde em run anterior, mas ainda não há confirmação do build mais recente que inclui o conjunto atual. Indicadores de atividade MIDI real não devem ser presumidos. |
+| TM-005 | 25/12/2026 | Ajustar o segundo teclado em retrato: posição centro-baixo, tamanho/altura mais confortável e controles proporcionais. | 🟡 | Alterações registradas no código em commits anteriores; confirmar no build mais recente e no aparelho. |
+| TM-006 | 23/12/2026 | Implementar atualização do app por dentro das Configurações, com verificação/baixar atualização e fluxo de instalação. | 🟡 | PR #7 / workflow de APK no branch atual; builds anteriores do workflow passaram, mas a compilação atual da biblioteca está pendente/falhou em run anterior. Não publicar/instalar APK sem validar assinatura compatível com a versão instalada. |
+| TM-007 | 24/12/2026 | Ao abrir o app, não carregar timbres de fábrica nos faders; deixar somente os timbres que o usuário adicionou ou selecionou. | ⬜ | Pedido registrado para implementação e validação; preservar seleção/carregamento de timbres do usuário. |
+| TM-008 | 25/12/2026 | Revisão visual geral da interface: menu lateral mais compacto, alinhamento, espaçamentos e acabamento de produto final, mantendo tema escuro/ciano. | ⬜ | Ideia registrada; executar depois de corrigir e validar a compilação prioritária. |
+| TM-009 | 25/12/2026 | Ajustes visuais da aba SEGUNDO TECLADO em retrato e revisão das telas sem alterar áudio, MIDI ou lógica de execução. | 🟡 | Pedido visual descrito e parcialmente implementado em alterações anteriores; revisar no aparelho após build verde. |
+
+## Regras de execução
+1. Toda ideia nova entra primeiro aqui com novo ID, data e status ⬜.
+2. Ao receber “CONTINUAR”, ler este arquivo e conferir arquivos reais, branch, último commit e GitHub Actions antes de agir.
+3. Primeiro apresentar o quadro de status; depois executar o próximo ⬜ ou corrigir o ⚠️ prioritário.
+4. Nunca marcar ✅ só por escrever código. Exigir arquivo atualizado, commit/push no branch de build e run verde do GitHub Actions para o commit.
+5. Nunca apagar pedidos; atualizar status, evidências e observações mantendo o histórico.
+6. Ao finalizar cada etapa, informar o caminho exato dentro do app para conferir a mudança.
+7. Se o build ainda não rodou ou estiver em andamento, declarar isso explicitamente.
