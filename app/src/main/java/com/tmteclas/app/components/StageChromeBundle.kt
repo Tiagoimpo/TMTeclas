@@ -177,30 +177,6 @@ private fun AlignedChannelFaderCard(
 
         Spacer(Modifier.height(4.dp))
 
-        // Nome do timbre logo acima do fader -> abre a galeria de timbres ao tocar
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(7.dp))
-                .background(Color(0xFF131D2B))
-                .border(0.5.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
-                .clickable(onClick = onOpenToneGallery)
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (state.isMaster) "SAÍDA" else state.toneName,
-                color = Color(0xFFF8FAFC),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Spacer(Modifier.height(4.dp))
-
         // Indicador ao vivo de subindo / descendo / percentual
         val statusText = when (moveDirection) {
             1 -> "▲ +${deltaPercent.coerceAtLeast(1)}%"
