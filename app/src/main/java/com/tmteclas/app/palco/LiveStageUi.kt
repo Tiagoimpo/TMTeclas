@@ -1440,6 +1440,85 @@ private fun MacStyleMenuBar(
 }
 
 @Composable
+private fun ChannelOledMiniDisplay(
+    slotLabel: String,
+    midiChannelLabel: String,
+    toneName: String,
+    volume: Float,
+    selected: Boolean,
+    empty: Boolean,
+    activity: Boolean = false,
+    onOpenLibrary: (() -> Unit)? = null
+) {
+    val accent = if (selected) OledPalette.AccentCyan else OledPalette.TextSecondary
+    val textPrimary = if (empty) OledPalette.TextSecondary.copy(alpha = 0.62f) else OledPalette.TextPrimary
+    val clampedVolume = volume.coerceIn(0f, 1f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF050B12))
+            .border(
+                width = if (selected) 1.dp else 0.7.dp,
+                color = if (selected) OledPalette.AccentCyan.copy(alpha = 0.72f) else OledPalette.BorderSubtle,
+                shape = RoundedCornerShape(6.dp)
+            )
+            .then(if (onOpenLibrary != null) Modifier.clickable(onClick = onOpenLibrary) else Modifier)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(slotLabel, color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+            Text(midiChannelLabel, color = OledPalette.TextSecondary, fontSize = 6.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(if (activity) OledPalette.AccentGreen else Color(0xFF263341))
+                    .border(0.5.dp, if (activity) OledPalette.AccentGreen else Color(0xFF465363), CircleShape)
+            )
+        }
+        Text(
+            text = toneName.ifBlank { "---" },
+            color = textPrimary,
+            fontSize = 7.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = "${(clampedVolume * 100).roundToInt()}%",
+            color = textPrimary,
+            fontSize = 8.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color(0xFF1A2733))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clampedVolume)
+                    .fillMaxHeight()
+                    .background(if (selected) OledPalette.AccentCyan else OledPalette.AccentGreen)
+            )
+        }
+    }
+}
+
+@Composable
 private fun ModulesAndFadersScreen(
     layers: List<LayerUiState>,
     selectedSlotIndex: Int,
@@ -1472,12 +1551,17 @@ private fun ModulesAndFadersScreen(
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
                     Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).clickable { onSelectSlot(layer.index); pickerSlot = layer.index }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "Selecionar timbre" }, color = palette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                            Text("ABRIR BIBLIOTECA", color = palette.AccentCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        val cleanToneName = layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim()
+                        val isEmptyTone = cleanToneName.isBlank() || cleanToneName.equals("Sem timbre", ignoreCase = true)
+                        ChannelOledMiniDisplay(
+                            slotLabel = String.format("%02d", layer.index + 1),
+                            midiChannelLabel = "CH${layer.index + 1}",
+                            toneName = if (isEmptyTone) "---" else cleanToneName,
+                            volume = layer.volume,
+                            selected = selected,
+                            empty = isEmptyTone,
+                            onOpenLibrary = { onSelectSlot(layer.index); pickerSlot = layer.index }
+                        )
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
                         Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
@@ -1485,8 +1569,14 @@ private fun ModulesAndFadersScreen(
                     }
                 }
                 Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("MASTER", color = palette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("${(masterVolume * 100).roundToInt()}%", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    ChannelOledMiniDisplay(
+                        slotLabel = "MASTER",
+                        midiChannelLabel = "---",
+                        toneName = "SAÍDA GERAL",
+                        volume = masterVolume,
+                        selected = true,
+                        empty = false
+                    )
                     VerticalConsoleFader(value = masterVolume, onValueChange = onChangeMasterVolume, accentColor = palette.AccentCyan, modifier = Modifier.weight(1f).fillMaxWidth())
                     Text("GERAL", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
