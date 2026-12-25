@@ -50,6 +50,7 @@ class MidiControllerManager(
     private val portReceiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
             val end = (offset + count).coerceAtMost(msg.size)
+            val dispatches = ArrayList<() -> Unit>()
             synchronized(parserLock) {
                 for (index in offset.coerceAtLeast(0) until end) {
                     val value = msg[index].toInt() and 0xFF
@@ -64,7 +65,7 @@ class MidiControllerManager(
                         pendingDataCount = 0
                         inSystemExclusive = false
                         systemBytesRemaining = 0
-                        mainHandler.post { onMidiSystemReset() }
+                        dispatches.add { onMidiSystemReset() }
                         continue
                     }
                     if (value >= 0xF8) {
@@ -135,28 +136,38 @@ class MidiControllerManager(
                         pendingData1 = value and 0x7F
                         pendingDataCount = 1
                     } else {
-                        dispatchMidiMessage(status, pendingData1, value and 0x7F)
+                        dispatchMidiMessage(status, pendingData1, value and 0x7F, dispatches)
                         pendingDataCount = 0
                         pendingData1 = -1
                     }
                     if (required == 1 && pendingDataCount == 1) {
-                        dispatchMidiMessage(status, pendingData1, 0)
+                        dispatchMidiMessage(status, pendingData1, 0, dispatches)
                         pendingDataCount = 0
                         pendingData1 = -1
                     }
                     pendingStatus = runningStatus
                 }
             }
+            if (dispatches.isNotEmpty()) {
+                // Um único envio por bloco recebido reduz a pressão na fila da UI
+                // sem alterar a ordem das mensagens MIDI nem executar estado Compose em background.
+                mainHandler.post { dispatches.forEach { it() } }
+            }
         }
     }
 
-    private fun dispatchMidiMessage(status: Int, data1: Int, data2: Int) {
+    private fun dispatchMidiMessage(
+        status: Int,
+        data1: Int,
+        data2: Int,
+        dispatches: MutableList<() -> Unit>
+    ) {
         val type = status and 0xF0
         val channel = status and 0x0F
         when (type) {
             0x90 -> {
                 // Prioriza Note On/Off sobre atualizações visuais pendentes.
-                mainHandler.post {
+                dispatches.add {
                     onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, data2,
                         if (data2 > 0) "Nota $data1 • Vel $data2 • Ch ${channel + 1}"
                         else "Nota $data1 OFF • Ch ${channel + 1}"))
@@ -164,25 +175,25 @@ class MidiControllerManager(
                     else onMidiNoteOff(data1, channel)
                 }
             }
-            0x80 -> mainHandler.post {
+            0x80 -> dispatches.add {
                 onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, 0,
                     "Nota $data1 OFF • Ch ${channel + 1}"))
                 onMidiNoteOff(data1, channel)
             }
-            0xB0 -> mainHandler.post {
+            0xB0 -> dispatches.add {
                 onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
                     "CC $data1: $data2 • Ch ${channel + 1}"))
                 onMidiControlChange(data1, channel, data2)
             }
             0xE0 -> {
                 val bend14Bit = (data2 shl 7) or data1
-                mainHandler.post {
+                dispatches.add {
                     onLastMidiEvent(LastMidiEvent("PITCH_BEND", 0xE0, channel, bend14Bit,
                         "Pitch Bend: $bend14Bit • Ch ${channel + 1}"))
                     onMidiPitchBend(channel, bend14Bit)
                 }
             }
-            0xC0 -> mainHandler.post {
+            0xC0 -> dispatches.add {
                 onLastMidiEvent(LastMidiEvent("PROGRAM", data1, channel, data1,
                     "Program Change: ${data1 + 1} • Ch ${channel + 1}"))
                 onMidiProgramChange(channel, data1)
