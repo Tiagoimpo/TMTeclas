@@ -1654,18 +1654,22 @@ fun TMTeclasStageScreen(
                 } else Modifier
             )
     ) {
-    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
-    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
-    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 54.dp else 6.dp
-    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 6.dp
+    // Layout compacto em paisagem: libera mais área útil e permite rolar a tela inteira.
+    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 58.dp else 6.dp
+    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 58.dp else 6.dp
+    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 42.dp else 4.dp
+    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 42.dp else 4.dp
+    val screenPadding = if (isLandscape) 3.dp else 8.dp
+    val sectionSpacing = if (isLandscape) 3.dp else 6.dp
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(start = menuStart, end = menuEnd, top = menuTop, bottom = menuBottom)
             .background(palette.background)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = screenPadding, vertical = if (isLandscape) 3.dp else 6.dp),
+        verticalArrangement = Arrangement.spacedBy(sectionSpacing)
     ) {
         // Cabeçalho do palco: marca, seção atual, tema e status MIDI
         Row(
@@ -1785,11 +1789,8 @@ fun TMTeclasStageScreen(
 
         // Conteúdo único do PALCO com mesa, efeitos, controles de teclado, pads e segundo teclado
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(sectionSpacing)
         ) {
             // Knobs de Canal + Master FX
             Card(
@@ -2112,7 +2113,7 @@ fun TMTeclasStageScreen(
             CustomizablePianoKeyboard(
                 onNoteOn = onTriggerQuickPad,
                 onNoteOff = onReleaseQuickPad,
-                height = keyboardHeightDp.dp,
+                height = if (isLandscape) keyboardHeightDp.coerceAtMost(82).dp else keyboardHeightDp.dp,
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
                 keyFormat = keyboardFormat,
