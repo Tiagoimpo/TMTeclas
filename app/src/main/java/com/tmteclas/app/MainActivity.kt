@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
                 DirectApkUpdateButton()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
-                val midiChannelPrefs = remember(context) { context.getSharedPreferences("tmteclas_midi_channels", Context.MODE_PRIVATE) }
+                val midiChannelPrefs = remember(context) { context.getSharedPreferences("tmteclas_midi_channels", android.content.Context.MODE_PRIVATE) }
 
                 val layers = remember {
                     mutableStateListOf<LayerUiState>().apply {
