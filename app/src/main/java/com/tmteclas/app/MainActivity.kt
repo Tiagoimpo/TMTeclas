@@ -441,6 +441,9 @@ class MainActivity : ComponentActivity() {
                                 onSetBassGlide = { slotIdx, enabled, glideMs ->
                                     safeAudio { AudioBridge.nativeSetLayerGlide(slotIdx, enabled, glideMs) }
                                 },
+                                onSetBassPreset = { slotIdx, preset ->
+                                    safeAudio { AudioBridge.nativeSetLayerPreset(slotIdx, preset) }
+                                },
                                 onTriggerQuickPad = { note, vel ->
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[selectedSlot]
