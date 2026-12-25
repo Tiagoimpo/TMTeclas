@@ -49,6 +49,10 @@ bool SoundFontLoader::loadSoundFont(const std::string& path, float sampleRate) {
     if (tsf_) tsf_close(tsf_);
     tsf_ = loaded;
     loadedPath_ = path;
+    sampleRate_ = outputRate;
+    activeKeyNote_ = soundingNote_ = -1;
+    glideRemainingFrames_ = 0;
+    baseTranspose_ = glideBend_ = targetGlideBend_ = 0.0f;
     tsf_channel_set_bank_preset(tsf_, kTsfChannel, 0, 0);
     loaded_.store(true);
     return true;
@@ -83,62 +87,31 @@ void SoundFontLoader::setPreset(int bank, int preset) {
 
 void SoundFontLoader::setTranspose(float semitones) {
     std::lock_guard<std::mutex> lock(mutex_);
+    baseTranspose_ = std::clamp(semitones, -48.0f, 48.0f);
 #if TM_HAS_TSF
     if (tsf_) {
         tsf_channel_set_pitchrange(tsf_, kTsfChannel, 48.0f);
-        const int wheel = std::clamp(static_cast<int>(8192.0f + (semitones / 48.0f) * 8192.0f), 0, 16383);
+        const float total = std::clamp(baseTranspose_ + glideBend_, -48.0f, 48.0f);
+        const int wheel = std::clamp(static_cast<int>(8192.0f + (total / 48.0f) * 8192.0f), 0, 16383);
         tsf_channel_set_pitchwheel(tsf_, kTsfChannel, wheel);
     }
-#else
-    (void)semitones;
 #endif
 }
 
-void SoundFontLoader::setSustain(bool down) {
+void SoundFontLoader::setMonophonicGlide(bool enabled, float glideTimeMs) {
     std::lock_guard<std::mutex> lock(mutex_);
+    monophonicGlide_ = enabled;
+    glideTimeMs_ = std::clamp(glideTimeMs, 0.0f, 2000.0f);
+    if (!enabled) {
+        activeKeyNote_ = soundingNote_ = -1;
+        glideRemainingFrames_ = 0;
+        glideBend_ = targetGlideBend_ = 0.0f;
 #if TM_HAS_TSF
-    if (tsf_) tsf_channel_set_sustain(tsf_, kTsfChannel, down ? 1 : 0);
-#else
-    (void)down;
+        if (tsf_) {
+            const int wheel = std::clamp(static_cast<int>(8192.0f + (baseTranspose_ / 48.0f) * 8192.0f), 0, 16383);
+            tsf_channel_set_pitchwheel(tsf_, kTsfChannel, wheel);
+        }
 #endif
-}
-
-void SoundFontLoader::allNotesOff() {
-    std::lock_guard<std::mutex> lock(mutex_);
-#if TM_HAS_TSF
-    if (tsf_) tsf_channel_sounds_off_all(tsf_, kTsfChannel);
-#endif
-}
-
-void SoundFontLoader::noteOn(int note, float velocity) {
-    std::lock_guard<std::mutex> lock(mutex_);
-#if TM_HAS_TSF
-    if (tsf_ && note >= 0 && note <= 127 && velocity > 0.0f)
-        tsf_channel_note_on(tsf_, kTsfChannel, note, std::clamp(velocity, 0.0f, 1.0f));
-#else
-    (void)note; (void)velocity;
-#endif
-}
-
-void SoundFontLoader::noteOff(int note) {
-    std::lock_guard<std::mutex> lock(mutex_);
-#if TM_HAS_TSF
-    if (tsf_ && note >= 0 && note <= 127) tsf_channel_note_off(tsf_, kTsfChannel, note);
-#else
-    (void)note;
-#endif
-}
-
-void SoundFontLoader::renderSamples(float* buffer, int frames) {
-    if (!buffer || frames <= 0) return;
-    std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-    if (!lock.owns_lock()) {
-        std::fill(buffer, buffer + frames * 2, 0.0f);
-        return;
     }
-#if TM_HAS_TSF
-    if (tsf_) { tsf_render_float(tsf_, buffer, frames, 0); return; }
-#endif
-    std::fill(buffer, buffer + frames * 2, 0.0f);
 }
-} // namespace tmt::sf
+
