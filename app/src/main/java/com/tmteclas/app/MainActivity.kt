@@ -211,6 +211,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                fun clearMidiPerformanceState() {
+                    activeMidiInputSlots.clear()
+                    activeMidiMappedSustainSlots.clear()
+                    activeMidiMappedSustainCounts.fill(0)
+                    activeMidiCcSustainSlots.fill(false)
+                }
+
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
                     val norm = (value0To127 / 127f).coerceIn(0f, 1f)
                     val sIdx = rule.slotIndex.coerceIn(0, 7)
@@ -250,6 +257,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "PANIC" -> {
                             if (isNoteOn || value0To127 >= 64) {
+                                clearMidiPerformanceState()
                                 safeAudio { AudioBridge.nativeAllNotesOff() }
                             }
                         }
