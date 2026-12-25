@@ -9,6 +9,111 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 namespace tmt::audio {
+OboeAudioStream::OboeAudioStream() {
+    for (size_t i = 0; i < kCommandQueueCapacity; ++i)
+        commandQueue_[i].sequence.store(i, std::memory_order_relaxed);
+}
+
+bool OboeAudioStream::enqueueCommand(const AudioCommand& command) {
+    CommandCell* cell;
+    size_t position = enqueuePosition_.load(std::memory_order_relaxed);
+    for (;;) {
+        cell = &commandQueue_[position & (kCommandQueueCapacity - 1)];
+        const size_t sequence = cell->sequence.load(std::memory_order_acquire);
+        const intptr_t difference = static_cast<intptr_t>(sequence) - static_cast<intptr_t>(position);
+        if (difference == 0) {
+            if (enqueuePosition_.compare_exchange_weak(position, position + 1,
+                    std::memory_order_relaxed, std::memory_order_relaxed)) break;
+        } else if (difference < 0) {
+            commandOverflow_.store(true, std::memory_order_release);
+            return false;
+        } else position = enqueuePosition_.load(std::memory_order_relaxed);
+    }
+    cell->command = command;
+    cell->sequence.store(position + 1, std::memory_order_release);
+    return true;
+}
+
+bool OboeAudioStream::dequeueCommand(AudioCommand& command) {
+    CommandCell* cell;
+    size_t position = dequeuePosition_.load(std::memory_order_relaxed);
+    for (;;) {
+        cell = &commandQueue_[position & (kCommandQueueCapacity - 1)];
+        const size_t sequence = cell->sequence.load(std::memory_order_acquire);
+        const intptr_t difference = static_cast<intptr_t>(sequence) - static_cast<intptr_t>(position + 1);
+        if (difference == 0) {
+            if (dequeuePosition_.compare_exchange_weak(position, position + 1,
+                    std::memory_order_relaxed, std::memory_order_relaxed)) break;
+        } else if (difference < 0) return false;
+        else position = dequeuePosition_.load(std::memory_order_relaxed);
+    }
+    command = cell->command;
+    cell->sequence.store(position + kCommandQueueCapacity, std::memory_order_release);
+    return true;
+}
+
+void OboeAudioStream::processQueuedCommands() {
+    AudioCommand command;
+    while (dequeueCommand(command)) {
+        switch (command.type) {
+            case CommandType::NoteOn: {
+                const int layer = command.a, note = command.b;
+                if (layer < 0 || layer >= tmt::core::kMaxLayers || note < 0 || note > 127) break;
+                const auto cfg = core_.getLayerConfig(layer);
+                if (!cfg.enabled || cfg.gain <= 0.0001f) break;
+                const float velocity = clamp01(command.value);
+                if (wavSamples_[layer].isLoaded()) wavSamples_[layer].noteOn(note, velocity, static_cast<float>(core_.getSampleRate()));
+                else if (soundFonts_[layer].isLoaded()) soundFonts_[layer].noteOn(note, velocity);
+                else voices_.noteOn(note, velocity, layer);
+                break;
+            }
+            case CommandType::NoteOff: {
+                const int layer = command.a, note = command.b;
+                if (layer < 0 || layer >= tmt::core::kMaxLayers || note < 0 || note > 127) break;
+                soundFonts_[layer].noteOff(note);
+                wavSamples_[layer].noteOff(note);
+                voices_.noteOffForLayer(note, layer, core_.isSustainDown());
+                break;
+            }
+            case CommandType::Sustain: {
+                const bool down = command.a != 0;
+                core_.setSustain(down);
+                for (auto& font : soundFonts_) font.setSustain(down);
+                for (auto& sampler : wavSamples_) sampler.setSustain(down);
+                if (!down) voices_.releaseSustainedNotes();
+                break;
+            }
+            case CommandType::PitchBend: {
+                core_.setPitchBend(std::clamp(command.value, -2.0f, 2.0f));
+                for (int i = 0; i < tmt::core::kMaxLayers; ++i) {
+                    const auto cfg = core_.getLayerConfig(i);
+                    soundFonts_[i].setTranspose(cfg.transpose + core_.getPitchBend());
+                    wavSamples_[i].setTranspose(cfg.transpose + core_.getPitchBend());
+                }
+                break;
+            }
+            case CommandType::ControlChange:
+                if (command.a < 0 || command.a > 127 || command.b < 0 || command.b > 127) break;
+                for (auto& font : soundFonts_) font.controlChange(command.a, command.b);
+                if (command.a == 1) for (auto& sampler : wavSamples_) sampler.setModulationWheel(command.b);
+                break;
+            case CommandType::AllNotesOff:
+                core_.setSustain(false);
+                voices_.allNotesOff();
+                for (auto& font : soundFonts_) { font.setSustain(false); font.allNotesOff(); }
+                for (auto& sampler : wavSamples_) sampler.allNotesOff();
+                break;
+        }
+    }
+    if (commandOverflow_.exchange(false, std::memory_order_acq_rel)) {
+        // Recover from queue saturation so a dropped Note Off cannot leave hanging notes.
+        core_.setSustain(false);
+        voices_.allNotesOff();
+        for (auto& font : soundFonts_) { font.setSustain(false); font.allNotesOff(); }
+        for (auto& sampler : wavSamples_) sampler.allNotesOff();
+    }
+}
+
 namespace {
 constexpr double kTwoPi = 6.28318530717958647692;
 inline float clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
@@ -94,23 +199,14 @@ void OboeAudioStream::setMasterVolume(float v) { core_.setMasterVolume(v); }
 float OboeAudioStream::getMasterVolume() const { return core_.getMasterVolume(); }
 
 void OboeAudioStream::setPitchBend(float semitones) {
-    core_.setPitchBend(semitones);
-    for (int i=0;i<tmt::core::kMaxLayers;++i) {
-        const auto cfg=core_.getLayerConfig(i);
-        soundFonts_[i].setTranspose(cfg.transpose + core_.getPitchBend());
-        wavSamples_[i].setTranspose(cfg.transpose + core_.getPitchBend());
-    }
+    enqueueCommand({CommandType::PitchBend, 0, 0, std::clamp(semitones, -2.0f, 2.0f)});
 }
 void OboeAudioStream::setSustain(bool down) {
-    core_.setSustain(down);
-    for (auto& font : soundFonts_) font.setSustain(down);
-    for (auto& sampler : wavSamples_) sampler.setSustain(down);
-    if (!down) voices_.releaseSustainedNotes();
+    enqueueCommand({CommandType::Sustain, down ? 1 : 0, 0, 0.0f});
 }
 void OboeAudioStream::setMidiControlChange(int controller,int value) {
     if(controller<0||controller>127||value<0||value>127)return;
-    for(auto& font:soundFonts_) font.controlChange(controller,value);
-    if(controller==1) for(auto& sampler:wavSamples_) sampler.setModulationWheel(value);
+    enqueueCommand({CommandType::ControlChange, controller, value, 0.0f});
 }
 void OboeAudioStream::setReverbMix(float mix) { core_.setReverbMix(mix); }
 void OboeAudioStream::setEq(float bass, float mid, float treble) {
@@ -149,24 +245,14 @@ void OboeAudioStream::setLayerPreset(int slot,int bank,int preset) {
 }
 void OboeAudioStream::noteOn(int note,float velocity,int layer) {
     if(layer<0||layer>=tmt::core::kMaxLayers||note<0||note>127)return;
-    const auto cfg=core_.getLayerConfig(layer);
-    if(!cfg.enabled||cfg.gain<=0.0001f)return;
-    const float vel=clamp01(velocity);
-    if(wavSamples_[layer].isLoaded()) wavSamples_[layer].noteOn(note,vel,static_cast<float>(core_.getSampleRate()));
-    else if(soundFonts_[layer].isLoaded()) soundFonts_[layer].noteOn(note,vel);
-    else voices_.noteOn(note,vel,layer);
+    enqueueCommand({CommandType::NoteOn, layer, note, clamp01(velocity)});
 }
 void OboeAudioStream::noteOff(int layer,int note) {
-    if(layer<0||layer>=tmt::core::kMaxLayers)return;
-    soundFonts_[layer].noteOff(note);
-    wavSamples_[layer].noteOff(note);
-    voices_.noteOffForLayer(note,layer,core_.isSustainDown());
+    if(layer<0||layer>=tmt::core::kMaxLayers||note<0||note>127)return;
+    enqueueCommand({CommandType::NoteOff, layer, note, 0.0f});
 }
 void OboeAudioStream::allNotesOff() {
-    core_.setSustain(false);
-    voices_.allNotesOff();
-    for(auto& font:soundFonts_){font.setSustain(false);font.allNotesOff();}
-    for(auto& sampler:wavSamples_)sampler.allNotesOff();
+    enqueueCommand({CommandType::AllNotesOff, 0, 0, 0.0f});
 }
 int OboeAudioStream::getActiveVoiceCount() { return voices_.activeVoiceCount(); }
 
@@ -214,6 +300,8 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const int frames=static_cast<int>(numFrames);
     std::fill(out,out+frames*2,0.0f);
     if(!running_.load()||frames>kMaxCallbackFrames)return oboe::DataCallbackResult::Continue;
+
+    processQueuedCommands();
 
     for(auto& scratch:layerScratch_)
         std::fill(scratch.begin(),scratch.begin()+frames*2,0.0f);
