@@ -56,6 +56,8 @@ class MidiControllerManager(
                             pendingStatus = -1
                             pendingData1 = -1
                             pendingDataCount = 0
+                            inSystemExclusive = false
+                            systemBytesRemaining = 0
                             mainHandler.postAtFrontOfQueue {
                                 onMidiDisconnected()
                                 onMidiPitchBend(0, 8192)
