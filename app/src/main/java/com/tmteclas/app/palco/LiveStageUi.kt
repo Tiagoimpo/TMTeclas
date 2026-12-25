@@ -122,6 +122,11 @@ private enum class MenuBarPosition(val label: String) {
     RIGHT("Direita")
 }
 
+private enum class ScreenBorderStyle(val label: String) {
+    SLIM_DARK("Slim Dark"),
+    NONE("Sem borda")
+}
+
 private enum class KeyFormat(val label: String) {
     CLASSIC("CLÁSSICO"),
     ROUNDED("ARREDONDADO"),
@@ -1508,6 +1513,16 @@ fun TMTeclasStageScreen(
             }.getOrDefault(MenuBarPosition.TOP)
         )
     }
+    var screenBorderStyle by remember {
+        mutableStateOf(
+            runCatching {
+                ScreenBorderStyle.valueOf(
+                    menuPrefs.getString("screen_border", ScreenBorderStyle.SLIM_DARK.name)
+                        ?: ScreenBorderStyle.SLIM_DARK.name
+                )
+            }.getOrDefault(ScreenBorderStyle.SLIM_DARK)
+        )
+    }
     var showMenuSettings by remember { mutableStateOf(false) }
     var showMenuBar by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
@@ -1563,7 +1578,14 @@ fun TMTeclasStageScreen(
     }
 
     Box(
-        modifier = Modifier.fillMaxSize().background(palette.background)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.background)
+            .then(
+                if (screenBorderStyle == ScreenBorderStyle.SLIM_DARK) {
+                    Modifier.border(1.dp, Color(0xFF252B33), RoundedCornerShape(10.dp))
+                } else Modifier
+            )
     ) {
     val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
     val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
@@ -2157,6 +2179,30 @@ fun TMTeclasStageScreen(
                 ) {
                     Text("POSIÇÃO DA MENU BAR", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                     Text("Escolha onde a barra de menus deve aparecer.", color = palette.textSecondary, fontSize = 11.sp)
+
+                    HorizontalDivider(color = OledPalette.BorderSubtle)
+                    Text("BORDA DAS TELAS", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Escolha o acabamento visual aplicado às telas do aplicativo.", color = palette.textSecondary, fontSize = 11.sp)
+                    ScreenBorderStyle.entries.forEach { option ->
+                        val selected = screenBorderStyle == option
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.14f) else OledPalette.SurfaceCard)
+                                .border(1.dp, if (selected) palette.accentPrimary else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    screenBorderStyle = option
+                                    menuPrefs.edit().putString("screen_border", option.name).apply()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(option.label, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            if (selected) Text("✓", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
                     MenuBarPosition.entries.forEach { option ->
                         val selected = menuBarPosition == option
                         Row(
