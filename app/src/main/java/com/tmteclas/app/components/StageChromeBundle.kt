@@ -149,11 +149,7 @@ private fun AlignedChannelFaderCard(
         label = "cardBorder"
     )
 
-    val activeBarColor = when {
-        state.isMaster -> accentColor
-        moveDirection == -1 -> Color(0xFFF59E0B)
-        else -> Color(0xFF22C55E)
-    }
+    val activeBarColor = accentColor
 
     val shape = RoundedCornerShape(16.dp)
 
@@ -225,6 +221,7 @@ private fun AlignedChannelFaderCard(
                 modifier = Modifier
                     .width(8.dp)
                     .fillMaxHeight(animatedFill)
+                    .align(Alignment.BottomCenter)
                     .clip(RoundedCornerShape(999.dp))
                     .background(
                         Brush.verticalGradient(
@@ -233,16 +230,24 @@ private fun AlignedChannelFaderCard(
                     )
             )
 
+            // O cursor fica ancorado no topo do preenchimento. Isso evita
+            // converter pixels em dp e deslocar o cap para fora da trilha.
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.76f)
-                    .height(10.dp)
-                    .align(Alignment.BottomCenter)
-                    .offset(y = -((trackHeightPx * animatedFill).toInt() / 2).dp.coerceAtLeast(0.dp))
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(Color(0xFFF8FAFC))
-                    .border(1.dp, activeBarColor, RoundedCornerShape(5.dp))
-            )
+                    .fillMaxHeight(animatedFill)
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.72f)
+                        .height(9.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Color(0xFFE2E8F0))
+                        .border(1.dp, activeBarColor, RoundedCornerShape(5.dp))
+                )
+            }
         }
 
         Spacer(Modifier.height(6.dp))
