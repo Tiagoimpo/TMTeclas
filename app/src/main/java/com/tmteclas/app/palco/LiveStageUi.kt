@@ -1265,7 +1265,8 @@ private fun MacMenuButton(
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -1278,7 +1279,8 @@ private fun MacStyleMenuBar(
     onSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vertical = position == MenuBarPosition.LEFT || position == MenuBarPosition.RIGHT
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val vertical = isLandscape && (position == MenuBarPosition.LEFT || position == MenuBarPosition.RIGHT)
     val shell = modifier
         .clip(RoundedCornerShape(12.dp))
         .background(Color(0xF21A222D))
@@ -1287,7 +1289,7 @@ private fun MacStyleMenuBar(
 
     if (vertical) {
         Column(
-            modifier = shell.width(70.dp).verticalScroll(rememberScrollState()),
+            modifier = shell.width(56.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
@@ -1990,7 +1992,8 @@ fun TMTeclasStageScreen(
         }
     }
 
-    val menuAlignment = when (menuBarPosition) {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val menuAlignment = if (!isLandscape && (menuBarPosition == MenuBarPosition.LEFT || menuBarPosition == MenuBarPosition.RIGHT)) Alignment.BottomCenter else when (menuBarPosition) {
         MenuBarPosition.TOP -> Alignment.TopCenter
         MenuBarPosition.BOTTOM -> Alignment.BottomCenter
         MenuBarPosition.LEFT -> Alignment.CenterStart
@@ -2030,7 +2033,9 @@ fun TMTeclasStageScreen(
         )
     }
 
-    if (showMenuBar) MacStyleMenuBar(
+    if (showMenuBar) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.58f)).clickable { showMenuBar = false })
+        MacStyleMenuBar(
         position = menuBarPosition,
         accent = palette.accentPrimary,
         modifier = Modifier.align(menuAlignment),
@@ -2061,7 +2066,8 @@ fun TMTeclasStageScreen(
             }
         },
         onSettings = { showMenuSettings = true }
-    )
+        )
+    }
 
     if (showMenuSettings) {
         Dialog(onDismissRequest = { showMenuSettings = false }) {
