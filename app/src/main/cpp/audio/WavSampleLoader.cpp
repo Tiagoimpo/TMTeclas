@@ -112,6 +112,9 @@ void WavSampleLoader::allNotesOff(){
     std::lock_guard<std::mutex> lock(mutex_);for(auto&v:voices_)v=Voice{};sustainDown_=false;
 }
 void WavSampleLoader::setTranspose(float semitones){transpose_.store(std::clamp(semitones,-48.0f,48.0f));}
+void WavSampleLoader::setModulationWheel(int value){
+    modulationDepth_.store(std::clamp(value,0,127)/127.0f*0.5f);
+}
 void WavSampleLoader::setMonophonicGlide(bool enabled,float glideTimeMs){
     monophonicGlide_.store(enabled);
     glideTimeMs_.store(std::clamp(glideTimeMs,0.0f,2000.0f));
@@ -136,7 +139,12 @@ void WavSampleLoader::renderSamples(float*out,int frames,float outputRate){
                 --v.glideRemainingFrames;
                 if(v.glideRemainingFrames==0) v.baseIncrement=v.targetIncrement;
             }
-            const double step=v.baseIncrement*transpose;
+            // CC1 aplica vibrato gradual, com profundidade de até meio semitom.
+            const double vibratoDepth=modulationDepth_.load();
+            const double vibrato=std::sin(v.vibratoPhase)*vibratoDepth;
+            const double step=v.baseIncrement*transpose*std::pow(2.0,vibrato/12.0);
+            v.vibratoPhase+=kTwoPi*5.2/static_cast<double>(std::max(1000.0f,outputRate));
+            if(v.vibratoPhase>=kTwoPi)v.vibratoPhase-=kTwoPi;
             if(v.releasing){v.envelope-=releaseStep;if(v.envelope<=0.0f){v.active=false;break;}}
             const size_t idx=static_cast<size_t>(v.position);
             const size_t last=static_cast<size_t>(end)-1;
