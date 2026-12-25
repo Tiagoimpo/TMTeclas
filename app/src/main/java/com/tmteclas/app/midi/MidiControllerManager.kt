@@ -3,6 +3,7 @@ package com.tmteclas.app
 import android.content.Context
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
+import android.media.midi.MidiInputPort
 import android.media.midi.MidiReceiver
 import android.os.Build
 import android.os.Handler
@@ -33,6 +34,8 @@ class MidiControllerManager(
     private var openDevice: android.media.midi.MidiDevice? = null
     private var connectedDeviceId: Int? = null
     private var connectionGeneration: Int = 0
+    private val midiOutPorts = mutableListOf<MidiInputPort>()
+    private val sendLock = Any()
 
     // O parser mantém running status e mensagens fragmentadas entre chamadas onSend.
     private val parserLock = Any()
@@ -239,10 +242,11 @@ class MidiControllerManager(
             mgr.devices?.toList() ?: emptyList()
         }
 
-        val target = devices.firstOrNull { it.outputPortCount > 0 } ?: devices.firstOrNull()
+        val target = devices.firstOrNull { it.outputPortCount > 0 || it.inputPortCount > 0 }
         if (target == null) {
             connectionGeneration++
             resetParserState()
+            closeMidiOutPorts()
             openDevice?.close()
             openDevice = null
             connectedDeviceId = null
@@ -260,8 +264,9 @@ class MidiControllerManager(
             ?: props.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
             ?: "Controlador MIDI"
 
-        if (target.outputPortCount <= 0) {
+        if (target.outputPortCount <= 0 && target.inputPortCount <= 0) {
             connectionGeneration++
+            closeMidiOutPorts()
             openDevice?.close()
             openDevice = null
             connectedDeviceId = null
@@ -271,6 +276,7 @@ class MidiControllerManager(
 
         val generation = ++connectionGeneration
         resetParserState()
+        closeMidiOutPorts()
         openDevice?.close()
         openDevice = null
         connectedDeviceId = null
@@ -290,6 +296,7 @@ class MidiControllerManager(
             connectedDeviceId = target.id
 
             var boundPorts = 0
+            var sendPorts = 0
             for (portIndex in 0 until target.outputPortCount) {
                 val outPort = device.openOutputPort(portIndex)
                 if (outPort != null) {
@@ -297,15 +304,66 @@ class MidiControllerManager(
                     boundPorts++
                 }
             }
-
-            mainHandler.post {
-                if (boundPorts > 0) {
-                    onControllerStatusChange("Auto-MIDI: $label ($boundPorts porta(s))")
-                } else {
-                    onControllerStatusChange("$label conectado (sem porta aberta)")
+            for (portIndex in 0 until target.inputPortCount) {
+                val inPort = device.openInputPort(portIndex)
+                if (inPort != null) {
+                    synchronized(sendLock) { midiOutPorts.add(inPort) }
+                    sendPorts++
                 }
             }
+
+            mainHandler.post {
+                val capabilities = buildList {
+                    if (boundPorts > 0) add("IN $boundPorts")
+                    if (sendPorts > 0) add("OUT $sendPorts")
+                }.joinToString(" • ")
+                onControllerStatusChange(if (capabilities.isNotEmpty()) "MIDI: $label ($capabilities)" else "$label conectado (sem portas compatíveis)")
+            }
         }, mainHandler)
+    }
+
+    private fun closeMidiOutPorts() {
+        synchronized(sendLock) {
+            midiOutPorts.forEach { try { it.close() } catch (_: Exception) {} }
+            midiOutPorts.clear()
+        }
+    }
+
+    /** Envia uma mensagem MIDI curta para todas as portas de entrada do dispositivo. */
+    fun sendMidiMessage(vararg bytes: Int) {
+        if (bytes.isEmpty() || bytes.any { it !in 0..255 }) return
+        val payload = ByteArray(bytes.size) { index -> bytes[index].toByte() }
+        synchronized(sendLock) {
+            midiOutPorts.forEach { port ->
+                try { port.send(payload, 0, payload.size) }
+                catch (ex: Exception) { Log.w("TMTeclasMidi", "Falha ao enviar MIDI OUT", ex) }
+            }
+        }
+    }
+
+    fun sendNoteOn(channel: Int, note: Int, velocity: Int) {
+        if (channel !in 0..15 || note !in 0..127 || velocity !in 1..127) return
+        sendMidiMessage(0x90 or channel, note, velocity)
+    }
+
+    fun sendNoteOff(channel: Int, note: Int) {
+        if (channel !in 0..15 || note !in 0..127) return
+        sendMidiMessage(0x80 or channel, note, 0)
+    }
+
+    fun sendControlChange(channel: Int, controller: Int, value: Int) {
+        if (channel !in 0..15 || controller !in 0..127 || value !in 0..127) return
+        sendMidiMessage(0xB0 or channel, controller, value)
+    }
+
+    fun sendPitchBend(channel: Int, value14Bit: Int) {
+        if (channel !in 0..15 || value14Bit !in 0..16383) return
+        sendMidiMessage(0xE0 or channel, value14Bit and 0x7F, (value14Bit shr 7) and 0x7F)
+    }
+
+    fun sendProgramChange(channel: Int, program: Int) {
+        if (channel !in 0..15 || program !in 0..127) return
+        sendMidiMessage(0xC0 or channel, program)
     }
 
     fun stop() {
@@ -313,6 +371,7 @@ class MidiControllerManager(
             connectionGeneration++
             resetParserState()
             midiManager?.unregisterDeviceCallback(deviceCallback)
+            closeMidiOutPorts()
             openDevice?.close()
             openDevice = null
             connectedDeviceId = null
