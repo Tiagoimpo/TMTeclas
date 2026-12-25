@@ -597,13 +597,6 @@ private fun SecondIndependentKeyboardModal(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "SEGUNDO TECLADO",
-                                color = OledPalette.AccentPurple,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(5.dp))
@@ -1460,10 +1453,6 @@ private fun ModulesAndFadersScreen(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("MÓDULOS E FADER", color = palette.AccentCyan, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("8 módulos independentes • volume individual • master", color = palette.TextSecondary, fontSize = 10.sp)
-                }
                 Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
                     Text("VOLTAR", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
@@ -1667,30 +1656,6 @@ fun TMTeclasStageScreen(
         ) {
             Column(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "TM TECLAS",
-                        color = palette.textPrimary,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(OledPalette.AccentCyan)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "PALCO",
-                                    maxLines = 1,
-                                    softWrap = false,
-                            color = Color.Black,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 8.sp
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(5.dp))
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
@@ -2001,14 +1966,7 @@ fun TMTeclasStageScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "TECLADO • $keyboardWhiteKeys teclas • Oitava ${if (keyboardOctaveShift >= 0) "+$keyboardOctaveShift" else "$keyboardOctaveShift"}",
-                            color = OledPalette.AccentCyan,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                        }
 
                     Row(
                         modifier = Modifier
