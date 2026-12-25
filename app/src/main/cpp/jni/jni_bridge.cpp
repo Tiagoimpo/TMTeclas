@@ -50,17 +50,19 @@ JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeNoteOff(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
-    jint /*slot*/,
+    jint slot,
     jint note
 ) {
-    gAudio.noteOff(static_cast<int>(note));
+    gAudio.noteOff(static_cast<int>(note), static_cast<int>(slot));
 }
 
 JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeAllNotesOff(JNIEnv* /*env*/, jobject /*thiz*/) {
     gAudio.setSustain(false);
-    for (int n = 0; n < 128; ++n) {
-        gAudio.noteOff(n);
+    for (int slot = 0; slot < 8; ++slot) {
+        for (int n = 0; n < 128; ++n) {
+            gAudio.noteOff(n, slot);
+        }
     }
 }
 
