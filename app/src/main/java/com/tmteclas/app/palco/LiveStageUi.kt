@@ -1346,7 +1346,7 @@ private fun MacStyleMenuBar(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
+            listOf("MÓDULOS", "PALCO", "BAIXO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
                 MacMenuButton(item, accent, Modifier.fillMaxWidth()) { onMenu(item) }
             }
             HorizontalDivider(color = accent.copy(alpha = 0.25f))
@@ -1579,6 +1579,7 @@ fun TMTeclasStageScreen(
     }
     var showMenuSettings by remember { mutableStateOf(false) }
     var showMenuBar by remember { mutableStateOf(false) }
+    var showBassTab by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -2196,11 +2197,20 @@ fun TMTeclasStageScreen(
             when (item) {
                 "MÓDULOS" -> showModulesAndFaders = true
                 "PALCO" -> {
+                    showBassTab = false
                     showModulesAndFaders = false
                     tmTimbresExpanded = false
                     showSecondKeyboard = false
                     showFadersFullScreen = false
                     showVsExclusive = false
+                }
+                "BAIXO" -> {
+                    showModulesAndFaders = false
+                    showBassTab = true
+                    showSecondKeyboard = false
+                    showFadersFullScreen = false
+                    showVsExclusive = false
+                    tmTimbresExpanded = false
                 }
                 "TIMBRES" -> {
                     activeConfigSection = ConfigSection.TIMBRES
@@ -2219,6 +2229,17 @@ fun TMTeclasStageScreen(
         },
         onSettings = { showMenuSettings = true }
     )
+
+    if (showBassTab) {
+        BassStageTab(
+            toneLibrary = toneLibrary,
+            selectedSlot = selectedSlotIndex,
+            onApplyTone = { tone -> onSelectToneForSlot(selectedSlotIndex, tone) },
+            onImportSingleFile = onImportSingleFile,
+            onImportFolder = onImportFolder,
+            onClose = { showBassTab = false }
+        )
+    }
 
     if (showMenuSettings) {
         Dialog(onDismissRequest = { showMenuSettings = false }) {
