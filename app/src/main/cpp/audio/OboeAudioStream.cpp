@@ -16,11 +16,11 @@ OboeAudioStream::OboeAudioStream() {
 
 bool OboeAudioStream::enqueueCommand(const AudioCommand& command) {
     CommandCell* cell;
-    size_t position = enqueuePosition_.load(std::memory_order_relaxed);
+    std::size_t position = enqueuePosition_.load(std::memory_order_relaxed);
     for (;;) {
         cell = &commandQueue_[position & (kCommandQueueCapacity - 1)];
         const size_t sequence = cell->sequence.load(std::memory_order_acquire);
-        const intptr_t difference = static_cast<intptr_t>(sequence) - static_cast<intptr_t>(position);
+        const intptr_t difference = static_cast<std::intptr_t>(sequence) - static_cast<intptr_t>(position);
         if (difference == 0) {
             if (enqueuePosition_.compare_exchange_weak(position, position + 1,
                     std::memory_order_relaxed, std::memory_order_relaxed)) break;
