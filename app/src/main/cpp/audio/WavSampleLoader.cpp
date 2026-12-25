@@ -72,10 +72,32 @@ bool WavSampleLoader::isLoaded()const{return loaded_.load();}
 void WavSampleLoader::noteOn(int note,float velocity,float outputRate){
     if(note<0||note>127||velocity<=0.0f||outputRate<1000.0f)return;
     std::lock_guard<std::mutex> lock(mutex_);if(!loaded_.load()||stereoSamples_.empty())return;
+    if(monophonicGlide_.load()) {
+        int active=-1;
+        for(int i=0;i<kVoiceCount;++i)
+            if(voices_[i].active&&!voices_[i].releasing&&
+               (active<0||voices_[i].age>voices_[active].age)) active=i;
+        if(active>=0) {
+            auto& v=voices_[active];
+            const double target=(static_cast<double>(sourceSampleRate_)/outputRate)*
+                std::pow(2.0,(note-60)/12.0);
+            v.note=note;
+            v.gain=std::clamp(velocity,0.0f,1.0f);
+            v.targetIncrement=target;
+            const int glideFrames=static_cast<int>(std::max(0.0f,glideTimeMs_.load())*0.001f*outputRate);
+            v.glideRemainingFrames=glideFrames;
+            if(glideFrames<=0) v.baseIncrement=target;
+            v.sustained=false;
+            v.releasing=false;
+            v.age=++ageCounter_;
+            return;
+        }
+    }
     int index=-1;for(int i=0;i<kVoiceCount;++i)if(!voices_[i].active){index=i;break;}
     if(index<0){index=0;for(int i=1;i<kVoiceCount;++i)if(voices_[i].age<voices_[index].age)index=i;}
     auto&v=voices_[index];v=Voice{};v.active=true;v.attacking=true;v.note=note;v.gain=std::clamp(velocity,0.0f,1.0f);
     v.baseIncrement=(static_cast<double>(sourceSampleRate_)/outputRate)*std::pow(2.0,(note-60)/12.0);
+    v.targetIncrement=v.baseIncrement;
     v.age=++ageCounter_;
 }
 void WavSampleLoader::noteOff(int note){
@@ -90,6 +112,10 @@ void WavSampleLoader::allNotesOff(){
     std::lock_guard<std::mutex> lock(mutex_);for(auto&v:voices_)v=Voice{};sustainDown_=false;
 }
 void WavSampleLoader::setTranspose(float semitones){transpose_.store(std::clamp(semitones,-48.0f,48.0f));}
+void WavSampleLoader::setMonophonicGlide(bool enabled,float glideTimeMs){
+    monophonicGlide_.store(enabled);
+    glideTimeMs_.store(std::clamp(glideTimeMs,0.0f,2000.0f));
+}
 void WavSampleLoader::renderSamples(float*out,int frames,float outputRate){
     if(!out||frames<=0)return;
     std::unique_lock<std::mutex> lock(mutex_,std::try_to_lock);
