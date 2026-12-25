@@ -125,9 +125,11 @@ void OboeAudioStream::setLayerVolume(int slot,float volume) { core_.setLayerVolu
 void OboeAudioStream::setLayerPan(int slot,float pan) { core_.setLayerPan(slot,pan); }
 void OboeAudioStream::setLayerTranspose(int slot,float semitones) {
     core_.setLayerTranspose(slot,semitones);
-    if(slot>=0&&slot<tmt::core::kMaxLayers)
-        soundFonts_[slot].setTranspose(core_.getLayerConfig(slot).transpose+core_.getPitchBend());
-    wavSamples_[slot].setTranspose(core_.getLayerConfig(slot).transpose+core_.getPitchBend());
+    if(slot>=0&&slot<tmt::core::kMaxLayers) {
+        const float totalTranspose=core_.getLayerConfig(slot).transpose+core_.getPitchBend();
+        soundFonts_[slot].setTranspose(totalTranspose);
+        wavSamples_[slot].setTranspose(totalTranspose);
+    }
 }
 void OboeAudioStream::setLayerGlide(int slot,bool enabled,float glideTimeMs) {
     if(slot>=0&&slot<tmt::core::kMaxLayers) {
