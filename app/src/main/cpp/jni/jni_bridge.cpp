@@ -25,6 +25,9 @@ JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeAllNotesOff(JNIEn
 JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetSustain(JNIEnv*,jobject,jboolean down){
     gAudio.setSustain(down==JNI_TRUE);
 }
+JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetPitchBend(JNIEnv*,jobject,jfloat semitones){
+    gAudio.setPitchBend(std::clamp(static_cast<float>(semitones),-2.0f,2.0f));
+}
 JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerEnabled(JNIEnv*,jobject,jint slot,jboolean enabled){
     gAudio.setLayerEnabled(static_cast<int>(slot),enabled==JNI_TRUE);
 }
