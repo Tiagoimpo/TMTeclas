@@ -23,9 +23,12 @@ class MidiControllerManager(
     private val onMidiControlChange: (cc: Int, channel: Int, value: Int) -> Unit,
     private val onMidiNoteOn: (note: Int, channel: Int, velocity: Int) -> Unit,
     private val onMidiNoteOff: (note: Int, channel: Int) -> Unit,
+    private val onMidiPitchBend: (channel: Int, value14Bit: Int) -> Unit,
     private val onLastMidiEvent: (LastMidiEvent) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private companion object { const val pitchBendControlNumber =  0xE0 }
+    private val unusedParserGuard = Unit
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
 
@@ -95,8 +98,26 @@ class MidiControllerManager(
                     0xC0, 0xD0 -> {
                         i += 2
                     }
-                    0xE0, 0xA0 -> {
-                        i += 3
+                    0xE0 -> {
+                        if (i + 2 < end) {
+                            val lsb = msg[i + 1].toInt() and 0x7F
+                            val msb = msg[i + 2].toInt() and 0x7F
+                            val bend14Bit = (msb shl 7) or lsb
+                            mainHandler.post {
+                                onLastMidiEvent(LastMidiEvent(
+                                    "CC",  pitchBendControlNumber, channel, bend14Bit,
+                                    "Pitch Bend: $bend14Bit • Ch ${channel + 1}"
+                                ))
+                                onMidiPitchBend(channel, bend14Bit)
+                            }
+                            i += 3
+                        } else {
+                            break
+                        }
+                    }
+                    0xA0 -> {
+                        // Polyphonic aftertouch ainda não está mapeado para parâmetros do motor.
+                        i += if (i + 2 < end) 3 else end - i
                     }
                     else -> {
                         i += 1
