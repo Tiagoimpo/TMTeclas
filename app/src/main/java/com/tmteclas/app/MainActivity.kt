@@ -443,9 +443,10 @@ class MainActivity : ComponentActivity() {
                                 onToggleSlot = { idx ->
                                     val s = idx.coerceIn(0, 7)
                                     val next = !layers[s].isEnabled
-                                    if (next && layers[s].soundPath.isBlank()) return@LiveStageUi
-                                    layers[s] = layers[s].copy(isEnabled = next)
-                                    safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
+                                    if (!next || layers[s].soundPath.isNotBlank()) {
+                                        layers[s] = layers[s].copy(isEnabled = next)
+                                        safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
+                                    }
                                 },
                                 onChangeSlotVolume = { idx, vol ->
                                     val s = idx.coerceIn(0, 7)
@@ -492,17 +493,18 @@ class MainActivity : ComponentActivity() {
                                 onTriggerQuickPad = { note, vel ->
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[selectedSlot]
-                                    if (targetLayer.soundPath.isBlank()) return@LiveStageUi
-                                    if (!targetLayer.isEnabled) {
-                                        layers[selectedSlot] = targetLayer.copy(isEnabled = true)
-                                        safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
+                                    if (targetLayer.soundPath.isNotBlank()) {
+                                        if (!targetLayer.isEnabled) {
+                                            layers[selectedSlot] = targetLayer.copy(isEnabled = true)
+                                            safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
+                                        }
+                                        if (targetLayer.volume < 0.1f) {
+                                            layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
+                                            safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
+                                        }
+                                        activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
+                                        safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                     }
-                                    if (targetLayer.volume < 0.1f) {
-                                        layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
-                                        safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
-                                    }
-                                    activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
-                                    safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
                                     val pressedSlots = activeQuickPadSlots[note]
