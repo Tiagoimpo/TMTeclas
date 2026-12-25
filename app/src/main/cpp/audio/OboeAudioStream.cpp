@@ -282,9 +282,6 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
 
     // Consome eventos MIDI na thread de áudio: VoiceManager passa a ter
     // propriedade exclusiva das vozes durante a reprodução, sem mutex na callback.
-    if (midiQueueOverflow_.exchange(false, std::memory_order_acq_rel)) {
-        voices_.allNotesOffRealtime();
-    }
     MidiEvent midiEvent;
     while (midiQueue_.tryPop(midiEvent)) {
         switch (midiEvent.type) {
@@ -301,6 +298,11 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
                 voices_.allNotesOffRealtime();
                 break;
         }
+    }
+    // Se houve overflow, limpa após consumir o lote para não reativar notas
+    // antigas que ainda estavam na fila.
+    if (midiQueueOverflow_.exchange(false, std::memory_order_acq_rel)) {
+        voices_.allNotesOffRealtime();
     }
 
     // Cacheia o estado dos SoundFonts uma vez por bloco. O fallback é avaliado
