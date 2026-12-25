@@ -44,6 +44,9 @@ fun BassStageTab(
     onApplyTone: (ImportedToneItem) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    onNoteOn: (Int, Int) -> Unit,
+    onNoteOff: (Int) -> Unit,
+    onGlideChange: (Float) -> Unit,
     onClose: () -> Unit
 ) {
     var instrument by remember { mutableStateOf("ELÉTRICO • FINGER") }
@@ -88,14 +91,28 @@ fun BassStageTab(
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("GLIDE / PORTAMENTO", color = OledPalette.AccentCyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     Text("Tempo configurado: ${(glideTime * 2000).toInt()} ms", color = OledPalette.TextPrimary, fontSize = 11.sp)
-                    Slider(value = glideTime, onValueChange = { glideTime = it }, valueRange = 0f..1f)
-                    Text("O controle visual está preparado; a transição contínua de afinação ainda precisa ser ligada ao motor de áudio.", color = OledPalette.TextSecondary, fontSize = 10.sp)
+                    Slider(value = glideTime, onValueChange = { glideTime = it; onGlideChange(it * 2000f) }, valueRange = 0f..1f)
+                    Text("Segure uma nota e pressione outra para deslizar a afinação.", color = OledPalette.TextSecondary, fontSize = 10.sp)
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(if (showFavorites) "TIMBRES FAVORITOS" else "BIBLIOTECA DE TIMBRES", color = OledPalette.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 Button(onClick = { showFavorites = !showFavorites }, colors = ButtonDefaults.buttonColors(containerColor = OledPalette.SurfaceActive)) {
                     Text(if (showFavorites) "TODOS" else "FAVORITOS", color = OledPalette.TextPrimary, fontSize = 9.sp)
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("TECLADO DE BAIXO • TOQUE E SEGURE", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    CustomizablePianoKeyboard(
+                        onNoteOn = onNoteOn,
+                        onNoteOff = onNoteOff,
+                        height = 112.dp,
+                        startNote = 36,
+                        whiteKeyCount = 14,
+                        keyFormat = KeyFormat.STAGE_LED,
+                        accentColor = OledPalette.AccentCyan
+                    )
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
