@@ -240,12 +240,14 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
     const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
-    if (static_cast<int>(synthScratch_.size()) < frames) {
-        synthScratch_.resize(static_cast<size_t>(frames));
+    // A callback de áudio não pode alocar memória. Se o backend entregar
+    // um bloco maior que o reservado em start(), mantemos a saída em silêncio
+    // neste bloco em vez de redimensionar vetores no thread de tempo real.
+    if (synthScratch_.size() < static_cast<size_t>(frames) ||
+        sfScratch_.size() < static_cast<size_t>(frames) * 2) {
+        return oboe::DataCallbackResult::Continue;
     }
     std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
-
-    if (static_cast<int>(sfScratch_.size()) < frames * 2) sfScratch_.resize(static_cast<size_t>(frames) * 2);
     for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
         const auto cfg = core_.getLayerConfig(layer);
         auto& loader = sfLoaders_[static_cast<size_t>(layer)];
