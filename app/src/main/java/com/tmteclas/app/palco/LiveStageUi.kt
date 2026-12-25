@@ -2211,6 +2211,7 @@ fun TMTeclasStageScreen(
                     showModulesAndFaders = false
                     showBassTab = true
                     onSetBassGlide(selectedSlotIndex, true, 350f)
+                    onSetBassPreset(selectedSlotIndex, 33)
                     showSecondKeyboard = false
                     showFadersFullScreen = false
                     showVsExclusive = false
