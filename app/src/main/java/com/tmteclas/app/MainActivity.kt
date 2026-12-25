@@ -482,6 +482,7 @@ class MainActivity : ComponentActivity() {
                                     if (!next || layers[s].soundPath.isNotBlank()) {
                                         layers[s] = layers[s].copy(isEnabled = next)
                                         safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
+                                        if (next && layers[s].soundPath.isNotBlank()) midiManager.sendControlChange(layers[s].midiChannel, 7, (layers[s].volume * 127f).toInt().coerceIn(0, 127))
                                         if (!next) {
                                             activeQuickPadSlots.toList().forEach { (note, pressedSlots) ->
                                                 val channelQueue = activeQuickPadChannels[note]
@@ -504,13 +505,14 @@ class MainActivity : ComponentActivity() {
                                     val midiChannel = channel.coerceIn(0, 15)
                                     layers[slot] = layers[slot].copy(midiChannel = midiChannel)
                                     midiChannelPrefs.edit().putInt("part_$slot", midiChannel).apply()
+                                    if (layers[slot].isEnabled && layers[slot].soundPath.isNotBlank()) midiManager.sendControlChange(midiChannel, 7, (layers[slot].volume * 127f).toInt().coerceIn(0, 127))
                                 },
                                 onChangeSlotVolume = { idx, vol ->
                                     val s = idx.coerceIn(0, 7)
                                     val v = vol.coerceIn(0f, 1f)
                                     layers[s] = layers[s].copy(volume = v)
                                     safeAudio { AudioBridge.nativeSetLayerVolume(s, v) }
-                                    midiManager.sendControlChange(layers[s].midiChannel, 7, (v * 127f).toInt().coerceIn(0, 127))
+                                    if (layers[s].isEnabled && layers[s].soundPath.isNotBlank()) midiManager.sendControlChange(layers[s].midiChannel, 7, (v * 127f).toInt().coerceIn(0, 127))
                                 },
                                 onChangeSlotTranspose = { idx, semitones ->
                                     val s = idx.coerceIn(0, 7)
