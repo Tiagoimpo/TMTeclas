@@ -1624,7 +1624,7 @@ private fun ModulesAndFadersScreen(
                         IconButton(onClick = { pickerSlot = null }) { Icon(Icons.Default.Close, contentDescription = "Fechar biblioteca", tint = theme.text) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (currentFolder != null) Button(onClick = { currentFolder = currentFolder?.substringBeforeLast('/').takeIf { !it.isNullOrBlank() } }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                        if (currentFolder != null) Button(onClick = { currentFolder = currentFolder?.let { path -> path.substringBeforeLast('/', "").takeIf { it.isNotBlank() } } }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
                             Text("‹ VOLTAR", color = theme.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         Column(Modifier.weight(1f)) {
