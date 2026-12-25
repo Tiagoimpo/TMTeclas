@@ -1954,88 +1954,11 @@ fun TMTeclasStageScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Knobs de Canal + Master FX
-            Card(
-                colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.width(126.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = activeSlot.title,
-                            color = OledPalette.AccentCyan,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = activeSlot.soundName,
-                            color = palette.textPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable {
-                                        activeConfigSection = ConfigSection.TIMBRES
-                                        tmTimbresExpanded = true
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text("Timbre", color = OledPalette.AccentAmber, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones - 1) }
-                                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                            ) {
-                                Text("-1", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Text(
-                                text = "${activeSlot.transposeSemitones}",
-                                color = OledPalette.AccentAmber,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.CenterVertically)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones + 1) }
-                                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                            ) {
-                                Text("+1", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-
-                }
-            }
-
             // Canais + MASTER
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 156.dp else 230.dp),
+                    .height(if (isLandscape) 226.dp else 300.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 LazyRow(
