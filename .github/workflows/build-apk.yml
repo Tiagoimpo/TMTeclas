@@ -2,7 +2,7 @@ name: Build TMTeclas APK
 
 on:
   push:
-    branches: [ "main", "ui/visual-polish-second-keyboard-faders" ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
