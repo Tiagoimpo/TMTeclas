@@ -482,7 +482,21 @@ class MainActivity : ComponentActivity() {
                                     if (!next || layers[s].soundPath.isNotBlank()) {
                                         layers[s] = layers[s].copy(isEnabled = next)
                                         safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
-                                        if (!next) midiManager.sendControlChange(layers[s].midiChannel, 123, 0)
+                                        if (!next) {
+                                            activeQuickPadSlots.toList().forEach { (note, pressedSlots) ->
+                                                val channelQueue = activeQuickPadChannels[note]
+                                                for (pressIndex in pressedSlots.indices.reversed()) {
+                                                    if (pressedSlots[pressIndex] == s) {
+                                                        val releaseChannel = channelQueue?.getOrNull(pressIndex) ?: layers[s].midiChannel
+                                                        midiManager.sendNoteOff(releaseChannel, note)
+                                                        pressedSlots.removeAt(pressIndex)
+                                                        if (channelQueue != null && pressIndex < channelQueue.size) channelQueue.removeAt(pressIndex)
+                                                    }
+                                                }
+                                                if (pressedSlots.isEmpty()) activeQuickPadSlots.remove(note)
+                                                if (channelQueue?.isEmpty() == true) activeQuickPadChannels.remove(note)
+                                            }
+                                        }
                                     }
                                 },
                                 onChangeMidiChannel = { idx, channel ->
