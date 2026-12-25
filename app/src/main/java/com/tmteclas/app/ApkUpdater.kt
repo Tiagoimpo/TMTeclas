@@ -21,7 +21,8 @@ import kotlin.coroutines.coroutineContext
 data class AppUpdateInfo(
     val versionCode: Int,
     val versionName: String,
-    val apkUrl: String
+    val apkUrl: String,
+    val releaseNotes: String = ""
 )
 
 object ApkUpdater {
@@ -44,11 +45,12 @@ object ApkUpdater {
             val remoteCode = manifest.getInt("versionCode")
             val remoteName = manifest.getString("versionName")
             val apkUrl = manifest.getString("apkUrl")
+            val releaseNotes = manifest.optString("notes", manifest.optString("releaseNotes", ""))
             require(remoteCode > 0) { "Código de versão inválido no servidor." }
             require(apkUrl.startsWith("https://")) { "Endereço do APK não é seguro." }
 
             if (remoteCode <= BuildConfig.VERSION_CODE) null
-            else AppUpdateInfo(remoteCode, remoteName, apkUrl)
+            else AppUpdateInfo(remoteCode, remoteName, apkUrl, releaseNotes)
         } finally {
             connection.disconnect()
         }
