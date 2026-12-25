@@ -309,7 +309,9 @@ class MainActivity : ComponentActivity() {
                             targetSlots.forEach { slot ->
                                 if (cc == 0) midiBankMsb[slot] = value
                                 if (cc == 32) midiBankLsb[slot] = value
-                                safeAudio { AudioBridge.nativeSetLayerControlChange(slot, cc, value) }
+                                if (cc !in setOf(64, 120, 121, 123)) {
+                                    safeAudio { AudioBridge.nativeSetLayerControlChange(slot, cc, value) }
+                                }
                             }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
                             if (midiLearnArmed && value > 10) {
@@ -367,6 +369,8 @@ class MainActivity : ComponentActivity() {
                         },
                         onMidiDisconnected = {
                             activeMidiInputSlots.clear()
+                            midiBankMsb.fill(0)
+                            midiBankLsb.fill(0)
                             // Evita notas presas, sustain ou vibrato ativo após retirar o controlador.
                             for (slot in 0..7) {
                                 safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
