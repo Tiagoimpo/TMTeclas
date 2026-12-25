@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
+                var freePackStatus by remember { mutableStateOf("Pronto para baixar • pacote gratuito") }
 
                 LaunchedEffect(Unit) {
                     toneLibrary.clear()
@@ -456,6 +457,27 @@ class MainActivity : ComponentActivity() {
                                 onImportFolder = {
                                     folderTreePicker.launch(null)
                                 },
+                                onDownloadFreePack = {
+                                    val installed = toneLibrary.firstOrNull { it.id == "free-generaluser-gs-1471" }
+                                    if (installed != null && java.io.File(installed.internalPath).exists()) {
+                                        applyToneToSlot(selectedSlot, installed)
+                                        freePackStatus = "Banco já instalado • aplicado na PART ${selectedSlot + 1}"
+                                    } else {
+                                        scope.launch {
+                                            try {
+                                                val item = FreeSoundfontStore.downloadGeneralUser(context) { message ->
+                                                    freePackStatus = message
+                                                }
+                                                toneLibrary.removeAll { it.id == item.id || it.internalPath == item.internalPath }
+                                                toneLibrary.add(item)
+                                                applyToneToSlot(selectedSlot, item)
+                                            } catch (error: Exception) {
+                                                freePackStatus = "Falha no download: ${error.message ?: "erro desconhecido"}"
+                                            }
+                                        }
+                                    }
+                                },
+                                freePackStatus = freePackStatus,
                                 onSelectToneForSlot = { slotIdx, tone ->
                                     applyToneToSlot(slotIdx, tone)
                                 },
