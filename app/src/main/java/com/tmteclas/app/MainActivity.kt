@@ -496,6 +496,7 @@ class MainActivity : ComponentActivity() {
                                     val v = vol.coerceIn(0f, 1f)
                                     layers[s] = layers[s].copy(volume = v)
                                     safeAudio { AudioBridge.nativeSetLayerVolume(s, v) }
+                                    midiManager.sendControlChange(layers[s].midiChannel, 7, (v * 127f).toInt().coerceIn(0, 127))
                                 },
                                 onChangeSlotTranspose = { idx, semitones ->
                                     val s = idx.coerceIn(0, 7)
