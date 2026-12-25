@@ -34,8 +34,12 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build signed APK
+      - name: Build debug APK for validation
         run: ./gradlew assembleDebug -PversionCode=${{ github.run_number }} -PversionName="1.0.${{ github.run_number }}" --stacktrace
+
+      - name: Build signed release APK for updater
+        if: github.event_name == 'workflow_dispatch'
+        run: ./gradlew assembleRelease -PversionCode=${{ github.run_number }} -PversionName="1.0.${{ github.run_number }}" --stacktrace
 
       - name: Prepare release assets
         if: github.event_name == 'workflow_dispatch'
@@ -44,7 +48,9 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           mkdir -p release-assets
-          cp app/build/outputs/apk/debug/*.apk release-assets/TMTeclas.apk
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK_PATH"
+          cp "$APK_PATH" release-assets/TMTeclas.apk
           VERSION_NAME="1.0.${RUN_NUMBER}"
           TAG_NAME="v${VERSION_NAME}"
           APK_URL="https://github.com/${REPOSITORY}/releases/download/${TAG_NAME}/TMTeclas.apk"
