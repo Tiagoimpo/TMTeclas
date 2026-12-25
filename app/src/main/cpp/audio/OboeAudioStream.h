@@ -5,62 +5,57 @@
 #include "../soundfont/SoundFontLoader.h"
 #include "../soundfont/SoundFontRegistry.h"
 #include "../voices/VoiceManager.h"
-
+#include "WavSampleLoader.h"
 #include <oboe/Oboe.h>
+#include <array>
 #include <atomic>
-#include <cmath>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
 
 namespace tmt::audio {
-
 class OboeAudioStream : public oboe::AudioStreamDataCallback {
 public:
     bool start();
     void stop();
     bool isRunning() const;
-
     void setMasterVolume(float volume);
     float getMasterVolume() const;
-
     void setPitchBend(float semitones);
     void setSustain(bool down);
     void setReverbMix(float mix);
     void setEq(float bassDb, float midDb, float trebleDb);
-
+    void setLayerEnabled(int slot, bool enabled);
+    void setLayerVolume(int slot, float volume);
+    void setLayerPan(int slot, float pan);
+    void setLayerTranspose(int slot, float semitones);
+    void setLayerGlide(int slot, bool enabled, float glideTimeMs);
+    void setLayerPreset(int slot, int bank, int preset);
     void noteOn(int midiNote, float velocity, int layer = 0);
-    void noteOff(int midiNote);
+    void noteOff(int layer, int midiNote);
+    void allNotesOff();
     int getActiveVoiceCount();
-
     bool loadSoundFontSlot(int slotIndex, const std::string& path);
-    void setPreset(int bank, int preset);
-    bool isSoundFontLoaded() const;
+    bool isSoundFontLoaded(int slotIndex) const;
 
-    oboe::DataCallbackResult onAudioReady(
-        oboe::AudioStream* audioStream,
-        void* audioData,
-        int32_t numFrames
-    ) override;
+    oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void*, int32_t) override;
 
 private:
+    static constexpr int kMaxCallbackFrames = 8192;
     std::mutex streamMutex_;
     std::shared_ptr<oboe::AudioStream> stream_;
     std::atomic<bool> running_{false};
-
     tmt::core::EngineCore core_;
     tmt::voices::VoiceManager voices_;
     tmt::dsp::Eq3Band eq_;
     tmt::dsp::StereoReverb reverb_;
+    tmt::dsp::StereoChorus chorus_;
     tmt::sf::SoundFontRegistry registry_;
-    tmt::sf::SoundFontLoader sfLoader_;
-
-    std::atomic<float> eqBass_{0.0f};
-    std::atomic<float> eqMid_{0.0f};
-    std::atomic<float> eqTreble_{0.0f};
-
-    std::vector<float> sfScratch_;
-    std::vector<float> synthScratch_;
+    std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> soundFonts_;
+    std::array<WavSampleLoader, tmt::core::kMaxLayers> wavSamples_;
+    std::atomic<float> eqBass_{0.0f}, eqMid_{0.0f}, eqTreble_{0.0f};
+    std::atomic<float> chorusMix_{0.0f};
+    std::array<std::vector<float>, tmt::core::kMaxLayers> layerScratch_;
 };
-
 } // namespace tmt::audio

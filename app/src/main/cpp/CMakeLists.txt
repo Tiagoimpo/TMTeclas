@@ -16,6 +16,7 @@ add_library(
     soundfont/SoundFontRegistry.cpp
     soundfont/SoundFontLoader.cpp
     audio/OboeAudioStream.cpp
+    audio/WavSampleLoader.cpp
     jni/jni_bridge.cpp
 )
 

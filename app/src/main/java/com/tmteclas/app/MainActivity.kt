@@ -64,6 +64,7 @@ object AudioBridge {
     external fun nativeSetLayerVolume(slot: Int, volume: Float)
     external fun nativeSetLayerPan(slot: Int, pan: Float)
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
+    external fun nativeSetLayerGlide(slot: Int, enabled: Boolean, glideTimeMs: Float)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeSetMasterVolume(volume: Float)
@@ -129,6 +130,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var selectedSlot by remember { mutableIntStateOf(0) }
+                // Guarda o PART de origem para o Note Off não depender do slot atualmente selecionado.
+                val activeQuickPadSlots = remember { mutableMapOf<Int, MutableList<Int>>() }
                 var masterVolume by remember { mutableFloatStateOf(0.95f) }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
@@ -141,6 +144,7 @@ class MainActivity : ComponentActivity() {
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
+                var freePackStatus by remember { mutableStateOf("Pronto para baixar • pacote gratuito") }
 
                 LaunchedEffect(Unit) {
                     toneLibrary.clear()
@@ -166,14 +170,14 @@ class MainActivity : ComponentActivity() {
                             soundName = "Sinus / Base (Pronto)",
                             soundPath = ""
                         )
-                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) { safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") } }
                         return
                     }
                     layers[slotIndex] = layers[slotIndex].copy(
                         soundName = "${tone.displayName} (${tone.format})",
                         soundPath = tone.internalPath
                     )
-                    safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) { safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) } }
                 }
 
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
@@ -292,7 +296,7 @@ class MainActivity : ComponentActivity() {
                             if (cc == 64) {
                                 safeAudio { AudioBridge.nativeSetSustain(value >= 64) }
                             }
-                            midiRules.filter { it.controlType == "CC" && it.controlNumber == cc }.forEach { rule ->
+                            midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
                                 executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
                             }
                         },
@@ -302,7 +306,7 @@ class MainActivity : ComponentActivity() {
                                 handleMidiLearnCapture("NOTE", note, channel)
                                 return@MidiControllerManager
                             }
-                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
+                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isNotEmpty()) {
                                 noteRules.forEach { rule ->
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
@@ -315,8 +319,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         },
-                        onMidiNoteOff = { note, _ ->
-                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
+                        onMidiNoteOff = { note, channel ->
+                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
                                 for (layer in layers) {
                                     safeAudio { AudioBridge.nativeNoteOff(layer.index, note) }
@@ -434,6 +438,28 @@ class MainActivity : ComponentActivity() {
                                 onPanic = {
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
                                 },
+                                onSetBassGlide = { slotIdx, enabled, glideMs ->
+                                    safeAudio { AudioBridge.nativeSetLayerGlide(slotIdx, enabled, glideMs) }
+                                },
+                                onSetBassPreset = { slotIdx, preset ->
+                                    safeAudio { AudioBridge.nativeSetLayerPreset(slotIdx, preset) }
+                                },
+                                onDownloadBassPack = { packId ->
+                                    scope.launch {
+                                        try {
+                                            freePackStatus = "Preparando download do banco de baixo…"
+                                            val item = FreeBassSoundfontStore.download(context, packId) { message ->
+                                                freePackStatus = message
+                                            }
+                                            toneLibrary.removeAll { it.id == item.id || it.internalPath == item.internalPath }
+                                            toneLibrary.add(item)
+                                            applyToneToSlot(selectedSlot, item)
+                                            freePackStatus = "${item.displayName} instalado e aplicado na PART ${selectedSlot + 1}"
+                                        } catch (error: Exception) {
+                                            freePackStatus = "Falha no banco de baixo: ${error.message ?: "erro desconhecido"}"
+                                        }
+                                    }
+                                },
                                 onTriggerQuickPad = { note, vel ->
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[selectedSlot]
@@ -445,10 +471,17 @@ class MainActivity : ComponentActivity() {
                                         layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
                                         safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
                                     }
+                                    activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
                                     safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
-                                    safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
+                                    val pressedSlots = activeQuickPadSlots[note]
+                                    val releaseSlot = if (!pressedSlots.isNullOrEmpty()) {
+                                        pressedSlots.removeAt(pressedSlots.lastIndex).also {
+                                            if (pressedSlots.isEmpty()) activeQuickPadSlots.remove(note)
+                                        }
+                                    } else selectedSlot
+                                    safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
@@ -456,6 +489,27 @@ class MainActivity : ComponentActivity() {
                                 onImportFolder = {
                                     folderTreePicker.launch(null)
                                 },
+                                onDownloadFreePack = {
+                                    val installed = toneLibrary.firstOrNull { it.id == "free-generaluser-gs-1471" }
+                                    if (installed != null && java.io.File(installed.internalPath).exists()) {
+                                        applyToneToSlot(selectedSlot, installed)
+                                        freePackStatus = "Banco já instalado • aplicado na PART ${selectedSlot + 1}"
+                                    } else {
+                                        scope.launch {
+                                            try {
+                                                val item = FreeSoundfontStore.downloadGeneralUser(context) { message ->
+                                                    freePackStatus = message
+                                                }
+                                                toneLibrary.removeAll { it.id == item.id || it.internalPath == item.internalPath }
+                                                toneLibrary.add(item)
+                                                applyToneToSlot(selectedSlot, item)
+                                            } catch (error: Exception) {
+                                                freePackStatus = "Falha no download: ${error.message ?: "erro desconhecido"}"
+                                            }
+                                        }
+                                    }
+                                },
+                                freePackStatus = freePackStatus,
                                 onSelectToneForSlot = { slotIdx, tone ->
                                     applyToneToSlot(slotIdx, tone)
                                 },

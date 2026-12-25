@@ -7,7 +7,6 @@
 struct tsf;
 
 namespace tmt::sf {
-
 struct SoundFontInfo {
     bool valid = false;
     int presetCount = 0;
@@ -17,22 +16,31 @@ struct SoundFontInfo {
 class SoundFontLoader {
 public:
     ~SoundFontLoader();
-
     SoundFontInfo inspectFile(const std::string& filePath);
     bool loadSoundFont(const std::string& filePath, float sampleRate);
     void unload();
     bool isLoaded() const;
-
     void setPreset(int bank, int preset);
+    void setTranspose(float semitones);
+    void setMonophonicGlide(bool enabled, float glideTimeMs);
+    void setSustain(bool down);
+    void allNotesOff();
     void noteOn(int midiNote, float velocity);
     void noteOff(int midiNote);
     void renderSamples(float* stereoBuffer, int numFrames);
-
 private:
     mutable std::mutex mutex_;
     std::atomic<bool> loaded_{false};
     tsf* tsf_ = nullptr;
     std::string loadedPath_;
+    int sampleRate_ = 48000;
+    bool monophonicGlide_ = false;
+    int activeKeyNote_ = -1;
+    int soundingNote_ = -1;
+    int glideRemainingFrames_ = 0;
+    float baseTranspose_ = 0.0f;
+    float glideBend_ = 0.0f;
+    float targetGlideBend_ = 0.0f;
+    float glideTimeMs_ = 350.0f;
 };
-
 } // namespace tmt::sf
