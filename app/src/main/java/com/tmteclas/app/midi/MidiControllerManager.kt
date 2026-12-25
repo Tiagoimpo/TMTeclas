@@ -27,6 +27,7 @@ class MidiControllerManager(
     private val onMidiPitchBend: (channel: Int, value14Bit: Int) -> Unit,
     private val onMidiProgramChange: (channel: Int, program: Int) -> Unit,
     private val onMidiDisconnected: () -> Unit,
+    private val onMidiSystemReset: () -> Unit,
     private val onLastMidiEvent: (LastMidiEvent) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -54,10 +55,21 @@ class MidiControllerManager(
                     val value = msg[index].toInt() and 0xFF
 
                     // MIDI real-time pode aparecer entre bytes de qualquer mensagem.
+                    if (value == 0xFF) {
+                        // MIDI System Reset is real-time, but unlike clock/active-sense
+                        // it must release sounding notes and clear parser running status.
+                        runningStatus = -1
+                        pendingStatus = -1
+                        pendingData1 = -1
+                        pendingDataCount = 0
+                        inSystemExclusive = false
+                        systemBytesRemaining = 0
+                        mainHandler.post { onMidiSystemReset() }
+                        continue
+                    }
                     if (value >= 0xF8) {
-                        // Real-Time messages (including System Reset 0xFF) may be
-                        // interleaved with channel messages. They must not be treated
-                        // as a transport disconnect or corrupt the running-status parser.
+                        // Clock, transport and active-sensing messages can be interleaved
+                        // with channel messages without disturbing running status.
                         continue
                     }
 
