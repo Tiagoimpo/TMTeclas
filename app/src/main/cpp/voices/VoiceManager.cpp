@@ -2,7 +2,7 @@
 #include <algorithm>
 
 namespace tmt::voices {
-int VoiceManager::pickSlot(int note, int layer) {
+int VoiceManager::pickSlot() {
     // Cada Note On cria uma voz própria, inclusive quando a mesma tecla
     // é repetida antes do Note Off anterior.
     for (int i=0;i<kMaxVoices;++i) if (!voices_[i].active) return i;
@@ -15,7 +15,7 @@ void VoiceManager::noteOn(int note,float velocity,int layer) {
     const float vel=std::clamp(velocity,0.0f,1.0f);
     if(vel<=0.001f){noteOffForLayer(note,layer,false);return;}
     std::lock_guard<std::mutex> lock(mutex_);
-    auto& v=voices_[pickSlot(note,layer)];
+    auto& v=voices_[pickSlot()];
     v.active=true;v.note=note;v.layer=layer;v.velocity=vel;v.phase=0.0;v.env=0.0f;
     v.sustained=false;v.releasing=false;v.age=++counter_;
 }
