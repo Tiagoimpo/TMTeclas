@@ -10,6 +10,17 @@
 
 namespace tmt::audio {
 
+OboeAudioStream::OboeAudioStream() {
+    for (int slot = 0; slot < tmt::core::kMaxLayers; ++slot) {
+        const size_t index = static_cast<size_t>(slot);
+        layerEnabled_[index].store(true);
+        layerVolume_[index].store(slot == 0 ? 1.0f : 0.85f);
+        layerPan_[index].store(0.0f);
+        layerTranspose_[index].store(0);
+        for (auto& note : transposedNotes_[index]) note.store(0);
+    }
+}
+
 namespace {
 constexpr double kTwoPi = 6.28318530717958647692;
 } // namespace
@@ -175,7 +186,8 @@ void OboeAudioStream::noteOff(int midiNote, int layer) {
     if (layer < 0 || layer >= tmt::core::kMaxLayers || midiNote < 0 || midiNote > 127) return;
     const size_t index = static_cast<size_t>(layer);
     const int mapped = transposedNotes_[index][static_cast<size_t>(midiNote)].exchange(0);
-    const int transposed = mapped > 0 ? mapped - 1 : midiNote + layerTranspose_[index].load();
+    if (mapped <= 0) return;
+    const int transposed = mapped - 1;
     if (transposed < 0 || transposed > 127) return;
     voices_.noteOff(transposed, layer, core_.isSustainDown());
     if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOff(transposed);
@@ -264,6 +276,10 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     if (!sfLoaded) {
         // Oscilador simples fica apenas como fallback quando não há SoundFont.
         voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
+            if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
+            const size_t voiceSlot = static_cast<size_t>(v.layer);
+            const float voiceGain = layerVolume_[voiceSlot].load();
+            if (!layerEnabled_[voiceSlot].load() || voiceGain <= 0.0001f) return;
             if (v.releasing) {
                 v.env -= releaseStep;
                 if (v.env <= 0.0f) {
@@ -287,7 +303,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
                 );
                 v.phase += phaseInc;
                 if (v.phase >= kTwoPi) v.phase -= kTwoPi;
-                synthScratch_[i] += wave * v.velocity * v.env * 0.36f;
+                synthScratch_[i] += wave * v.velocity * v.env * voiceGain * 0.36f;
             }
         });
     }
@@ -299,7 +315,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             out[i * 2] = std::tanh(out[i * 2] * ampGain);
             out[i * 2 + 1] = std::tanh(out[i * 2 + 1] * ampGain);
         } else {
-            const float centered = synthScratch_[i] * ampGain * 0.70710678f;
+            const float centered = std::tanh(synthScratch_[i] * ampGain * 0.70710678f);
             out[i * 2] = centered;
             out[i * 2 + 1] = centered;
         }
