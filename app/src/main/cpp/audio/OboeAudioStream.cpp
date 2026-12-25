@@ -130,9 +130,10 @@ void OboeAudioStream::setLayerTranspose(int slot,float semitones) {
     wavSamples_[slot].setTranspose(core_.getLayerConfig(slot).transpose+core_.getPitchBend());
 }
 void OboeAudioStream::setLayerGlide(int slot,bool enabled,float glideTimeMs) {
-    if(slot>=0&&slot<tmt::core::kMaxLayers)
+    if(slot>=0&&slot<tmt::core::kMaxLayers) {
         wavSamples_[slot].setMonophonicGlide(enabled,glideTimeMs);
         soundFonts_[slot].setMonophonicGlide(enabled,glideTimeMs);
+    }
 }
 void OboeAudioStream::setLayerPreset(int slot,int bank,int preset) {
     if(slot<0||slot>=tmt::core::kMaxLayers)return;
