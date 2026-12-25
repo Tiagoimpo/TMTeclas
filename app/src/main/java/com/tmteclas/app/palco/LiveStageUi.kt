@@ -1721,10 +1721,11 @@ fun TMTeclasStageScreen(
     } else {
         MenuBarPosition.BOTTOM
     }
-    val menuStart = if (responsiveMenuPosition == MenuBarPosition.LEFT) 60.dp else 6.dp
-    val menuEnd = if (responsiveMenuPosition == MenuBarPosition.RIGHT) 60.dp else 6.dp
-    val menuTop = if (responsiveMenuPosition == MenuBarPosition.TOP) 54.dp else 4.dp
-    val menuBottom = if (responsiveMenuPosition == MenuBarPosition.BOTTOM) 56.dp else 4.dp
+    // Reserva o tamanho externo completo da barra, incluindo borda e padding.
+    val menuStart = if (responsiveMenuPosition == MenuBarPosition.LEFT) 68.dp else 6.dp
+    val menuEnd = if (responsiveMenuPosition == MenuBarPosition.RIGHT) 68.dp else 6.dp
+    val menuTop = if (responsiveMenuPosition == MenuBarPosition.TOP) 60.dp else 4.dp
+    val menuBottom = if (responsiveMenuPosition == MenuBarPosition.BOTTOM) 60.dp else 4.dp
     val screenPadding = if (isLandscape) 3.dp else 8.dp
     val sectionSpacing = if (isLandscape) 3.dp else 6.dp
 
