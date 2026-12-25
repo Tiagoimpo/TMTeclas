@@ -158,3 +158,137 @@ fun AppUpdateSettingsItem() {
         )
     }
 }
+
+
+/**
+ * Consulta silenciosamente o manifesto ao iniciar a tela principal.
+ * O diálogo só aparece quando há uma versão superior e não foi ignorada/adiada.
+ */
+@Composable
+fun AppAutoUpdateChecker() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val preferences = remember(context) {
+        context.getSharedPreferences("tm_teclas_updates", android.content.Context.MODE_PRIVATE)
+    }
+    var update by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var progressKnown by remember { mutableStateOf(false) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var showPermission by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val now = System.currentTimeMillis()
+        val nextAllowed = preferences.getLong("next_auto_check_at", 0L)
+        if (now < nextAllowed) return@LaunchedEffect
+        checking = true
+        try {
+            val latest = ApkUpdater.checkForUpdate()
+            if (latest != null) {
+                val ignoredCode = preferences.getInt("ignored_version_code", -1)
+                if (ignoredCode != latest.versionCode) update = latest
+            }
+        } catch (_: Throwable) {
+            // Falha de rede é silenciosa na abertura; o botão manual continua disponível.
+        } finally {
+            checking = false
+            preferences.edit().putLong("next_auto_check_at", now + 6L * 60L * 60L * 1000L).apply()
+        }
+    }
+
+    if (update != null && !downloading) {
+        val latest = update!!
+        AlertDialog(
+            onDismissRequest = {
+                preferences.edit().putLong("next_auto_check_at", System.currentTimeMillis() + 6L * 60L * 60L * 1000L).apply()
+                update = null
+            },
+            title = { Text("Atualização disponível") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Atual: ${BuildConfig.VERSION_NAME} → Nova: ${latest.versionName}")
+                    if (latest.releaseNotes.isNotBlank()) Text(latest.releaseNotes)
+                    Text("O APK só será baixado após tocar em Atualizar agora.")
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    downloading = true
+                    progress = 0f
+                    progressKnown = false
+                    downloadJob = scope.launch {
+                        try {
+                            val file = ApkUpdater.downloadApk(context, latest) { done, total ->
+                                progressKnown = total > 0L
+                                progress = if (total > 0L) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+                            }
+                            downloadedApk = file
+                            if (ApkUpdater.canInstallPackages(context)) {
+                                ApkUpdater.installApk(context, file)
+                                update = null
+                            } else showPermission = true
+                        } catch (_: CancellationException) {
+                            status = "Download cancelado."
+                        } catch (t: Throwable) {
+                            status = "Falha no download: ${t.message ?: "erro desconhecido"}"
+                        } finally {
+                            downloading = false
+                            downloadJob = null
+                        }
+                    }
+                }) { Text("ATUALIZAR AGORA") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = {
+                        preferences.edit().putLong("next_auto_check_at", System.currentTimeMillis() + 6L * 60L * 60L * 1000L).apply()
+                        update = null
+                    }) { Text("LEMBRAR DEPOIS") }
+                    OutlinedButton(onClick = {
+                        preferences.edit().putInt("ignored_version_code", latest.versionCode).apply()
+                        update = null
+                    }) { Text("IGNORAR") }
+                }
+            }
+        )
+    }
+
+    if (downloading) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Baixando atualização") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (progressKnown) "${(progress * 100).toInt()}% concluído" else "Recebendo APK...")
+                    if (progressKnown) LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
+                    else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {},
+            dismissButton = { OutlinedButton(onClick = { downloadJob?.cancel() }) { Text("CANCELAR DOWNLOAD") } }
+        )
+    }
+
+    if (showPermission) {
+        AlertDialog(
+            onDismissRequest = { showPermission = false },
+            title = { Text("Permissão necessária") },
+            text = { Text("Permita a instalação de apps desconhecidos para o TM TECLAS. Depois volte ao app e toque em instalar atualização.") },
+            confirmButton = {
+                Button(onClick = {
+                    showPermission = false
+                    ApkUpdater.openInstallPermissionSettings(context)
+                }) { Text("ABRIR PERMISSÃO") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showPermission = false }) { Text("AGORA NÃO") }
+            }
+        )
+    }
+
+    status?.let { Text(it) }
+}
