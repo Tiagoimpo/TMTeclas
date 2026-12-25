@@ -379,6 +379,20 @@ class MainActivity : ComponentActivity() {
                                 safeAudio { AudioBridge.nativeAllNotesOffLayer(slot) }
                             }
                         },
+                        onMidiSystemReset = {
+                            activeMidiInputSlots.clear()
+                            midiBankMsb.fill(0)
+                            midiBankLsb.fill(0)
+                            lastMidiSummary = "MIDI System Reset"
+                            // MIDI System Reset must release all notes and controller state,
+                            // but does not mean the physical controller disconnected.
+                            for (slot in 0..7) {
+                                safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
+                                safeAudio { AudioBridge.nativeSetLayerControlChange(slot, 1, 0) }
+                                safeAudio { AudioBridge.nativeSetLayerPitchBend(slot, 0.0f) }
+                                safeAudio { AudioBridge.nativeAllNotesOffLayer(slot) }
+                            }
+                        },
                         onMidiNoteOff = { note, channel ->
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
