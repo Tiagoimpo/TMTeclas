@@ -20,10 +20,10 @@ public:
     void renderSamples(float* stereoBuffer, int frames, float outputSampleRate);
 private:
     struct Voice {
-        bool active=false, releasing=false, sustained=false;
+        bool active=false, attacking=false, releasing=false, sustained=false;
         int note=-1;
         double position=0.0, baseIncrement=1.0;
-        float gain=0.0f, envelope=1.0f;
+        float gain=0.0f, envelope=0.0f;
         uint64_t age=0;
     };
     static constexpr int kVoiceCount=32;
