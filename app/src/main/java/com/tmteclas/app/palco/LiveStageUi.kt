@@ -1923,7 +1923,7 @@ fun TMTeclasStageScreen(
                                     }
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
-                                Text("Timbre", color = OledPalette.AccentAmber, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("TIMBRE", color = OledPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                             Box(
                                 modifier = Modifier
@@ -1972,7 +1972,7 @@ fun TMTeclasStageScreen(
                 ) {
                     items(layers, key = { it.index }) { layer ->
                         val isSelected = layer.index == selectedSlotIndex
-                        val channelColor = if (layer.isEnabled) OledPalette.AccentGreen else OledPalette.TextSecondary
+                        val channelColor = OledPalette.AccentCyan
                         val borderColor = if (isSelected) OledPalette.AccentCyan else OledPalette.BorderSubtle
                         val shortName = layer.soundName
                             .replace("(SF2)", "")
@@ -2011,6 +2011,13 @@ fun TMTeclasStageScreen(
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )
+                                Text(
+                                    text = "${(layer.volume * 100f).roundToInt()}%",
+                                    color = OledPalette.TextSecondary,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
                             }
 
                             VerticalConsoleFader(
@@ -2025,12 +2032,12 @@ fun TMTeclasStageScreen(
                                     .fillMaxWidth(0.86f)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
-                                        if (layer.isEnabled) OledPalette.AccentGreen.copy(alpha = 0.22f)
-                                        else OledPalette.AccentRed.copy(alpha = 0.18f)
+                                        if (layer.isEnabled) OledPalette.AccentCyan.copy(alpha = 0.14f)
+                                        else OledPalette.SurfaceActive
                                     )
                                     .border(
                                         1.dp,
-                                        if (layer.isEnabled) OledPalette.AccentGreen else OledPalette.AccentRed,
+                                        if (layer.isEnabled) OledPalette.AccentCyan.copy(alpha = 0.7f) else OledPalette.BorderSubtle,
                                         RoundedCornerShape(6.dp)
                                     )
                                     .clickable { onToggleSlot(layer.index) }
@@ -2038,10 +2045,10 @@ fun TMTeclasStageScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = if (layer.isEnabled) "ON" else "MUTE",
-                                    color = if (layer.isEnabled) OledPalette.AccentGreen else OledPalette.AccentRed,
+                                    text = if (layer.isEnabled) "ON" else "OFF",
+                                    color = if (layer.isEnabled) OledPalette.AccentCyan else OledPalette.TextSecondary,
                                     fontSize = 9.sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -2218,10 +2225,10 @@ fun TMTeclasStageScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp)
+                            .height(34.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.SurfaceActive)
-                            .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                            .background(Color(0xFF111C29))
+                            .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                             .pointerInput(note, onTriggerQuickPad, onReleaseQuickPad) {
                                 awaitEachGesture {
                                     awaitFirstDown(requireUnconsumed = false)
@@ -2238,8 +2245,8 @@ fun TMTeclasStageScreen(
                     ) {
                         Text(
                             text = label,
-                            color = palette.textPrimary,
-                            fontWeight = FontWeight.Bold,
+                            color = OledPalette.TextPrimary,
+                            fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp
                         )
                     }
