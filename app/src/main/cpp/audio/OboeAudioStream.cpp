@@ -110,6 +110,7 @@ void OboeAudioStream::setSustain(bool down) {
 void OboeAudioStream::setMidiControlChange(int controller,int value) {
     if(controller<0||controller>127||value<0||value>127)return;
     for(auto& font:soundFonts_) font.controlChange(controller,value);
+    if(controller==1) for(auto& sampler:wavSamples_) sampler.setModulationWheel(value);
 }
 void OboeAudioStream::setReverbMix(float mix) { core_.setReverbMix(mix); }
 void OboeAudioStream::setEq(float bass, float mid, float treble) {
