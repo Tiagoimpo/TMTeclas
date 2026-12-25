@@ -1570,7 +1570,7 @@ private fun ModulesAndFadersScreen(
                     Column(Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         val cleanToneName = layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim()
                         val isEmptyTone = cleanToneName.isBlank() || cleanToneName.equals("Sem timbre", true)
-                        ChannelOledMiniDisplay(slotLabel = String.format("%02d", layer.index + 1), midiChannelLabel = "CH\${layer.index + 1}", toneName = if (isEmptyTone) "---" else cleanToneName, volume = layer.volume, selected = selected, empty = isEmptyTone, onOpenLibrary = { onSelectSlot(layer.index); pickerSlot = layer.index })
+                        ChannelOledMiniDisplay(slotLabel = String.format("%02d", layer.index + 1), midiChannelLabel = "CH${layer.index + 1}", toneName = if (isEmptyTone) "---" else cleanToneName, volume = layer.volume, selected = selected, empty = isEmptyTone, onOpenLibrary = { onSelectSlot(layer.index); pickerSlot = layer.index })
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
@@ -1619,7 +1619,7 @@ private fun ModulesAndFadersScreen(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text("BIBLIOTECA DE TIMBRES", color = theme.accent, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                            Text("MÓDULO \${String.format("%02d", slot + 1)}  •  SOM \${String.format("%02d", slot + 1)}  •  SLOT \${slot + 1}", color = theme.secondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("MÓDULO ${String.format("%02d", slot + 1)}  •  SOM ${String.format("%02d", slot + 1)}  •  SLOT ${slot + 1}", color = theme.secondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                         IconButton(onClick = { pickerSlot = null }) { Icon(Icons.Default.Close, contentDescription = "Fechar biblioteca", tint = theme.text) }
                     }
@@ -1629,7 +1629,7 @@ private fun ModulesAndFadersScreen(
                         }
                         Column(Modifier.weight(1f)) {
                             Text(currentFolder?.substringAfterLast('/') ?: "BANCOS E TIMBRES", color = theme.text, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(if (currentFolder == null) "\${folders.size} bancos  •  \${visibleTones.size} avulsos" else "\${visibleTones.size} timbres neste banco", color = theme.secondary, fontSize = 8.sp)
+                            Text(if (currentFolder == null) "${folders.size} bancos  •  ${visibleTones.size} avulsos" else "${visibleTones.size} timbres neste banco", color = theme.secondary, fontSize = 8.sp)
                         }
                         Button(onClick = { showThemePicker = true }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
                             Text("TEMAS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
