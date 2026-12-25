@@ -80,7 +80,7 @@ void WavSampleLoader::noteOn(int note,float velocity,float outputRate){
 }
 void WavSampleLoader::noteOff(int note){
     std::lock_guard<std::mutex> lock(mutex_);
-    for(auto&v:voices_)if(v.active&&v.note==note){if(sustainDown_)v.sustained=true;else v.releasing=true;}
+    for(auto&v:voices_)if(v.active&&v.note==note){v.attacking=false;if(sustainDown_)v.sustained=true;else v.releasing=true;}
 }
 void WavSampleLoader::setSustain(bool down){
     std::lock_guard<std::mutex> lock(mutex_);sustainDown_=down;
