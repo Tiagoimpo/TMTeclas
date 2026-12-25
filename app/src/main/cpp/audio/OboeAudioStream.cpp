@@ -196,8 +196,18 @@ void OboeAudioStream::processQueuedCommands() {
         voices_.allNotesOff();
         for (auto& font : soundFonts_) { font.setSustain(false); font.allNotesOff(); }
         for (auto& sampler : wavSamples_) { sampler.setSustain(false); sampler.allNotesOff(); }
+        // Overflow is a hard recovery boundary: reset the stored bend values
+        // and immediately restore each sampler/SoundFont to its base transpose.
+        // Without this, the internal bend arrays would be zero while the loaded
+        // instruments kept rendering at the last bent pitch.
+        core_.setPitchBend(0.0f);
         globalPitchBend_ = 0.0f;
         layerPitchBend_.fill(0.0f);
+        for (int slot = 0; slot < tmt::core::kMaxLayers; ++slot) {
+            const auto cfg = core_.getLayerConfig(slot);
+            soundFonts_[slot].setTranspose(cfg.transpose);
+            wavSamples_[slot].setTranspose(cfg.transpose);
+        }
     }
 }
 
