@@ -782,6 +782,8 @@ private fun TmTimbresConfigSheet(
     midiRules: List<MidiMappingRule>,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    onDownloadFreePack: () -> Unit,
+    freePackStatus: String,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
@@ -942,6 +944,25 @@ private fun TmTimbresConfigSheet(
                             Text("Pasta", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
+
+                    Button(
+                        onClick = onDownloadFreePack,
+                        modifier = Modifier.fillMaxWidth().expandOnPress(),
+                        colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentPurple),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(vertical = 7.dp)
+                    ) {
+                        Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("BAIXAR BANCO GRATUITO • GENERALUSER GS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    }
+                    Text(
+                        text = freePackStatus,
+                        color = if (freePackStatus.startsWith("Falha")) OledPalette.AccentRed else OledPalette.TextSecondary,
+                        fontSize = 9.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     Row(
                         modifier = Modifier
@@ -1501,6 +1522,8 @@ fun TMTeclasStageScreen(
     onReleaseQuickPad: (Int) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    onDownloadFreePack: () -> Unit,
+    freePackStatus: String,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
@@ -1739,6 +1762,8 @@ fun TMTeclasStageScreen(
                 midiRules = midiRules,
                 onImportSingleFile = onImportSingleFile,
                 onImportFolder = onImportFolder,
+                onDownloadFreePack = onDownloadFreePack,
+                freePackStatus = freePackStatus,
                 onSelectToneForSlot = { idx, tone ->
                     onSelectToneForSlot(idx, tone)
                     tmTimbresExpanded = false
