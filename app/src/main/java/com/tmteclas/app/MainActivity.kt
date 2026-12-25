@@ -341,6 +341,14 @@ class MainActivity : ComponentActivity() {
                             safeAudio { AudioBridge.nativeSetPitchBend(normalized * 2.0f) }
                             lastMidiSummary = "Pitch Bend: ${"%.2f".format(normalized * 2.0f)} st (Ch ${channel + 1})"
                         },
+                        onMidiProgramChange = { channel, program ->
+                            // Program Change seleciona o mesmo timbre em todas as PARTs
+                            // ativas que já possuem um WAV/SoundFont atribuído.
+                            layers.filter { it.isEnabled && it.soundPath.isNotEmpty() }.forEach { layer ->
+                                safeAudio { AudioBridge.nativeSetLayerPreset(layer.index, program) }
+                            }
+                            lastMidiSummary = "Program Change: ${program + 1} aplicado às PARTs ativas (Ch ${channel + 1})"
+                        },
                         onMidiDisconnected = {
                             // Evita notas presas, sustain ou vibrato ativo após retirar o controlador.
                             safeAudio { AudioBridge.nativeSetSustain(false) }
