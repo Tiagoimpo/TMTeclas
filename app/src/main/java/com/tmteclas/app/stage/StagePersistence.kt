@@ -22,13 +22,13 @@ object StagePersistence {
                         StageSlot(
                             id = obj.optInt("id", i + 1),
                             name = obj.optString("name", "SLOT ${i + 1}"),
-                            category = obj.optString("category", "Piano"),
-                            soundFontName = obj.optString("soundFontName", "grand_piano_stage.sf2"),
+                            category = obj.optString("category", "VAZIO"),
+                            soundFontName = obj.optString("soundFontName", ""),
                             volume = obj.optDouble("volume", 0.85).toFloat().coerceIn(0f, 1f),
                             octave = obj.optInt("octave", 0).coerceIn(-2, 2),
                             isMuted = obj.optBoolean("isMuted", false),
                             isSolo = obj.optBoolean("isSolo", false),
-                            isActive = obj.optBoolean("isActive", true)
+                            isActive = obj.optBoolean("isActive", false)
                         )
                     )
                 }
