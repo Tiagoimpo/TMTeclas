@@ -329,8 +329,9 @@ class MainActivity : ComponentActivity() {
                             lastMidiSummary = "Pitch Bend: ${"%.2f".format(normalized * 2.0f)} st (Ch ${channel + 1})"
                         },
                         onMidiDisconnected = {
-                            // Evita notas presas e pedal sustain ativo após retirar o controlador.
+                            // Evita notas presas, sustain ou vibrato ativo após retirar o controlador.
                             safeAudio { AudioBridge.nativeSetSustain(false) }
+                            safeAudio { AudioBridge.nativeMidiControlChange(1, 0) }
                             safeAudio { AudioBridge.nativeAllNotesOff() }
                         },
                         onMidiNoteOff = { note, channel ->
