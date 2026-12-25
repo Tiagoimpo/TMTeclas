@@ -2121,18 +2121,15 @@ fun TMTeclasStageScreen(
                             .clip(RoundedCornerShape(8.dp))
                             .background(OledPalette.SurfaceActive)
                             .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                            .pointerInput(note) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val ev = awaitPointerEvent()
-                                        when (ev.type) {
-                                            PointerEventType.Press -> onTriggerQuickPad(note, 110)
-                                            PointerEventType.Release,
-                                            PointerEventType.Exit -> onReleaseQuickPad(note)
-                                            else -> if (ev.changes.none { it.pressed }) {
-                                                onReleaseQuickPad(note)
-                                            }
-                                        }
+                            .pointerInput(note, onTriggerQuickPad, onReleaseQuickPad) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    onTriggerQuickPad(note, 110)
+                                    try {
+                                        waitForUpOrCancellation()
+                                    } finally {
+                                        // Evita nota presa quando o toque é cancelado.
+                                        onReleaseQuickPad(note)
                                     }
                                 }
                             },
