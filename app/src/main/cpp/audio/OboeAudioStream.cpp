@@ -161,21 +161,21 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
 }
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
-    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    if (layer < 0 || layer >= tmt::core::kMaxLayers || midiNote < 0 || midiNote > 127) return;
     const size_t index = static_cast<size_t>(layer);
     if (!layerEnabled_[index].load()) return;
     const int transposed = midiNote + layerTranspose_[index].load();
     if (transposed < 0 || transposed > 127) return;
-    transposedNotes_[index][static_cast<size_t>(midiNote)].store(transposed);
+    transposedNotes_[index][static_cast<size_t>(midiNote)].store(transposed + 1);
     voices_.noteOn(transposed, velocity, layer);
     if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOn(transposed, velocity);
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
-    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    if (layer < 0 || layer >= tmt::core::kMaxLayers || midiNote < 0 || midiNote > 127) return;
     const size_t index = static_cast<size_t>(layer);
-    const int mapped = transposedNotes_[index][static_cast<size_t>(midiNote)].exchange(-1);
-    const int transposed = mapped >= 0 ? mapped : midiNote + layerTranspose_[index].load();
+    const int mapped = transposedNotes_[index][static_cast<size_t>(midiNote)].exchange(0);
+    const int transposed = mapped > 0 ? mapped - 1 : midiNote + layerTranspose_[index].load();
     if (transposed < 0 || transposed > 127) return;
     voices_.noteOff(transposed, layer, core_.isSustainDown());
     if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOff(transposed);
