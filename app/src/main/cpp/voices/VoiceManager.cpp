@@ -24,7 +24,7 @@ int VoiceManager::pickSlot(int midiNote, int layer) {
     return oldestIdx;
 }
 
-void VoiceManager::noteOn(int midiNote, float velocity, int layer) {
+void VoiceManager::noteOn(int midiNote, float velocity, int layer, int soundingNote) {
     if (midiNote < 0 || midiNote > 127) return;
     float vel = velocity < 0.0f ? 0.0f : (velocity > 1.0f ? 1.0f : velocity);
     if (vel <= 0.001f) {
@@ -37,6 +37,7 @@ void VoiceManager::noteOn(int midiNote, float velocity, int layer) {
     SynthVoice& v = voices_[slot];
     v.active = true;
     v.note = midiNote;
+    v.soundingNote = (soundingNote >= 0 && soundingNote <= 127) ? soundingNote : midiNote;
     v.layer = layer;
     v.velocity = vel;
     v.phase = 0.0;
