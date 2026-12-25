@@ -110,7 +110,8 @@ data class LayerUiState(
     val isEnabled: Boolean,
     val volume: Float,
     val pan: Float,
-    val transposeSemitones: Int
+    val transposeSemitones: Int,
+    val midiChannel: Int = 0
 )
 
 private enum class ConfigSection(val label: String) {
@@ -1380,6 +1381,7 @@ private fun ModulesAndFadersScreen(
     onSelectSlot: (Int) -> Unit,
     onToggleSlot: (Int) -> Unit,
     onChangeSlotVolume: (Int, Float) -> Unit,
+    onChangeMidiChannel: (Int, Int) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onDismiss: () -> Unit
@@ -1406,6 +1408,15 @@ private fun ModulesAndFadersScreen(
                             Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                             Text(layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "Selecionar timbre" }, color = palette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             Text("ABRIR BIBLIOTECA", color = palette.AccentCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(Modifier.clip(RoundedCornerShape(4.dp)).background(palette.SurfaceActive).clickable { onChangeMidiChannel(layer.index, (layer.midiChannel + 15) % 16) }.padding(horizontal = 5.dp, vertical = 3.dp)) {
+                                Text("−", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("CH ${layer.midiChannel + 1}", color = palette.AccentCyan, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                            Box(Modifier.clip(RoundedCornerShape(4.dp)).background(palette.SurfaceActive).clickable { onChangeMidiChannel(layer.index, (layer.midiChannel + 1) % 16) }.padding(horizontal = 5.dp, vertical = 3.dp)) {
+                                Text("+", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                         Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f))
@@ -1509,6 +1520,7 @@ fun TMTeclasStageScreen(
     onSelectSlot: (Int) -> Unit,
     onToggleSlot: (Int) -> Unit,
     onChangeSlotVolume: (Int, Float) -> Unit,
+    onChangeMidiChannel: (Int, Int) -> Unit,
     onChangeSlotTranspose: (Int, Int) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
     onPanic: () -> Unit,
@@ -1622,6 +1634,7 @@ fun TMTeclasStageScreen(
             onSelectSlot = onSelectSlot,
             onToggleSlot = onToggleSlot,
             onChangeSlotVolume = onChangeSlotVolume,
+            onChangeMidiChannel = onChangeMidiChannel,
             onChangeMasterVolume = onChangeMasterVolume,
             onUpdateChannelFx = { slotIdx, updatedFx -> fxBySlot[slotIdx] = updatedFx },
             onPanic = onPanic,
