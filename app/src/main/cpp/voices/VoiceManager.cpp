@@ -13,10 +13,14 @@ int VoiceManager::pickSlot(int midiNote, int layer) {
     constexpr int kMaxVoicesPerLayer = 16;
     int layerVoiceCount = 0;
     int layerVictim = -1;
+    int firstFree = -1;
 
-    // Primeiro procura uma vaga livre e contabiliza as vozes deste slot.
+    // Varre todas as vozes para contar o slot mesmo quando há vagas globais.
     for (int i = 0; i < kMaxVoices; ++i) {
-        if (!voices_[i].active) return i;
+        if (!voices_[i].active) {
+            if (firstFree < 0) firstFree = i;
+            continue;
+        }
         if (voices_[i].layer != layer) continue;
         ++layerVoiceCount;
 
@@ -43,6 +47,7 @@ int VoiceManager::pickSlot(int midiNote, int layer) {
     if (layerVoiceCount >= kMaxVoicesPerLayer && layerVictim >= 0) {
         return layerVictim;
     }
+    if (firstFree >= 0) return firstFree;
 
     // Atingido o limite global, aplica a mesma política de prioridade
     // entre todas as vozes para preservar a nota recém-solicitada.
