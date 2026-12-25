@@ -191,6 +191,10 @@ void OboeAudioStream::stop() {
     }
     voices_.allNotesOff();
     for (auto& font : soundFonts_) font.allNotesOff();
+    // Discard commands queued before shutdown; never replay stale Note On after restart.
+    AudioCommand pending;
+    while (dequeueCommand(pending)) {}
+    commandOverflow_.store(false, std::memory_order_release);
     LOGI("Motor de audio encerrado");
 }
 
