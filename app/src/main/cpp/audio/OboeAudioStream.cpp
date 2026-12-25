@@ -105,13 +105,17 @@ bool OboeAudioStream::start() {
 void OboeAudioStream::stop() {
     std::lock_guard<std::mutex> lock(streamMutex_);
     running_.store(false);
-    voices_.allNotesOff();
-    for (auto& loader : sfLoaders_) loader.unload();
+    // Encerra a callback antes de alterar/destruir qualquer estado de áudio.
     if (stream_ != nullptr) {
         stream_->stop();
         stream_->close();
         stream_.reset();
     }
+    voices_.allNotesOff();
+    midiQueueOverflow_.store(false, std::memory_order_relaxed);
+    MidiEvent pending;
+    while (midiQueue_.tryPop(pending)) {}
+    for (auto& loader : sfLoaders_) loader.unload();
     LOGI("OboeAudioStream encerrado");
 }
 
@@ -154,7 +158,7 @@ void OboeAudioStream::setPitchBend(float semitones) {
 void OboeAudioStream::setSustain(bool down) {
     core_.setSustain(down);
     if (!down) {
-        voices_.releaseSustainedNotes();
+        enqueueMidiEvent(MidiEvent{MidiEventType::ReleaseSustain});
     }
 }
 
@@ -171,6 +175,14 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
     eq_.configure(static_cast<float>(sr), bassDb, midDb, trebleDb);
 }
 
+bool OboeAudioStream::enqueueMidiEvent(const MidiEvent& event) {
+    if (midiQueue_.tryPush(event)) return true;
+    // Overflow não bloqueia a thread produtora; o áudio limpa as vozes
+    // fallback no próximo bloco para evitar notas presas.
+    midiQueueOverflow_.store(true, std::memory_order_release);
+    return false;
+}
+
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     if (layer < 0 || layer >= tmt::core::kMaxLayers || midiNote < 0 || midiNote > 127) return;
     const size_t index = static_cast<size_t>(layer);
@@ -178,7 +190,7 @@ void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     const int transposed = midiNote + layerTranspose_[index].load();
     if (transposed < 0 || transposed > 127) return;
     transposedNotes_[index][static_cast<size_t>(midiNote)].store(transposed + 1);
-    voices_.noteOn(transposed, velocity, layer);
+    enqueueMidiEvent(MidiEvent{MidiEventType::NoteOn, transposed, layer, velocity, false});
     if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOn(transposed, velocity);
 }
 
@@ -189,8 +201,22 @@ void OboeAudioStream::noteOff(int midiNote, int layer) {
     if (mapped <= 0) return;
     const int transposed = mapped - 1;
     if (transposed < 0 || transposed > 127) return;
-    voices_.noteOff(transposed, layer, core_.isSustainDown());
+    const bool sustainDown = core_.isSustainDown();
+    enqueueMidiEvent(MidiEvent{MidiEventType::NoteOff, transposed, layer, 0.0f, sustainDown});
     if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOff(transposed);
+}
+
+void OboeAudioStream::allNotesOff() {
+    enqueueMidiEvent(MidiEvent{MidiEventType::AllNotesOff});
+    for (int slot = 0; slot < tmt::core::kMaxLayers; ++slot) {
+        const size_t index = static_cast<size_t>(slot);
+        for (int note = 0; note < 128; ++note) {
+            const int mapped = transposedNotes_[index][static_cast<size_t>(note)].exchange(0);
+            if (mapped > 0 && sfLoaders_[index].isLoaded()) {
+                sfLoaders_[index].noteOff(mapped - 1);
+            }
+        }
+    }
 }
 
 int OboeAudioStream::getActiveVoiceCount() {
@@ -254,6 +280,29 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
     const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
+    // Consome eventos MIDI na thread de áudio: VoiceManager passa a ter
+    // propriedade exclusiva das vozes durante a reprodução, sem mutex na callback.
+    if (midiQueueOverflow_.exchange(false, std::memory_order_acq_rel)) {
+        voices_.allNotesOffRealtime();
+    }
+    MidiEvent midiEvent;
+    while (midiQueue_.tryPop(midiEvent)) {
+        switch (midiEvent.type) {
+            case MidiEventType::NoteOn:
+                voices_.noteOnRealtime(midiEvent.note, midiEvent.velocity, midiEvent.layer);
+                break;
+            case MidiEventType::NoteOff:
+                voices_.noteOffRealtime(midiEvent.note, midiEvent.layer, midiEvent.sustainDown);
+                break;
+            case MidiEventType::ReleaseSustain:
+                voices_.releaseSustainedNotesRealtime();
+                break;
+            case MidiEventType::AllNotesOff:
+                voices_.allNotesOffRealtime();
+                break;
+        }
+    }
+
     // Cacheia o estado dos SoundFonts uma vez por bloco. O fallback é avaliado
     // individualmente por slot, para não silenciar slots sem SF2 quando outro slot
     // já possui um SoundFont carregado.
@@ -277,7 +326,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
 
     // O oscilador de fallback continua disponível nos slots sem SF2, mesmo
     // quando outros slots estão usando SoundFonts. O pan também é respeitado.
-    voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
+    voices_.forEachActiveVoiceRealtime([&](tmt::voices::SynthVoice& v) {
         if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
         const size_t voiceSlot = static_cast<size_t>(v.layer);
         if (sfSlotLoaded[voiceSlot]) return;
@@ -314,6 +363,8 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             out[i * 2 + 1] += sample * rightGain;
         }
     });
+
+    voices_.publishActiveVoiceCount();
 
     // Master com soft limiter para conter picos ao somar SF2 e fallback.
     const float ampGain = masterVol * 0.85f;
