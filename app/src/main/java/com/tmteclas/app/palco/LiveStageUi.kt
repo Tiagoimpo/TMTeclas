@@ -112,7 +112,10 @@ data class LayerUiState(
     val isEnabled: Boolean,
     val volume: Float,
     val pan: Float,
-    val transposeSemitones: Int
+    val transposeSemitones: Int,
+    val presetIndex: Int = 0,
+    val midiChannel: Int = index + 1,
+    val soundError: Boolean = false
 )
 
 private enum class ConfigSection(val label: String) {
@@ -1850,6 +1853,8 @@ fun TMTeclasStageScreen(
     learnTargetAction: String,
     learnTargetSlot: Int,
     midiRules: List<MidiMappingRule>,
+    initialScreen: String = "MODULES",
+    onScreenChanged: (String) -> Unit = {},
     onSelectSlot: (Int) -> Unit,
     onToggleSlot: (Int) -> Unit,
     onChangeSlotVolume: (Int, Float) -> Unit,
@@ -1866,9 +1871,10 @@ fun TMTeclasStageScreen(
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit
 ) {
-    var showChordSheet by remember { mutableStateOf(false) }
-    var showModulesAndFaders by remember { mutableStateOf(true) }
-    var tmTimbresExpanded by remember { mutableStateOf(false) }
+    var activeScreen by remember(initialScreen) { mutableStateOf(initialScreen) }
+    var showChordSheet by remember(initialScreen) { mutableStateOf(initialScreen == "CIFRAS") }
+    var showModulesAndFaders by remember(initialScreen) { mutableStateOf(initialScreen == "MODULES") }
+    var tmTimbresExpanded by remember(initialScreen) { mutableStateOf(initialScreen == "TIMBRES" || initialScreen == "MIDI") }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
 
     val fxBySlot = remember { mutableStateMapOf<Int, ChannelFxState>() }
@@ -1882,9 +1888,22 @@ fun TMTeclasStageScreen(
     var keyboardOctaveShift by remember { mutableIntStateOf(0) }
     var keyboardHeightDp by remember { mutableIntStateOf(96) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
-    var showSecondKeyboard by remember { mutableStateOf(false) }
-    var showFadersFullScreen by remember { mutableStateOf(false) }
-    var showVsExclusive by remember { mutableStateOf(false) }
+    var showSecondKeyboard by remember(initialScreen) { mutableStateOf(initialScreen == "SECOND_KEYBOARD") }
+    var showFadersFullScreen by remember(initialScreen) { mutableStateOf(initialScreen == "FADERS") }
+    var showVsExclusive by remember(initialScreen) { mutableStateOf(initialScreen == "VS") }
+
+    fun switchActiveScreen(screen: String) {
+        activeScreen = screen
+        showModulesAndFaders = screen == "MODULES"
+        showSecondKeyboard = screen == "SECOND_KEYBOARD"
+        showFadersFullScreen = screen == "FADERS"
+        showVsExclusive = screen == "VS"
+        showChordSheet = screen == "CIFRAS"
+        tmTimbresExpanded = screen == "TIMBRES" || screen == "MIDI"
+        if (screen == "TIMBRES") activeConfigSection = ConfigSection.TIMBRES
+        if (screen == "MIDI") activeConfigSection = ConfigSection.MIDI_AUDIO
+        onScreenChanged(screen)
+    }
 
     val context = LocalContext.current
     val menuPrefs = remember(context) {
@@ -1927,7 +1946,7 @@ fun TMTeclasStageScreen(
             onImportFolder = onImportFolder,
             onTriggerIndependentNote = { note, vel, _ -> onTriggerQuickPad(note, vel) },
             onReleaseIndependentNote = { note -> onReleaseQuickPad(note) },
-            onDismiss = { showSecondKeyboard = false }
+            onDismiss = { switchActiveScreen("PALCO") }
         )
     }
 
@@ -1943,13 +1962,13 @@ fun TMTeclasStageScreen(
             onChangeMasterVolume = onChangeMasterVolume,
             onUpdateChannelFx = { slotIdx, updatedFx -> fxBySlot[slotIdx] = updatedFx },
             onPanic = onPanic,
-            onDismiss = { showFadersFullScreen = false }
+            onDismiss = { switchActiveScreen("PALCO") }
         )
     }
 
     if (showVsExclusive) {
         ExclusiveVsFullScreenModal(
-            onDismiss = { showVsExclusive = false }
+            onDismiss = { switchActiveScreen("PALCO") }
         )
     }
 
@@ -2050,12 +2069,18 @@ fun TMTeclasStageScreen(
                 onSelectToneForSlot = { idx, tone ->
                     onSelectToneForSlot(idx, tone)
                     tmTimbresExpanded = false
+                    activeScreen = if (showModulesAndFaders) "MODULES" else "PALCO"
+                    onScreenChanged(activeScreen)
                 },
                 onArmMidiLearn = onArmMidiLearn,
                 onCancelMidiLearn = onCancelMidiLearn,
                 onDeleteMidiRule = onDeleteMidiRule,
                 onRescanMidi = onRescanMidi,
-                onClose = { tmTimbresExpanded = false }
+                onClose = {
+                    tmTimbresExpanded = false
+                    activeScreen = if (showModulesAndFaders) "MODULES" else "PALCO"
+                    onScreenChanged(activeScreen)
+                }
             )
         }
 
@@ -2100,6 +2125,8 @@ fun TMTeclasStageScreen(
                                     onSelectSlot(layer.index)
                                     activeConfigSection = ConfigSection.TIMBRES
                                     tmTimbresExpanded = true
+                                    activeScreen = "TIMBRES"
+                                    onScreenChanged(activeScreen)
                                 }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -2371,7 +2398,7 @@ fun TMTeclasStageScreen(
             onChangeSlotVolume = onChangeSlotVolume,
             onChangeMasterVolume = onChangeMasterVolume,
             onSelectToneForSlot = onSelectToneForSlot,
-            onDismiss = { showModulesAndFaders = false }
+            onDismiss = { switchActiveScreen("PALCO") }
         )
     }
 
@@ -2401,26 +2428,14 @@ fun TMTeclasStageScreen(
         onMenu = { item ->
             showMenuBar = false
             when (item) {
-                "MÓDULOS" -> showModulesAndFaders = true
-                "PALCO" -> {
-                    showModulesAndFaders = false
-                    tmTimbresExpanded = false
-                    showSecondKeyboard = false
-                    showFadersFullScreen = false
-                    showVsExclusive = false
-                }
-                "TIMBRES" -> {
-                    activeConfigSection = ConfigSection.TIMBRES
-                    tmTimbresExpanded = true
-                }
-                "MIDI" -> {
-                    activeConfigSection = ConfigSection.MIDI_AUDIO
-                    tmTimbresExpanded = true
-                }
-                "FADERS" -> showFadersFullScreen = true
-                "2º TECLADO" -> showSecondKeyboard = true
-                "VS" -> showVsExclusive = true
-                "CIFRAS" -> showChordSheet = true
+                "MÓDULOS" -> switchActiveScreen("MODULES")
+                "PALCO" -> switchActiveScreen("PALCO")
+                "TIMBRES" -> switchActiveScreen("TIMBRES")
+                "MIDI" -> switchActiveScreen("MIDI")
+                "FADERS" -> switchActiveScreen("FADERS")
+                "2º TECLADO" -> switchActiveScreen("SECOND_KEYBOARD")
+                "VS" -> switchActiveScreen("VS")
+                "CIFRAS" -> switchActiveScreen("CIFRAS")
                 "PANIC" -> onPanic()
             }
         },
@@ -2484,7 +2499,7 @@ fun TMTeclasStageScreen(
     }
 
     if (showChordSheet) {
-        ChordSheetOverlay(onClose = { showChordSheet = false })
+        ChordSheetOverlay(onClose = { switchActiveScreen("PALCO") })
     }
     }
 }
