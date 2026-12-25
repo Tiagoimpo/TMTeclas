@@ -189,7 +189,9 @@ void OboeAudioStream::processQueuedCommands() {
         }
     }
     if (commandOverflow_.exchange(false, std::memory_order_acq_rel)) {
-        // Recover from queue saturation so a dropped Note Off cannot leave hanging notes.
+        // Discard the backlog as well as resetting voices: otherwise a queued Note On
+        // could be replayed after its matching Note Off was lost during queue saturation.
+        while (dequeueCommand(command)) {}
         core_.setSustain(false);
         voices_.allNotesOff();
         for (auto& font : soundFonts_) { font.setSustain(false); font.allNotesOff(); }
