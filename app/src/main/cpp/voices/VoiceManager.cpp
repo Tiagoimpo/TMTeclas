@@ -3,8 +3,8 @@
 
 namespace tmt::voices {
 int VoiceManager::pickSlot(int note, int layer) {
-    for (int i=0;i<kMaxVoices;++i)
-        if (voices_[i].active && voices_[i].note==note && voices_[i].layer==layer) return i;
+    // Cada Note On cria uma voz própria, inclusive quando a mesma tecla
+    // é repetida antes do Note Off anterior.
     for (int i=0;i<kMaxVoices;++i) if (!voices_[i].active) return i;
     int oldest=0;
     for (int i=1;i<kMaxVoices;++i) if (voices_[i].age<voices_[oldest].age) oldest=i;
