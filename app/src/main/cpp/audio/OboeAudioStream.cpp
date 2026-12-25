@@ -233,8 +233,15 @@ void OboeAudioStream::stop() {
         stream_->close();
         stream_.reset();
     }
+    // Reset every voice engine before a later restart. In particular, WAV
+    // samplers keep their own sustain/voice state and must not resume old notes.
+    core_.setSustain(false);
     voices_.allNotesOff();
-    for (auto& font : soundFonts_) font.allNotesOff();
+    for (auto& font : soundFonts_) {
+        font.setSustain(false);
+        font.allNotesOff();
+    }
+    for (auto& sampler : wavSamples_) sampler.allNotesOff();
     // Discard commands queued before shutdown; never replay stale Note On after restart.
     AudioCommand pending;
     while (dequeueCommand(pending)) {}
