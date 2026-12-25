@@ -179,8 +179,10 @@ class MainActivity : ComponentActivity() {
                     }
                     layers[slotIndex] = layers[slotIndex].copy(
                         soundName = "${tone.displayName} (${tone.format})",
-                        soundPath = tone.internalPath
+                        soundPath = tone.internalPath,
+                        isEnabled = true
                     )
+                    safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, true) }
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) { safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) } }
                 }
 
