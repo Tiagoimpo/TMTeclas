@@ -8,6 +8,7 @@
 
 #include <oboe/Oboe.h>
 #include <atomic>
+#include <array>
 #include <cmath>
 #include <mutex>
 #include <string>
@@ -34,7 +35,7 @@ public:
     int getActiveVoiceCount();
 
     bool loadSoundFontSlot(int slotIndex, const std::string& path);
-    void setPreset(int bank, int preset);
+    void setPreset(int slotIndex, int bank, int preset);
     bool isSoundFontLoaded() const;
 
     oboe::DataCallbackResult onAudioReady(
@@ -53,13 +54,13 @@ private:
     tmt::dsp::Eq3Band eq_;
     tmt::dsp::StereoReverb reverb_;
     tmt::sf::SoundFontRegistry registry_;
-    tmt::sf::SoundFontLoader sfLoader_;
+    std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> sfLoaders_;
 
     std::atomic<float> eqBass_{0.0f};
     std::atomic<float> eqMid_{0.0f};
     std::atomic<float> eqTreble_{0.0f};
 
-    std::vector<float> sfScratch_;
+    std::array<std::vector<float>, tmt::core::kMaxLayers> sfScratch_;
     std::vector<float> synthScratch_;
 };
 
