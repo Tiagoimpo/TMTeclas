@@ -54,7 +54,12 @@ bool OboeAudioStream::dequeueCommand(AudioCommand& command) {
 
 void OboeAudioStream::processQueuedCommands() {
     AudioCommand command;
-    while (dequeueCommand(command)) {
+    // Bound the amount of control work performed by a single real-time callback.
+    // Remaining events stay queued for the next block; overflow still triggers panic.
+    constexpr int kMaxCommandsPerCallback = 256;
+    int processed = 0;
+    while (processed < kMaxCommandsPerCallback && dequeueCommand(command)) {
+        ++processed;
         switch (command.type) {
             case CommandType::NoteOn: {
                 const int layer = command.a, note = command.b;
