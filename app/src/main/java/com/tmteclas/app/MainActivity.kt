@@ -532,7 +532,15 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeSetLayerGlide(slotIdx, enabled, glideMs) }
                                 },
                                 onSetBassPreset = { slotIdx, preset ->
-                                    safeAudio { AudioBridge.nativeSetLayerPreset(slotIdx, preset) }
+                                    val slot = slotIdx.coerceIn(0, 7)
+                                    val program = preset.coerceIn(0, 127)
+                                    safeAudio { AudioBridge.nativeSetLayerPreset(slot, program) }
+                                    if (layers[slot].isEnabled && layers[slot].soundPath.isNotBlank()) {
+                                        val channel = layers[slot].midiChannel
+                                        midiManager.sendControlChange(channel, 0, 0)
+                                        midiManager.sendControlChange(channel, 32, 0)
+                                        midiManager.sendProgramChange(channel, program)
+                                    }
                                 },
                                 onDownloadBassPack = { packId ->
                                     scope.launch {
