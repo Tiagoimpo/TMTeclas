@@ -119,9 +119,9 @@ class MainActivity : ComponentActivity() {
                                 LayerUiState(
                                     index = i,
                                     title = "SLOT ${i + 1}",
-                                    soundName = "Sinus / Base (Pronto)",
+                                    soundName = "Sem timbre",
                                     soundPath = "",
-                                    isEnabled = true,
+                                    isEnabled = false,
                                     volume = if (i == 0) 1.0f else 0.85f,
                                     pan = 0.0f,
                                     transposeSemitones = 0
@@ -169,9 +169,11 @@ class MainActivity : ComponentActivity() {
                     if (slotIndex !in 0..7) return
                     if (tone == null) {
                         layers[slotIndex] = layers[slotIndex].copy(
-                            soundName = "Sinus / Base (Pronto)",
-                            soundPath = ""
+                            soundName = "Sem timbre",
+                            soundPath = "",
+                            isEnabled = false
                         )
+                        safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, false) }
                         scope.launch(kotlinx.coroutines.Dispatchers.IO) { safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") } }
                         return
                     }
@@ -439,6 +441,7 @@ class MainActivity : ComponentActivity() {
                                 onToggleSlot = { idx ->
                                     val s = idx.coerceIn(0, 7)
                                     val next = !layers[s].isEnabled
+                                    if (next && layers[s].soundPath.isBlank()) return@LiveStageUi
                                     layers[s] = layers[s].copy(isEnabled = next)
                                     safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
                                 },
@@ -487,6 +490,7 @@ class MainActivity : ComponentActivity() {
                                 onTriggerQuickPad = { note, vel ->
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[selectedSlot]
+                                    if (targetLayer.soundPath.isBlank()) return@LiveStageUi
                                     if (!targetLayer.isEnabled) {
                                         layers[selectedSlot] = targetLayer.copy(isEnabled = true)
                                         safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
