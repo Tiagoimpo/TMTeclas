@@ -523,6 +523,10 @@ private fun SecondIndependentKeyboardModal(
 
     var whiteKeyCount by remember { mutableIntStateOf(14) }
     var octaveShift by remember { mutableIntStateOf(0) }
+    val keyboardConfiguration = LocalConfiguration.current
+    val isPortrait = keyboardConfiguration.orientation == Configuration.ORIENTATION_PORTRAIT
+    val portraitKeyboardHeightDp = (keyboardConfiguration.screenHeightDp * 0.38f)
+        .roundToInt().coerceIn(240, 360)
     var keyHeightDp by remember { mutableIntStateOf(148) }
     var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
 
@@ -769,7 +773,7 @@ private fun SecondIndependentKeyboardModal(
                             label = "VOL",
                             value = vol,
                             accentColor = OledPalette.AccentPurple,
-                            size = 38.dp,
+                            size = 46.dp,
                             valueText = "${(vol * 100).roundToInt()}%",
                             onValueChange = { vol = it }
                         )
@@ -856,7 +860,7 @@ private fun SecondIndependentKeyboardModal(
                         onTriggerIndependentNote(note, scaledVel, selectedToneName)
                     },
                     onNoteOff = { note -> onReleaseIndependentNote(note) },
-                    height = keyHeightDp.dp,
+                    height = (if (isPortrait) portraitKeyboardHeightDp else keyHeightDp).dp,
                     startNote = startNote,
                     whiteKeyCount = whiteKeyCount,
                     keyFormat = keyFormat,
