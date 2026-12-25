@@ -141,6 +141,15 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(
     gAudio.loadSoundFontSlot(static_cast<int>(slot), stdPath);
 }
 
+JNIEXPORT jboolean JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeIsLayerSoundLoaded(
+    JNIEnv* /*env*/,
+    jobject /*thiz*/,
+    jint slot
+) {
+    return gAudio.isLayerSoundLoaded(static_cast<int>(slot)) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetMasterVolume(
     JNIEnv* /*env*/,
