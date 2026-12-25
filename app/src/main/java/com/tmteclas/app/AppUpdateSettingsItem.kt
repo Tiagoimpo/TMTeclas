@@ -1,0 +1,160 @@
+package com.tmteclas.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.io.File
+
+@Composable
+fun AppUpdateSettingsItem() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var update by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var showConfirmation by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var progressKnown by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var permissionRequired by remember { mutableStateOf(false) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+
+    Button(
+        onClick = {
+            val existing = downloadedApk
+            if (existing != null && existing.exists()) {
+                try {
+                    if (ApkUpdater.canInstallPackages(context)) ApkUpdater.installApk(context, existing)
+                    else permissionRequired = true
+                } catch (t: Throwable) {
+                    status = "Não foi possível abrir o instalador: ${t.message ?: "erro desconhecido"}"
+                }
+            } else if (!checking && !downloading) {
+                checking = true
+                status = null
+                scope.launch {
+                    try {
+                        update = ApkUpdater.checkForUpdate()
+                        if (update == null) status = "Você já está na versão mais recente."
+                        else showConfirmation = true
+                    } catch (t: Throwable) {
+                        status = "Não foi possível verificar atualizações. Verifique sua internet e tente novamente.\n${t.message ?: ""}"
+                    } finally {
+                        checking = false
+                    }
+                }
+            }
+        },
+        enabled = !checking && !downloading,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            when {
+                checking -> "Verificando atualização..."
+                downloadedApk?.exists() == true -> "Instalar atualização"
+                else -> "Atualizar app"
+            }
+        )
+    }
+
+    status?.let { message ->
+        Text(message, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    }
+
+    if (showConfirmation && update != null) {
+        AlertDialog(
+            onDismissRequest = { showConfirmation = false },
+            title = { Text("Atualização disponível") },
+            text = { Text("Nova versão ${update!!.versionName} disponível. Deseja baixar e preparar a instalação?") },
+            confirmButton = {
+                Button(onClick = {
+                    val selected = update ?: return@Button
+                    showConfirmation = false
+                    downloading = true
+                    progress = 0f
+                    progressKnown = false
+                    downloadJob = scope.launch {
+                        try {
+                            downloadedApk = ApkUpdater.downloadApk(context, selected) { done, total ->
+                                progressKnown = total > 0L
+                                progress = if (total > 0L) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+                            }
+                            status = "Download concluído. Pronto para instalar."
+                            if (ApkUpdater.canInstallPackages(context)) {
+                                ApkUpdater.installApk(context, downloadedApk!!)
+                            } else {
+                                permissionRequired = true
+                            }
+                        } catch (_: CancellationException) {
+                            status = "Download cancelado."
+                        } catch (t: Throwable) {
+                            status = "Falha na atualização: ${t.message ?: "erro desconhecido"}"
+                        } finally {
+                            downloading = false
+                            downloadJob = null
+                        }
+                    }
+                }) { Text("BAIXAR") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showConfirmation = false }) { Text("CANCELAR") }
+            }
+        )
+    }
+
+    if (downloading) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Baixando atualização") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (progressKnown) "${(progress * 100).toInt()}% concluído" else "Recebendo APK...")
+                    if (progressKnown) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                OutlinedButton(onClick = { downloadJob?.cancel() }) { Text("CANCELAR DOWNLOAD") }
+            }
+        )
+    }
+
+    if (permissionRequired) {
+        AlertDialog(
+            onDismissRequest = { permissionRequired = false },
+            title = { Text("Permissão necessária") },
+            text = { Text("Permita que o TM TECLAS instale aplicativos desconhecidos nas configurações do Android. Depois, volte ao app e toque em Instalar atualização.") },
+            confirmButton = {
+                Button(onClick = {
+                    permissionRequired = false
+                    ApkUpdater.openInstallPermissionSettings(context)
+                }) { Text("ABRIR PERMISSÃO") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { permissionRequired = false }) { Text("AGORA NÃO") }
+            }
+        )
+    }
+}
