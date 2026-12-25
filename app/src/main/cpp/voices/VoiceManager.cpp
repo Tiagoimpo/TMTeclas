@@ -123,6 +123,7 @@ void VoiceManager::allNotesOff() {
         v.releasing = false;
         v.note = -1;
     }
+    publishedActiveVoiceCount_.store(0, std::memory_order_relaxed);
 }
 
 void VoiceManager::noteOnRealtime(int midiNote, float velocity, int layer) {
