@@ -303,8 +303,8 @@ class MainActivity : ComponentActivity() {
                         context = context,
                         onControllerStatusChange = { status -> midiStatus = status },
                         onMidiControlChange = { cc, channel, value ->
-                            val targetSlot = channel.takeIf { it in 0..7 }
-                            targetSlot?.let { slot ->
+                            val targetSlots = layers.filter { it.midiChannel == channel }.map { it.index }
+                            targetSlots.forEach { slot ->
                                 if (cc == 0) midiBankMsb[slot] = value
                                 if (cc == 32) midiBankLsb[slot] = value
                                 safeAudio { AudioBridge.nativeSetLayerControlChange(slot, cc, value) }
@@ -315,12 +315,12 @@ class MainActivity : ComponentActivity() {
                                 return@MidiControllerManager
                             }
                             when (cc) {
-                                64 -> targetSlot?.let { slot -> safeAudio { AudioBridge.nativeSetLayerSustain(slot, value >= 64) } }
-                                120, 123 -> targetSlot?.let { slot ->
+                                64 -> targetSlots.forEach { slot -> safeAudio { AudioBridge.nativeSetLayerSustain(slot, value >= 64) } }
+                                120, 123 -> targetSlots.forEach { slot ->
                                     safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
                                     safeAudio { AudioBridge.nativeAllNotesOffLayer(slot) }
                                 }
-                                121 -> targetSlot?.let { slot ->
+                                121 -> targetSlots.forEach { slot ->
                                     safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
                                     safeAudio { AudioBridge.nativeSetLayerControlChange(slot, 1, 0) }
                                     safeAudio { AudioBridge.nativeSetLayerPitchBend(slot, 0.0f) }
@@ -342,9 +342,7 @@ class MainActivity : ComponentActivity() {
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
                                 }
                             } else {
-                                val targetSlot = channel.takeIf { it in 0..7 }
-                                targetSlot?.let { slot ->
-                                    val layer = layers[slot]
+                                layers.filter { it.midiChannel == channel }.forEach { layer ->
                                     if (layer.isEnabled && layer.volume > 0.005f && layer.soundPath.isNotBlank()) {
                                         safeAudio { AudioBridge.nativeNoteOn(layer.index, note, velocity) }
                                     }
@@ -354,17 +352,14 @@ class MainActivity : ComponentActivity() {
                         onMidiPitchBend = { channel, value14Bit ->
                             // Faixa MIDI padrão de pitch bend: -2 a +2 semitons.
                             val normalized = (value14Bit - 8192) / 8192.0f
-                            channel.takeIf { it in 0..7 }?.let { slot -> safeAudio { AudioBridge.nativeSetLayerPitchBend(slot, normalized * 2.0f) } }
+                            layers.filter { it.midiChannel == channel }.forEach { layer -> safeAudio { AudioBridge.nativeSetLayerPitchBend(layer.index, normalized * 2.0f) } }
                             lastMidiSummary = "Pitch Bend: ${"%.2f".format(normalized * 2.0f)} st (Ch ${channel + 1})"
                         },
                         onMidiProgramChange = { channel, program ->
-                            val targetSlot = channel.takeIf { it in 0..7 }
-                            targetSlot?.let { slot ->
-                                val layer = layers[slot]
-                                if (layer.soundPath.isNotBlank()) {
-                                    val bank = (midiBankMsb[slot] shl 7) or midiBankLsb[slot]
-                                    safeAudio { AudioBridge.nativeSetLayerPresetWithBank(slot, bank, program) }
-                                }
+                            layers.filter { it.midiChannel == channel && it.soundPath.isNotBlank() }.forEach { layer ->
+                                val slot = layer.index
+                                val bank = (midiBankMsb[slot] shl 7) or midiBankLsb[slot]
+                                safeAudio { AudioBridge.nativeSetLayerPresetWithBank(slot, bank, program) }
                             }
                             lastMidiSummary = "Program Change: ${program + 1} (Ch ${channel + 1})"
                         },
@@ -380,7 +375,7 @@ class MainActivity : ComponentActivity() {
                         onMidiNoteOff = { note, channel ->
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
-                                channel.takeIf { it in 0..7 }?.let { slot -> safeAudio { AudioBridge.nativeNoteOff(slot, note) } }
+                                layers.filter { it.midiChannel == channel }.forEach { layer -> safeAudio { AudioBridge.nativeNoteOff(layer.index, note) } }
                             }
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
