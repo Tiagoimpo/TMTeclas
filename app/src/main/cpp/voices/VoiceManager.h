@@ -10,6 +10,7 @@ constexpr int kMaxVoices = 64;
 struct SynthVoice {
     bool active = false;
     int note = -1;
+    int soundingNote = -1;
     int layer = 0;
     float velocity = 0.0f;
     double phase = 0.0;
@@ -21,7 +22,7 @@ struct SynthVoice {
 
 class VoiceManager {
 public:
-    void noteOn(int midiNote, float velocity, int layer = 0);
+    void noteOn(int midiNote, float velocity, int layer = 0, int soundingNote = -1);
     void noteOff(int midiNote, bool sustainDown, int layer = -1);
     void releaseSustainedNotes();
     void allNotesOff();
