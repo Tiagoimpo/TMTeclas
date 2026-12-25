@@ -107,6 +107,10 @@ void OboeAudioStream::setSustain(bool down) {
     for (auto& sampler : wavSamples_) sampler.setSustain(down);
     if (!down) voices_.releaseSustainedNotes();
 }
+void OboeAudioStream::setMidiControlChange(int controller,int value) {
+    if(controller<0||controller>127||value<0||value>127)return;
+    for(auto& font:soundFonts_) font.controlChange(controller,value);
+}
 void OboeAudioStream::setReverbMix(float mix) { core_.setReverbMix(mix); }
 void OboeAudioStream::setEq(float bass, float mid, float treble) {
     eqBass_.store(std::clamp(bass,-18.0f,18.0f));
