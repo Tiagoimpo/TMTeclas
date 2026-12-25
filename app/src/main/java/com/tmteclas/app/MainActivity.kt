@@ -225,7 +225,8 @@ class MainActivity : ComponentActivity() {
                         }
                         "SUSTAIN" -> {
                             val down = if (rule.controlType == "CC") value0To127 >= 64 else isNoteOn
-                            safeAudio { AudioBridge.nativeSetSustain(down) }
+                            safeAudio { AudioBridge.nativeSetLayerSustain(sIdx, down) }
+                            midiManager.sendControlChange(layers[sIdx].midiChannel, 64, if (down) 127 else 0)
                         }
                         "PANIC" -> {
                             if (isNoteOn || value0To127 >= 64) {
