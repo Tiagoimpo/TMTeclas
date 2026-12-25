@@ -28,7 +28,7 @@ void VoiceManager::noteOn(int midiNote, float velocity, int layer) {
     if (midiNote < 0 || midiNote > 127) return;
     float vel = velocity < 0.0f ? 0.0f : (velocity > 1.0f ? 1.0f : velocity);
     if (vel <= 0.001f) {
-        noteOff(midiNote, false);
+        noteOff(midiNote, false, layer);
         return;
     }
 
