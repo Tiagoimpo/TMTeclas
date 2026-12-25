@@ -53,8 +53,13 @@ class MidiControllerManager(
                     if (value >= 0xF8) continue
 
                     if (inSystemExclusive) {
-                        if (value == 0xF7) inSystemExclusive = false
-                        continue
+                        if (value == 0xF7) {
+                            inSystemExclusive = false
+                            continue
+                        }
+                        if (value < 0x80) continue
+                        // Um novo status encerra um SysEx interrompido e é processado abaixo.
+                        inSystemExclusive = false
                     }
 
                     if (systemBytesRemaining > 0) {
