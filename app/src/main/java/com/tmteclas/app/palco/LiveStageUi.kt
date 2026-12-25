@@ -1694,6 +1694,8 @@ fun TMTeclasStageScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .background(palette.background)
             .then(
                 if (screenBorderStyle == ScreenBorderStyle.SLIM_DARK) {
@@ -1832,6 +1834,21 @@ fun TMTeclasStageScreen(
                 }
             }
 
+            IconButton(
+                onClick = { showMenuBar = !showMenuBar },
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(OledPalette.SurfaceActive)
+                    .border(1.dp, OledPalette.BorderSubtle, CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Home,
+                    contentDescription = "Abrir Menu Bar",
+                    tint = OledPalette.TextPrimary,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
         }
 
         if (importProgress.isImporting) {
@@ -2278,25 +2295,6 @@ fun TMTeclasStageScreen(
             onChangeMasterVolume = onChangeMasterVolume,
             onSelectToneForSlot = onSelectToneForSlot,
             onDismiss = { showModulesAndFaders = false }
-        )
-    }
-
-    // HOME discreto: abre o Menu Bar a partir de qualquer área/tela principal.
-    IconButton(
-        onClick = { showMenuBar = !showMenuBar },
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(8.dp)
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(OledPalette.SurfaceCard.copy(alpha = 0.88f))
-            .border(1.dp, OledPalette.BorderSubtle, CircleShape)
-    ) {
-        Icon(
-            imageVector = Icons.Default.Home,
-            contentDescription = "Abrir Menu Bar",
-            tint = OledPalette.TextSecondary,
-            modifier = Modifier.size(18.dp)
         )
     }
 
