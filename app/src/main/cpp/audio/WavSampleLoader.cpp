@@ -126,9 +126,17 @@ void WavSampleLoader::renderSamples(float*out,int frames,float outputRate){
     const float releaseStep=1.0f/std::max(1.0f,0.12f*outputRate);
     for(auto&v:voices_){
         if(!v.active)continue;
-        const double step=v.baseIncrement*transpose;
         for(int i=0;i<frames;++i){
             if(v.position>=end){v.active=false;break;}
+            // Interpolate the playback increment sample-by-sample so WAV glide
+            // is continuous and can be retargeted while a note is already moving.
+            if(v.glideRemainingFrames>0){
+                const double remaining=static_cast<double>(v.glideRemainingFrames);
+                v.baseIncrement+=(v.targetIncrement-v.baseIncrement)/remaining;
+                --v.glideRemainingFrames;
+                if(v.glideRemainingFrames==0) v.baseIncrement=v.targetIncrement;
+            }
+            const double step=v.baseIncrement*transpose;
             if(v.releasing){v.envelope-=releaseStep;if(v.envelope<=0.0f){v.active=false;break;}}
             const size_t idx=static_cast<size_t>(v.position);
             const size_t last=static_cast<size_t>(end)-1;
