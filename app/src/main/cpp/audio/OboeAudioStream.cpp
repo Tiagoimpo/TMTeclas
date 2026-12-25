@@ -13,8 +13,8 @@ namespace tmt::audio {
 OboeAudioStream::OboeAudioStream() {
     for (int slot = 0; slot < tmt::core::kMaxLayers; ++slot) {
         const size_t index = static_cast<size_t>(slot);
-        layerEnabled_[index].store(true);
-        layerVolume_[index].store(slot == 0 ? 1.0f : 0.85f);
+        layerEnabled_[index].store(false);
+        layerVolume_[index].store(0.0f);
         layerPan_[index].store(0.0f);
         layerTranspose_[index].store(0);
         for (auto& note : transposedNotes_[index]) note.store(0);
@@ -187,11 +187,13 @@ void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     if (layer < 0 || layer >= tmt::core::kMaxLayers || midiNote < 0 || midiNote > 127) return;
     const size_t index = static_cast<size_t>(layer);
     if (!layerEnabled_[index].load()) return;
+    auto& loader = sfLoaders_[index];
+    // Slot sem SF2 atribuído é realmente silencioso: nunca cria voz de fallback.
+    if (!loader.isLoaded()) return;
     const int transposed = midiNote + layerTranspose_[index].load();
     if (transposed < 0 || transposed > 127) return;
     transposedNotes_[index][static_cast<size_t>(midiNote)].store(transposed + 1);
-    enqueueMidiEvent(MidiEvent{MidiEventType::NoteOn, transposed, layer, velocity, false});
-    if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOn(transposed, velocity);
+    loader.noteOn(transposed, velocity);
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
@@ -201,9 +203,8 @@ void OboeAudioStream::noteOff(int midiNote, int layer) {
     if (mapped <= 0) return;
     const int transposed = mapped - 1;
     if (transposed < 0 || transposed > 127) return;
-    const bool sustainDown = core_.isSustainDown();
-    enqueueMidiEvent(MidiEvent{MidiEventType::NoteOff, transposed, layer, 0.0f, sustainDown});
-    if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOff(transposed);
+    auto& loader = sfLoaders_[index];
+    if (loader.isLoaded()) loader.noteOff(transposed);
 }
 
 void OboeAudioStream::allNotesOff() {
@@ -245,6 +246,11 @@ bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) 
 void OboeAudioStream::setPreset(int slotIndex, int bank, int preset) {
     if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return;
     sfLoaders_[static_cast<size_t>(slotIndex)].setPreset(bank, preset);
+}
+
+bool OboeAudioStream::isLayerSoundLoaded(int slotIndex) const {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return false;
+    return sfLoaders_[static_cast<size_t>(slotIndex)].isLoaded();
 }
 
 bool OboeAudioStream::isSoundFontLoaded() const {
