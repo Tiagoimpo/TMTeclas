@@ -24,6 +24,7 @@ public:
     float getMasterVolume() const;
     void setPitchBend(float semitones);
     void setSustain(bool down);
+    void setMidiControlChange(int controller, int value);
     void setReverbMix(float mix);
     void setEq(float bassDb, float midDb, float trebleDb);
     void setLayerEnabled(int slot, bool enabled);
