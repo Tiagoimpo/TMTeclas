@@ -17,12 +17,14 @@ public:
     void setSustain(bool down);
     void allNotesOff();
     void setTranspose(float semitones);
+    void setMonophonicGlide(bool enabled, float glideTimeMs);
     void renderSamples(float* stereoBuffer, int frames, float outputSampleRate);
 private:
     struct Voice {
         bool active=false, attacking=false, releasing=false, sustained=false;
         int note=-1;
-        double position=0.0, baseIncrement=1.0;
+        double position=0.0, baseIncrement=1.0, targetIncrement=1.0;
+        int glideRemainingFrames=0;
         float gain=0.0f, envelope=0.0f;
         uint64_t age=0;
     };
@@ -30,6 +32,8 @@ private:
     mutable std::mutex mutex_;
     std::atomic<bool> loaded_{false};
     std::atomic<float> transpose_{0.0f};
+    std::atomic<bool> monophonicGlide_{false};
+    std::atomic<float> glideTimeMs_{250.0f};
     std::vector<float> stereoSamples_;
     std::array<Voice,kVoiceCount> voices_{};
     int sourceSampleRate_=48000;
