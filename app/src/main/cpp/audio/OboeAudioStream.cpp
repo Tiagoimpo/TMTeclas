@@ -372,8 +372,8 @@ bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     while(activeAudioCallbacks_.load(std::memory_order_acquire)>0)
         std::this_thread::yield();
 
-    registry_.registerPath(slot,path);
     if(path.empty()){
+        registry_.registerPath(slot,path);
         soundFonts_[slot].unload();
         wavSamples_[slot].unload();
         return true;
@@ -381,16 +381,21 @@ bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     std::string lower=path;
     std::transform(lower.begin(),lower.end(),lower.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
     if(lower.size()>=4&&lower.substr(lower.size()-4)==".wav"){
-        soundFonts_[slot].unload();
+        // Keep the currently assigned timbre until the replacement has loaded
+        // and decoded successfully. A corrupt/unsupported WAV must not erase
+        // the working SF2 (or previous WAV) from this PART.
         if(!wavSamples_[slot].load(path)){
             LOGE("Falha ao carregar WAV no PART %d: %s",slot+1,path.c_str());
             return false;
         }
         const auto cfg=core_.getLayerConfig(slot);
         wavSamples_[slot].setTranspose(cfg.transpose+layerPitchBend_[slot]);
+        soundFonts_[slot].unload();
+        registry_.registerPath(slot,path);
         return true;
     }
-    wavSamples_[slot].unload();
+    // SoundFontLoader only replaces its current instance after a successful
+    // parse, so load first and unload the WAV only after the SF2 is ready.
     const float sr=static_cast<float>(std::max(1000,core_.getSampleRate()));
     if(!soundFonts_[slot].loadSoundFont(path,sr)){
         LOGE("Falha ao carregar SF2 no PART %d: %s",slot+1,path.c_str());
@@ -400,6 +405,8 @@ bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     soundFonts_[slot].setPreset(cfg.bank,cfg.preset);
     soundFonts_[slot].setTranspose(cfg.transpose+layerPitchBend_[slot]);
     soundFonts_[slot].setSustain(core_.isSustainDown());
+    wavSamples_[slot].unload();
+    registry_.registerPath(slot,path);
     return true;
 }
 bool OboeAudioStream::isSoundFontLoaded(int slot) const {
