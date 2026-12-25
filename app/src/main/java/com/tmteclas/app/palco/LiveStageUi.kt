@@ -1337,11 +1337,15 @@ private fun MacStyleMenuBar(
     val shell = modifier
         .clip(RoundedCornerShape(if (style == MenuBarStyle.MINIMAL) 6.dp else 12.dp))
         .background(
-            when (style) {
-                MenuBarStyle.SLIM_DARK -> Color(0xF20D1117)
-                MenuBarStyle.GLASS -> Color(0xB82A3442)
-                MenuBarStyle.STUDIO -> Color(0xFF171C23)
-                MenuBarStyle.MINIMAL -> Color.Transparent
+            if (vertical) {
+                Color(0xFF0D1117)
+            } else {
+                when (style) {
+                    MenuBarStyle.SLIM_DARK -> Color(0xFF0D1117)
+                    MenuBarStyle.GLASS -> Color(0xFF202A36)
+                    MenuBarStyle.STUDIO -> Color(0xFF171C23)
+                    MenuBarStyle.MINIMAL -> Color(0xFF0D1117)
+                }
             }
         )
         .then(
@@ -1361,15 +1365,26 @@ private fun MacStyleMenuBar(
 
     if (vertical) {
         Column(
-            modifier = shell.width(70.dp).verticalScroll(rememberScrollState()),
+            modifier = shell.width(56.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            listOf("MÓDULOS", "PALCO", "BAIXO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
-                MacMenuButton(item, accent, Modifier.fillMaxWidth()) { onMenu(item) }
+            listOf(
+                "MÓDULOS" to "MOD",
+                "PALCO" to "PALCO",
+                "BAIXO" to "BAIXO",
+                "TIMBRES" to "SOM",
+                "MIDI" to "MIDI",
+                "FADERS" to "FAD",
+                "2º TECLADO" to "2º",
+                "VS" to "VS",
+                "CIFRAS" to "CIF",
+                "PANIC" to "PANIC"
+            ).forEach { (item, shortLabel) ->
+                MacMenuButton(shortLabel, if (item == "PANIC") OledPalette.AccentRed else accent, Modifier.fillMaxWidth()) { onMenu(item) }
             }
             HorizontalDivider(color = accent.copy(alpha = 0.25f))
-            MacMenuButton("AJUSTES", OledPalette.AccentAmber, Modifier.fillMaxWidth(), onSettings)
+            MacMenuButton("AJUST.", OledPalette.TextSecondary, Modifier.fillMaxWidth(), onSettings)
         }
     } else {
         Row(
@@ -1686,11 +1701,19 @@ fun TMTeclasStageScreen(
                 } else Modifier
             )
     ) {
-    // Layout compacto em paisagem: libera mais área útil e permite rolar a tela inteira.
-    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 58.dp else 6.dp
-    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 58.dp else 6.dp
-    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 42.dp else 4.dp
-    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 42.dp else 4.dp
+    // Navegação responsiva: rail compacto em paisagem e barra inferior em retrato.
+    // A posição escolhida manualmente nas configurações continua sendo respeitada.
+    val responsiveMenuPosition = if (menuPrefs.contains("position")) {
+        menuBarPosition
+    } else if (isLandscape) {
+        MenuBarPosition.LEFT
+    } else {
+        MenuBarPosition.BOTTOM
+    }
+    val menuStart = if (responsiveMenuPosition == MenuBarPosition.LEFT) 60.dp else 6.dp
+    val menuEnd = if (responsiveMenuPosition == MenuBarPosition.RIGHT) 60.dp else 6.dp
+    val menuTop = if (responsiveMenuPosition == MenuBarPosition.TOP) 54.dp else 4.dp
+    val menuBottom = if (responsiveMenuPosition == MenuBarPosition.BOTTOM) 56.dp else 4.dp
     val screenPadding = if (isLandscape) 3.dp else 8.dp
     val sectionSpacing = if (isLandscape) 3.dp else 6.dp
 
@@ -1767,13 +1790,46 @@ fun TMTeclasStageScreen(
                         )
                     }
                 }
-                Text(
-                    text = "$midiStatus • $lastMidiSummary",
-                    color = palette.textSecondary,
-                    fontSize = 9.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                val midiDisconnected = midiStatus.contains("desconect", ignoreCase = true)
+                val midiConnected = midiStatus.contains("conect", ignoreCase = true) && !midiDisconnected
+                val midiBadgeColor = when {
+                    midiDisconnected -> OledPalette.AccentAmber
+                    midiConnected -> OledPalette.AccentGreen
+                    else -> palette.textSecondary
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(midiBadgeColor.copy(alpha = 0.16f))
+                            .border(1.dp, midiBadgeColor.copy(alpha = 0.55f), RoundedCornerShape(5.dp))
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = when {
+                                midiDisconnected -> "MIDI OFF"
+                                midiConnected -> "MIDI ON"
+                                else -> "MIDI"
+                            },
+                            color = midiBadgeColor,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+                    Text(
+                        text = lastMidiSummary.ifBlank { midiStatus },
+                        color = palette.textPrimary,
+                        fontSize = 9.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
         }
@@ -2192,7 +2248,7 @@ fun TMTeclasStageScreen(
         }
     }
 
-    val menuAlignment = when (menuBarPosition) {
+    val menuAlignment = when (responsiveMenuPosition) {
         MenuBarPosition.TOP -> Alignment.TopCenter
         MenuBarPosition.BOTTOM -> Alignment.BottomCenter
         MenuBarPosition.LEFT -> Alignment.CenterStart
@@ -2222,8 +2278,8 @@ fun TMTeclasStageScreen(
     IconButton(
         onClick = { showMenuBar = !showMenuBar },
         modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(10.dp)
+            .align(Alignment.TopEnd)
+            .padding(8.dp)
             .size(34.dp)
             .clip(CircleShape)
             .background(OledPalette.SurfaceCard.copy(alpha = 0.88f))
@@ -2238,7 +2294,7 @@ fun TMTeclasStageScreen(
     }
 
     if (showMenuBar) MacStyleMenuBar(
-        position = menuBarPosition,
+        position = responsiveMenuPosition,
         style = menuBarStyle,
         accent = palette.accentPrimary,
         modifier = Modifier.align(menuAlignment),
