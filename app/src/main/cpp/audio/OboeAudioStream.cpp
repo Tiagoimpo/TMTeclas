@@ -92,11 +92,12 @@ void OboeAudioStream::processQueuedCommands() {
             }
             case CommandType::PitchBend: {
                 core_.setPitchBend(std::clamp(command.value, -2.0f, 2.0f));
-                layerPitchBend_.fill(core_.getPitchBend());
+                globalPitchBend_ = core_.getPitchBend();
                 for (int i = 0; i < tmt::core::kMaxLayers; ++i) {
                     const auto cfg = core_.getLayerConfig(i);
-                    soundFonts_[i].setTranspose(cfg.transpose + layerPitchBend_[i]);
-                    wavSamples_[i].setTranspose(cfg.transpose + layerPitchBend_[i]);
+                    const float totalBend = std::clamp(globalPitchBend_ + layerPitchBend_[i], -4.0f, 4.0f);
+                    soundFonts_[i].setTranspose(cfg.transpose + totalBend);
+                    wavSamples_[i].setTranspose(cfg.transpose + totalBend);
                 }
                 break;
             }
@@ -123,7 +124,7 @@ void OboeAudioStream::processQueuedCommands() {
                 const int slot = command.a;
                 if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
                 core_.setLayerTranspose(slot, command.value);
-                const float total = core_.getLayerConfig(slot).transpose + layerPitchBend_[slot];
+                const float total = core_.getLayerConfig(slot).transpose + globalPitchBend_ + layerPitchBend_[slot];
                 soundFonts_[slot].setTranspose(total);
                 wavSamples_[slot].setTranspose(total);
                 break;
@@ -147,7 +148,7 @@ void OboeAudioStream::processQueuedCommands() {
                 const int slot = command.a;
                 if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
                 layerPitchBend_[slot] = std::clamp(command.value, -2.0f, 2.0f);
-                const float total = core_.getLayerConfig(slot).transpose + layerPitchBend_[slot];
+                const float total = core_.getLayerConfig(slot).transpose + globalPitchBend_ + layerPitchBend_[slot];
                 soundFonts_[slot].setTranspose(total);
                 wavSamples_[slot].setTranspose(total);
                 break;
@@ -193,6 +194,7 @@ void OboeAudioStream::processQueuedCommands() {
         voices_.allNotesOff();
         for (auto& font : soundFonts_) { font.setSustain(false); font.allNotesOff(); }
         for (auto& sampler : wavSamples_) sampler.allNotesOff();
+        globalPitchBend_ = 0.0f;
         layerPitchBend_.fill(0.0f);
     }
 }
@@ -389,7 +391,7 @@ bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
             return false;
         }
         const auto cfg=core_.getLayerConfig(slot);
-        wavSamples_[slot].setTranspose(cfg.transpose+layerPitchBend_[slot]);
+        wavSamples_[slot].setTranspose(cfg.transpose+globalPitchBend_+layerPitchBend_[slot]);
         soundFonts_[slot].unload();
         registry_.registerPath(slot,path);
         return true;
@@ -403,7 +405,7 @@ bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     }
     const auto cfg=core_.getLayerConfig(slot);
     soundFonts_[slot].setPreset(cfg.bank,cfg.preset);
-    soundFonts_[slot].setTranspose(cfg.transpose+layerPitchBend_[slot]);
+    soundFonts_[slot].setTranspose(cfg.transpose+globalPitchBend_+layerPitchBend_[slot]);
     soundFonts_[slot].setSustain(core_.isSustainDown());
     wavSamples_[slot].unload();
     registry_.registerPath(slot,path);
@@ -455,7 +457,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             voice.env=std::min(1.0f,voice.env+attackStep);
         }
         const double semitones=static_cast<double>(voice.note-69)+
-            static_cast<double>(cfg.transpose+layerPitchBend_[layer]);
+            static_cast<double>(cfg.transpose+globalPitchBend_+layerPitchBend_[layer]);
         const double frequency=440.0*std::pow(2.0,semitones/12.0);
         const double phaseInc=kTwoPi*frequency/static_cast<double>(sr);
         auto& scratch=layerScratch_[layer];
