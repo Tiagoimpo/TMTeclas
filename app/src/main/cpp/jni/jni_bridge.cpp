@@ -121,10 +121,10 @@ JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetLayerPreset(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
-    jint /*slot*/,
+    jint slot,
     jint presetIndex
 ) {
-    gAudio.setPreset(0, static_cast<int>(presetIndex));
+    gAudio.setPreset(static_cast<int>(slot), 0, static_cast<int>(presetIndex));
 }
 
 JNIEXPORT void JNICALL
@@ -206,7 +206,7 @@ Java_com_tmteclas_app_MainActivity_nativeNoteOff(
     jobject /*thiz*/,
     jint midiNote
 ) {
-    gAudio.noteOff(static_cast<int>(midiNote));
+    gAudio.noteOff(static_cast<int>(midiNote), 0);
 }
 
 JNIEXPORT void JNICALL
@@ -297,10 +297,10 @@ JNIEXPORT void JNICALL
 Java_com_tmteclas_app_MainActivity_nativeSetLayerPreset(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
-    jint /*slot*/,
+    jint slot,
     jint presetIndex
 ) {
-    gAudio.setPreset(0, static_cast<int>(presetIndex));
+    gAudio.setPreset(static_cast<int>(slot), 0, static_cast<int>(presetIndex));
 }
 
 } // extern "C"
