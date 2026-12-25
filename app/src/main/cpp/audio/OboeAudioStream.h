@@ -27,6 +27,10 @@ public:
     float getMasterVolume() const;
     void setPitchBend(float semitones);
     void setSustain(bool down);
+    void setLayerSustain(int slot, bool down);
+    void setLayerPitchBend(int slot, float semitones);
+    void setLayerControlChange(int slot, int controller, int value);
+    void allNotesOffLayer(int slot);
     void setMidiControlChange(int controller, int value);
     void setReverbMix(float mix);
     void setEq(float bassDb, float midDb, float trebleDb);
@@ -48,7 +52,7 @@ public:
 private:
     static constexpr int kMaxCallbackFrames = 8192;
     static constexpr std::size_t kCommandQueueCapacity = 1024;
-    enum class CommandType : std::uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff, LayerEnabled, LayerTranspose, LayerGlide, LayerPreset };
+    enum class CommandType : std::uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff, LayerEnabled, LayerTranspose, LayerGlide, LayerPreset, LayerSustain, LayerPitchBend, LayerControlChange, LayerAllNotesOff };
     struct AudioCommand { CommandType type = CommandType::AllNotesOff; int a = 0; int b = 0; float value = 0.0f; };
     struct CommandCell { std::atomic<std::size_t> sequence{0}; AudioCommand command{}; };
     bool enqueueCommand(const AudioCommand& command);
@@ -72,6 +76,7 @@ private:
     tmt::sf::SoundFontRegistry registry_;
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> soundFonts_;
     std::array<WavSampleLoader, tmt::core::kMaxLayers> wavSamples_;
+    std::array<float, tmt::core::kMaxLayers> layerPitchBend_{};
     std::atomic<float> eqBass_{0.0f}, eqMid_{0.0f}, eqTreble_{0.0f};
     std::atomic<float> chorusMix_{0.0f};
     std::array<std::vector<float>, tmt::core::kMaxLayers> layerScratch_;
