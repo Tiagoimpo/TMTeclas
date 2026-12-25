@@ -28,7 +28,7 @@ void VoiceManager::noteOn(int midiNote, float velocity, int layer) {
     if (midiNote < 0 || midiNote > 127) return;
     float vel = velocity < 0.0f ? 0.0f : (velocity > 1.0f ? 1.0f : velocity);
     if (vel <= 0.001f) {
-        noteOff(midiNote, false);
+        noteOff(midiNote, layer, false);
         return;
     }
 
@@ -46,10 +46,10 @@ void VoiceManager::noteOn(int midiNote, float velocity, int layer) {
     v.age = ++counter_;
 }
 
-void VoiceManager::noteOff(int midiNote, bool sustainDown) {
+void VoiceManager::noteOff(int midiNote, int layer, bool sustainDown) {
     std::lock_guard<std::mutex> lock(mutex_);
     for (auto& v : voices_) {
-        if (v.active && v.note == midiNote) {
+        if (v.active && v.note == midiNote && v.layer == layer) {
             if (sustainDown) {
                 v.sustained = true;
                 v.releasing = false;
