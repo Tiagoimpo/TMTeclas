@@ -129,6 +129,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var selectedSlot by remember { mutableIntStateOf(0) }
+                // Guarda o PART de origem para o Note Off não depender do slot atualmente selecionado.
+                val activeQuickPadSlots = remember { mutableMapOf<Int, MutableList<Int>>() }
                 var masterVolume by remember { mutableFloatStateOf(0.95f) }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
@@ -446,10 +448,17 @@ class MainActivity : ComponentActivity() {
                                         layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
                                         safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
                                     }
+                                    activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
                                     safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
-                                    safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
+                                    val pressedSlots = activeQuickPadSlots[note]
+                                    val releaseSlot = if (!pressedSlots.isNullOrEmpty()) {
+                                        pressedSlots.removeAt(pressedSlots.lastIndex).also {
+                                            if (pressedSlots.isEmpty()) activeQuickPadSlots.remove(note)
+                                        }
+                                    } else selectedSlot
+                                    safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
