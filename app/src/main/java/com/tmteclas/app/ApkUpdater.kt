@@ -6,7 +6,10 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -108,6 +111,45 @@ object ApkUpdater {
             context.startActivity(intent)
         }
     }
+
+    // Compatibilidade com o botão legado ainda presente em CoreGuardsBundle.kt.
+    // O fluxo novo de Configurações continua usando manifesto + confirmação.
+    fun downloadAndInstall(
+        context: Context,
+        apkUrl: String,
+        fileName: String = "TMTeclas-update.apk",
+        onStatus: (String) -> Unit = {}
+    ): Job = CoroutineScope(Dispatchers.Main).launch {
+        try {
+            require(apkUrl.startsWith("https://")) { "O endereço do APK precisa usar HTTPS." }
+            onStatus("Baixando atualização...")
+            val legacyInfo = AppUpdateInfo(
+                versionCode = BuildConfig.VERSION_CODE + 1,
+                versionName = "atualização manual",
+                apkUrl = apkUrl
+            )
+            val apk = downloadApk(context, legacyInfo) { downloaded, total ->
+                onStatus(
+                    if (total > 0L) "Baixando: ${(downloaded * 100 / total).toInt()}%"
+                    else "Baixando atualização..."
+                )
+            }
+            if (canInstallPackages(context)) {
+                onStatus("Abrindo instalador...")
+                installApk(context, apk)
+            } else {
+                onStatus("Permita a instalação de apps desconhecidos e toque novamente em instalar.")
+                openInstallPermissionSettings(context)
+            }
+        } catch (t: Throwable) {
+            onStatus("Erro na atualização: ${t.message ?: "erro desconhecido"}")
+        }
+    }
+
+    // Aliases mantidos para compatibilidade com chamadas antigas.
+    fun hasInstallPermission(context: Context): Boolean = canInstallPackages(context)
+    fun openUnknownSourcesSettings(context: Context) = openInstallPermissionSettings(context)
+    fun installApkFile(context: Context, apkFile: File) = installApk(context, apkFile)
 
     fun installApk(context: Context, apkFile: File) {
         require(apkFile.exists() && apkFile.length() > 0L) { "O APK baixado não está disponível." }
