@@ -251,42 +251,40 @@ JNIEXPORT void JNICALL
 Java_com_tmteclas_app_MainActivity_nativeSetLayerEnabled(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
-    jint /*slot*/,
-    jboolean /*enabled*/
+    jint slot,
+    jboolean enabled
 ) {
-    if (!gAudio.isRunning()) {
-        gAudio.start();
-    }
+    gAudio.setLayerEnabled(static_cast<int>(slot), enabled == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL
 Java_com_tmteclas_app_MainActivity_nativeSetLayerVolume(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
-    jint /*slot*/,
+    jint slot,
     jfloat volume
 ) {
-    gAudio.setMasterVolume(clamp01(static_cast<float>(volume)));
+    gAudio.setLayerVolume(static_cast<int>(slot), clamp01(static_cast<float>(volume)));
 }
 
 JNIEXPORT void JNICALL
 Java_com_tmteclas_app_MainActivity_nativeSetLayerPan(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
-    jint /*slot*/,
+    jint slot,
     jfloat pan
 ) {
-    (void)clampPan(static_cast<float>(pan));
+    gAudio.setLayerPan(static_cast<int>(slot), clampPan(static_cast<float>(pan)));
 }
 
 JNIEXPORT void JNICALL
 Java_com_tmteclas_app_MainActivity_nativeSetLayerTranspose(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
-    jint /*slot*/,
+    jint slot,
     jint semitones
 ) {
-    gAudio.setPitchBend(static_cast<float>(semitones));
+    gAudio.setLayerTranspose(static_cast<int>(slot), static_cast<int>(semitones));
 }
 
 JNIEXPORT void JNICALL
