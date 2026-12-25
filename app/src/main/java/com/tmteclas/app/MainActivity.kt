@@ -104,8 +104,6 @@ class MainActivity : ComponentActivity() {
         // TMTECLAS_SETCONTENT_GUARD
         try {
             setContent {
-                // TMTECLAS_DIRECT_UPDATE_BTN
-                DirectApkUpdateButton()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
 
