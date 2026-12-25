@@ -31,6 +31,18 @@ JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetPitchBend(JNIE
 JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeMidiControlChange(JNIEnv*,jobject,jint controller,jint value){
     gAudio.setMidiControlChange(static_cast<int>(controller),static_cast<int>(value));
 }
+JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerSustain(JNIEnv*,jobject,jint slot,jboolean down){
+    gAudio.setLayerSustain(static_cast<int>(slot),down==JNI_TRUE);
+}
+JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerPitchBend(JNIEnv*,jobject,jint slot,jfloat semitones){
+    gAudio.setLayerPitchBend(static_cast<int>(slot),std::clamp(static_cast<float>(semitones),-2.0f,2.0f));
+}
+JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerControlChange(JNIEnv*,jobject,jint slot,jint controller,jint value){
+    gAudio.setLayerControlChange(static_cast<int>(slot),static_cast<int>(controller),static_cast<int>(value));
+}
+JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeAllNotesOffLayer(JNIEnv*,jobject,jint slot){
+    gAudio.allNotesOffLayer(static_cast<int>(slot));
+}
 JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerEnabled(JNIEnv*,jobject,jint slot,jboolean enabled){
     gAudio.setLayerEnabled(static_cast<int>(slot),enabled==JNI_TRUE);
 }
