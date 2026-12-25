@@ -1450,6 +1450,12 @@ private fun ModulesAndFadersScreen(
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     val palette = OledPalette
+    val deviceConfiguration = LocalConfiguration.current
+    val moduleCardWidth = if (deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        ((deviceConfiguration.screenWidthDp.dp - 52.dp) / 5).coerceAtLeast(64.dp)
+    } else {
+        104.dp
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1461,7 +1467,7 @@ private fun ModulesAndFadersScreen(
                 layers.sortedBy { it.index }.forEach { layer ->
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
-                    Column(modifier = Modifier.width(104.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).clickable { onSelectSlot(layer.index); pickerSlot = layer.index }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                             Text(layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "Selecionar timbre" }, color = palette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -1474,7 +1480,7 @@ private fun ModulesAndFadersScreen(
                         }
                     }
                 }
-                Column(modifier = Modifier.width(104.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("MASTER", color = palette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                     Text("${(masterVolume * 100).roundToInt()}%", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     VerticalConsoleFader(value = masterVolume, onValueChange = onChangeMasterVolume, accentColor = palette.AccentCyan, modifier = Modifier.weight(1f).fillMaxWidth())
