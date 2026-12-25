@@ -37,7 +37,7 @@ public:
         return true;
     }
 private:
-    int pickSlot(int midiNote, int layer);
+    int pickSlot();
     std::mutex mutex_;
     SynthVoice voices_[kMaxVoices];
     uint64_t counter_ = 0;
