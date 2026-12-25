@@ -18,6 +18,7 @@ namespace tmt::audio {
 
 class OboeAudioStream : public oboe::AudioStreamDataCallback {
 public:
+    OboeAudioStream();
     bool start();
     void stop();
     bool isRunning() const;
