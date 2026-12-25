@@ -29,80 +29,115 @@ class MidiControllerManager(
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
 
+    // O Android pode dividir o fluxo MIDI em vários onSend(). Mantemos o estado
+    // entre pacotes para suportar running status e mensagens incompletas.
+    private var runningStatus: Int = 0
+    private var currentStatus: Int = 0
+    private var expectedDataBytes: Int = 0
+    private val pendingData = ArrayList<Int>(2)
+    private var insideSysEx = false
+
     private val portReceiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
-            var i = offset
-            val end = offset + count
-            while (i < end) {
-                val statusByte = msg[i].toInt() and 0xFF
-                if (statusByte >= 0xF8) {
-                    // Mensagens de tempo em tempo real de 1 byte
-                    i += 1
-                    continue
-                }
-                if (statusByte < 0x80) {
-                    i += 1
-                    continue
-                }
+            synchronized(this@MidiControllerManager) {
+                val end = (offset + count).coerceAtMost(msg.size)
+                var i = offset.coerceAtLeast(0)
+                while (i < end) {
+                    val value = msg[i].toInt() and 0xFF
+                    i++
 
-                val msgType = statusByte and 0xF0
-                val channel = statusByte and 0x0F
+                    // Real-time pode aparecer entre bytes de qualquer mensagem.
+                    if (value >= 0xF8) continue
 
-                when (msgType) {
-                    0x90 -> {
-                        if (i + 2 < end) {
-                            val note = msg[i + 1].toInt() and 0x7F
-                            val vel = msg[i + 2].toInt() and 0x7F
-                            mainHandler.post {
-                                onLastMidiEvent(LastMidiEvent("NOTE", note, channel, vel, "Nota $note • Vel $vel • Ch ${channel + 1}"))
-                                if (vel > 0) {
-                                    onMidiNoteOn(note, channel, vel)
-                                } else {
-                                    onMidiNoteOff(note, channel)
+                    if (insideSysEx) {
+                        if (value == 0xF7) insideSysEx = false
+                        continue
+                    }
+
+                    if (value and 0x80 != 0) {
+                        when {
+                            value == 0xF0 -> {
+                                insideSysEx = true
+                                runningStatus = 0
+                                currentStatus = 0
+                                expectedDataBytes = 0
+                                pendingData.clear()
+                            }
+                            value >= 0xF0 -> {
+                                // System Common cancela running status.
+                                runningStatus = 0
+                                currentStatus = value
+                                pendingData.clear()
+                                expectedDataBytes = when (value) {
+                                    0xF1, 0xF3 -> 1
+                                    0xF2 -> 2
+                                    else -> 0
                                 }
+                                if (expectedDataBytes == 0) currentStatus = 0
                             }
-                            i += 3
-                        } else {
-                            break
-                        }
-                    }
-                    0x80 -> {
-                        if (i + 2 < end) {
-                            val note = msg[i + 1].toInt() and 0x7F
-                            val vel = msg[i + 2].toInt() and 0x7F
-                            mainHandler.post {
-                                onLastMidiEvent(LastMidiEvent("NOTE", note, channel, 0, "Nota $note OFF • Ch ${channel + 1}"))
-                                onMidiNoteOff(note, channel)
+                            else -> {
+                                runningStatus = value
+                                currentStatus = value
+                                pendingData.clear()
+                                val type = value and 0xF0
+                                expectedDataBytes = if (type == 0xC0 || type == 0xD0) 1 else 2
                             }
-                            i += 3
-                        } else {
-                            break
                         }
+                        continue
                     }
-                    0xB0 -> {
-                        if (i + 2 < end) {
-                            val cc = msg[i + 1].toInt() and 0x7F
-                            val value = msg[i + 2].toInt() and 0x7F
-                            mainHandler.post {
-                                onLastMidiEvent(LastMidiEvent("CC", cc, channel, value, "CC $cc: $value • Ch ${channel + 1}"))
-                                onMidiControlChange(cc, channel, value)
-                            }
-                            i += 3
+
+                    if (currentStatus == 0) {
+                        if (runningStatus == 0) continue
+                        currentStatus = runningStatus
+                        expectedDataBytes = if ((runningStatus and 0xF0) == 0xC0 ||
+                            (runningStatus and 0xF0) == 0xD0) 1 else 2
+                        pendingData.clear()
+                    }
+
+                    pendingData.add(value and 0x7F)
+                    if (pendingData.size >= expectedDataBytes) {
+                        val status = currentStatus
+                        val data1 = pendingData.getOrElse(0) { 0 }
+                        val data2 = pendingData.getOrElse(1) { 0 }
+                        dispatchMidiMessage(status, data1, data2)
+                        pendingData.clear()
+                        if (status in 0x80..0xEF) {
+                            currentStatus = runningStatus
                         } else {
-                            break
+                            currentStatus = 0
+                            expectedDataBytes = 0
                         }
-                    }
-                    0xC0, 0xD0 -> {
-                        i += 2
-                    }
-                    0xE0, 0xA0 -> {
-                        i += 3
-                    }
-                    else -> {
-                        i += 1
                     }
                 }
             }
+        }
+    }
+
+    private fun dispatchMidiMessage(status: Int, data1: Int, data2: Int) {
+        val type = status and 0xF0
+        val channel = status and 0x0F
+        when (type) {
+            0x90 -> {
+                val velocity = data2
+                mainHandler.post {
+                    onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, velocity,
+                        "Nota $data1 • Vel $velocity • Ch ${channel + 1}"))
+                    if (velocity > 0) onMidiNoteOn(data1, channel, velocity)
+                    else onMidiNoteOff(data1, channel)
+                }
+            }
+            0x80 -> mainHandler.post {
+                onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, 0,
+                    "Nota $data1 OFF • Ch ${channel + 1}"))
+                onMidiNoteOff(data1, channel)
+            }
+            0xB0 -> mainHandler.post {
+                onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
+                    "CC $data1: $data2 • Ch ${channel + 1}"))
+                onMidiControlChange(data1, channel, data2)
+            }
+            // Program Change e Channel Pressure são reconhecidos pelo parser,
+            // mas ainda não possuem ação associada na interface.
         }
     }
 
