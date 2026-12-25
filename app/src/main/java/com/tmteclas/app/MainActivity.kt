@@ -60,6 +60,7 @@ object AudioBridge {
     external fun nativeNoteOff(slot: Int, note: Int)
     external fun nativeAllNotesOff()
     external fun nativeSetSustain(down: Boolean)
+    external fun nativeSetPitchBend(semitones: Float)
     external fun nativeSetLayerEnabled(slot: Int, enabled: Boolean)
     external fun nativeSetLayerVolume(slot: Int, volume: Float)
     external fun nativeSetLayerPan(slot: Int, pan: Float)
@@ -318,6 +319,12 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        },
+                        onMidiPitchBend = { channel, value14Bit ->
+                            // Faixa MIDI padrão de pitch bend: -2 a +2 semitons.
+                            val normalized = (value14Bit - 8192) / 8192.0f
+                            safeAudio { AudioBridge.nativeSetPitchBend(normalized * 2.0f) }
+                            lastMidiSummary = "Pitch Bend: ${"%.2f".format(normalized * 2.0f)} st (Ch ${channel + 1})"
                         },
                         onMidiNoteOff = { note, channel ->
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
