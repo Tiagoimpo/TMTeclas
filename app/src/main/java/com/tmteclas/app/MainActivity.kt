@@ -195,7 +195,7 @@ class MainActivity : ComponentActivity() {
                             safeAudio { AudioBridge.nativeSetLayerVolume(sIdx, norm) }
                         }
                         "SLOT_TOGGLE" -> {
-                            if (isNoteOn || value0To127 >= 64) {
+                            if ((isNoteOn || value0To127 >= 64) && layers[sIdx].soundPath.isNotBlank()) {
                                 val nextEnabled = !layers[sIdx].isEnabled
                                 layers[sIdx] = layers[sIdx].copy(isEnabled = nextEnabled)
                                 safeAudio { AudioBridge.nativeSetLayerEnabled(sIdx, nextEnabled) }
