@@ -482,6 +482,7 @@ class MainActivity : ComponentActivity() {
                                     if (!next || layers[s].soundPath.isNotBlank()) {
                                         layers[s] = layers[s].copy(isEnabled = next)
                                         safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
+                                        if (!next) midiManager.sendControlChange(layers[s].midiChannel, 123, 0)
                                     }
                                 },
                                 onChangeMidiChannel = { idx, channel ->
