@@ -256,9 +256,11 @@ class MidiControllerManager(
             mgr.devices?.toList() ?: emptyList()
         }
 
-        // Prefer a device that can transmit MIDI into the app (device output ports).
-        // Fall back to an input-port-only device when the user needs MIDI OUT only.
-        val target = devices.firstOrNull { it.outputPortCount > 0 }
+        // Prefer a bidirectional controller so MIDI IN and MIDI OUT are available
+        // through the same connection whenever the device exposes both port types.
+        // Otherwise prioritize MIDI IN, then fall back to MIDI OUT only.
+        val target = devices.firstOrNull { it.outputPortCount > 0 && it.inputPortCount > 0 }
+            ?: devices.firstOrNull { it.outputPortCount > 0 }
             ?: devices.firstOrNull { it.inputPortCount > 0 }
         if (target == null) {
             connectionGeneration++
