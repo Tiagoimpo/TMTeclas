@@ -116,6 +116,26 @@ float OboeAudioStream::getMasterVolume() const {
     return core_.getMasterVolume();
 }
 
+void OboeAudioStream::setLayerEnabled(int slot, bool enabled) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    layerEnabled_[static_cast<size_t>(slot)].store(enabled);
+}
+
+void OboeAudioStream::setLayerVolume(int slot, float volume) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    layerVolume_[static_cast<size_t>(slot)].store(std::max(0.0f, std::min(1.0f, volume)));
+}
+
+void OboeAudioStream::setLayerPan(int slot, float pan) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    layerPan_[static_cast<size_t>(slot)].store(std::max(-1.0f, std::min(1.0f, pan)));
+}
+
+void OboeAudioStream::setLayerTranspose(int slot, int semitones) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    layerTranspose_[static_cast<size_t>(slot)].store(std::max(-24, std::min(24, semitones)));
+}
+
 void OboeAudioStream::setPitchBend(float semitones) {
     core_.setPitchBend(semitones);
 }
@@ -141,17 +161,22 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
 }
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
-    voices_.noteOn(midiNote, velocity, layer);
-    if (layer >= 0 && layer < tmt::core::kMaxLayers && sfLoaders_[static_cast<size_t>(layer)].isLoaded()) {
-        sfLoaders_[static_cast<size_t>(layer)].noteOn(midiNote, velocity);
-    }
+    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    const size_t index = static_cast<size_t>(layer);
+    if (!layerEnabled_[index].load()) return;
+    const int transposed = midiNote + layerTranspose_[index].load();
+    if (transposed < 0 || transposed > 127) return;
+    voices_.noteOn(transposed, velocity, layer);
+    if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOn(transposed, velocity);
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
-    voices_.noteOff(midiNote, layer, core_.isSustainDown());
-    if (layer >= 0 && layer < tmt::core::kMaxLayers && sfLoaders_[static_cast<size_t>(layer)].isLoaded()) {
-        sfLoaders_[static_cast<size_t>(layer)].noteOff(midiNote);
-    }
+    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    const size_t index = static_cast<size_t>(layer);
+    const int transposed = midiNote + layerTranspose_[index].load();
+    if (transposed < 0 || transposed > 127) return;
+    voices_.noteOff(transposed, layer, core_.isSustainDown());
+    if (sfLoaders_[index].isLoaded()) sfLoaders_[index].noteOff(transposed);
 }
 
 int OboeAudioStream::getActiveVoiceCount() {
@@ -218,13 +243,21 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
 
     bool sfLoaded = false;
     for (int slot = 0; slot < tmt::core::kMaxLayers; ++slot) {
-        auto& loader = sfLoaders_[static_cast<size_t>(slot)];
-        if (!loader.isLoaded()) continue;
+        const size_t slotIndex = static_cast<size_t>(slot);
+        auto& loader = sfLoaders_[slotIndex];
+        const float slotGain = layerVolume_[slotIndex].load();
+        if (!layerEnabled_[slotIndex].load() || slotGain <= 0.0001f || !loader.isLoaded()) continue;
         sfLoaded = true;
         auto& scratch = sfScratch_[static_cast<size_t>(slot)];
         if (static_cast<int>(scratch.size()) < frames * 2) scratch.resize(static_cast<size_t>(frames) * 2);
         loader.renderSamples(scratch.data(), frames);
-        for (int i = 0; i < frames * 2; ++i) out[i] += scratch[static_cast<size_t>(i)];
+        const float pan = layerPan_[slotIndex].load();
+        const float leftGain = slotGain * std::sqrt(0.5f * (1.0f - pan));
+        const float rightGain = slotGain * std::sqrt(0.5f * (1.0f + pan));
+        for (int i = 0; i < frames; ++i) {
+            out[i * 2] += scratch[static_cast<size_t>(i * 2)] * leftGain;
+            out[i * 2 + 1] += scratch[static_cast<size_t>(i * 2 + 1)] * rightGain;
+        }
     }
     if (!sfLoaded) {
         // Oscilador simples fica apenas como fallback quando não há SoundFont.
@@ -257,13 +290,12 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         });
     }
 
-    // Sem boost, EQ, reverb ou limiter: preserva o estéreo original do SoundFont.
-    // Headroom moderado evita somar ganho artificial no caminho de saída.
+    // Master com soft limiter para conter picos ao somar vários slots.
     const float ampGain = masterVol * 0.85f;
     for (int i = 0; i < frames; ++i) {
         if (sfLoaded) {
-            out[i * 2] *= ampGain;
-            out[i * 2 + 1] *= ampGain;
+            out[i * 2] = std::tanh(out[i * 2] * ampGain);
+            out[i * 2 + 1] = std::tanh(out[i * 2 + 1] * ampGain);
         } else {
             const float centered = synthScratch_[i] * ampGain * 0.70710678f;
             out[i * 2] = centered;
