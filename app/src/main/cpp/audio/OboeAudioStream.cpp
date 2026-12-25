@@ -243,56 +243,31 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     }
     std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
 
-    const bool sfLoaded = sfLoader_.isLoaded();
-    if (sfLoaded) {
-        if (static_cast<int>(sfScratch_.size()) < frames * 2) {
-            sfScratch_.resize(frames * 2);
-        }
-        sfLoader_.renderSamples(sfScratch_.data(), frames);
-    } else {
-        // Oscilador simples fica apenas como fallback quando não há SoundFont.
-        voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
-            if (v.releasing) {
-                v.env -= releaseStep;
-                if (v.env <= 0.0f) {
-                    v.env = 0.0f;
-                    v.active = false;
-                    v.releasing = false;
-                    return;
-                }
-            } else if (v.env < 1.0f) {
-                v.env += attackStep;
-                if (v.env > 1.0f) v.env = 1.0f;
-            }
-
-            const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
-            const double phaseInc = (kTwoPi * freq) / sr;
-            for (int i = 0; i < frames; ++i) {
-                const float wave = static_cast<float>(
-                    0.70 * std::sin(v.phase) +
-                    0.22 * std::sin(2.0 * v.phase) +
-                    0.08 * std::sin(3.0 * v.phase)
-                );
-                v.phase += phaseInc;
-                if (v.phase >= kTwoPi) v.phase -= kTwoPi;
-                synthScratch_[i] += wave * v.velocity * v.env * 0.36f;
-            }
-        });
+    if (static_cast<int>(sfScratch_.size()) < frames * 2) sfScratch_.resize(static_cast<size_t>(frames) * 2);
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
+        const auto cfg = core_.getLayerConfig(layer);
+        auto& loader = sfLoaders_[static_cast<size_t>(layer)];
+        if (!cfg.enabled || !loader.isLoaded()) continue;
+        std::fill(sfScratch_.begin(), sfScratch_.begin() + frames * 2, 0.0f);
+        loader.renderSamples(sfScratch_.data(), frames);
+        const float pan = std::max(-1.0f, std::min(1.0f, cfg.pan));
+        const float left = std::sqrt(0.5f * (1.0f - pan)) * cfg.gain * masterVol * 0.85f;
+        const float right = std::sqrt(0.5f * (1.0f + pan)) * cfg.gain * masterVol * 0.85f;
+        for (int i = 0; i < frames; ++i) { out[i*2] += sfScratch_[i*2] * left; out[i*2+1] += sfScratch_[i*2+1] * right; }
     }
-
-    // Sem boost, EQ, reverb ou limiter: preserva o estéreo original do SoundFont.
-    // Headroom moderado evita somar ganho artificial no caminho de saída.
-    const float ampGain = masterVol * 0.85f;
-    for (int i = 0; i < frames; ++i) {
-        if (sfLoaded) {
-            out[i * 2] = sfScratch_[i * 2] * ampGain;
-            out[i * 2 + 1] = sfScratch_[i * 2 + 1] * ampGain;
-        } else {
-            const float centered = synthScratch_[i] * ampGain * 0.70710678f;
-            out[i * 2] = centered;
-            out[i * 2 + 1] = centered;
-        }
-    }
+    voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
+        if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
+        const auto cfg = core_.getLayerConfig(v.layer);
+        if (!cfg.enabled || sfLoaders_[static_cast<size_t>(v.layer)].isLoaded()) return;
+        if (v.releasing) { v.env -= releaseStep; if (v.env <= 0.0f) { v.env = 0.0f; v.active = false; v.releasing = false; return; } }
+        else if (v.env < 1.0f) { v.env += attackStep; if (v.env > 1.0f) v.env = 1.0f; }
+        const double freq = 440.0 * std::pow(2.0, (v.note - 69 + cfg.transpose) / 12.0) * bendRatio;
+        const double phaseInc = (kTwoPi * freq) / sr;
+        const float pan = std::max(-1.0f, std::min(1.0f, cfg.pan));
+        const float left = std::sqrt(0.5f * (1.0f-pan)) * cfg.gain * masterVol * 0.85f;
+        const float right = std::sqrt(0.5f * (1.0f+pan)) * cfg.gain * masterVol * 0.85f;
+        for (int i=0;i<frames;++i) { const float wave=static_cast<float>(0.70*std::sin(v.phase)+0.22*std::sin(2.0*v.phase)+0.08*std::sin(3.0*v.phase)); v.phase+=phaseInc; if(v.phase>=kTwoPi)v.phase-=kTwoPi; const float sample=wave*v.velocity*v.env*0.36f; out[i*2]+=sample*left; out[i*2+1]+=sample*right; }
+    });
 
     return oboe::DataCallbackResult::Continue;
 }
