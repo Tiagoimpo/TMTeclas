@@ -76,6 +76,8 @@ private:
     tmt::sf::SoundFontRegistry registry_;
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> soundFonts_;
     std::array<WavSampleLoader, tmt::core::kMaxLayers> wavSamples_;
+    // Global wheel and per-PART wheel are independent MIDI controls.
+    float globalPitchBend_ = 0.0f;
     std::array<float, tmt::core::kMaxLayers> layerPitchBend_{};
     std::atomic<float> eqBass_{0.0f}, eqMid_{0.0f}, eqTreble_{0.0f};
     std::atomic<float> chorusMix_{0.0f};
