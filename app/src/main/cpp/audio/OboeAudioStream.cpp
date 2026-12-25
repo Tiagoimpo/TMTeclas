@@ -60,7 +60,9 @@ bool OboeAudioStream::start() {
         }
         const int32_t configuredFrames = stream_->getBufferSizeInFrames();
         const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
-        sfScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
+        for (auto& scratch : sfScratch_) {
+            scratch.resize(static_cast<size_t>(scratchFrames) * 2);
+        }
         synthScratch_.resize(static_cast<size_t>(scratchFrames));
 
         // Saída limpa: sem equalizador ou reverb no caminho do áudio.
