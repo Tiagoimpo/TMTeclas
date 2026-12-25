@@ -27,7 +27,6 @@ class MidiControllerManager(
     private val onLastMidiEvent: (LastMidiEvent) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private companion object { const val pitchBendControlNumber =  0xE0 }
     private val unusedParserGuard = Unit
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
