@@ -144,7 +144,7 @@ class MidiControllerManager(
         when (type) {
             0x90 -> {
                 // Prioriza Note On/Off sobre atualizações visuais pendentes.
-                mainHandler.postAtFrontOfQueue {
+                mainHandler.post {
                     onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, data2,
                         if (data2 > 0) "Nota $data1 • Vel $data2 • Ch ${channel + 1}"
                         else "Nota $data1 OFF • Ch ${channel + 1}"))
@@ -152,25 +152,25 @@ class MidiControllerManager(
                     else onMidiNoteOff(data1, channel)
                 }
             }
-            0x80 -> mainHandler.postAtFrontOfQueue {
+            0x80 -> mainHandler.post {
                 onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, 0,
                     "Nota $data1 OFF • Ch ${channel + 1}"))
                 onMidiNoteOff(data1, channel)
             }
-            0xB0 -> mainHandler.postAtFrontOfQueue {
+            0xB0 -> mainHandler.post {
                 onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
                     "CC $data1: $data2 • Ch ${channel + 1}"))
                 onMidiControlChange(data1, channel, data2)
             }
             0xE0 -> {
                 val bend14Bit = (data2 shl 7) or data1
-                mainHandler.postAtFrontOfQueue {
+                mainHandler.post {
                     onLastMidiEvent(LastMidiEvent("PITCH_BEND", 0xE0, channel, bend14Bit,
                         "Pitch Bend: $bend14Bit • Ch ${channel + 1}"))
                     onMidiPitchBend(channel, bend14Bit)
                 }
             }
-            0xC0 -> mainHandler.postAtFrontOfQueue {
+            0xC0 -> mainHandler.post {
                 onLastMidiEvent(LastMidiEvent("PROGRAM", data1, channel, data1,
                     "Program Change: ${data1 + 1} • Ch ${channel + 1}"))
                 onMidiProgramChange(channel, data1)
