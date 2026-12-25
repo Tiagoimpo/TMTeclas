@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <thread>
 
 #define LOG_TAG "TMTeclasAudio"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -287,6 +288,18 @@ int OboeAudioStream::getActiveVoiceCount() { return voices_.activeVoiceCount(); 
 
 bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     if(slot<0||slot>=tmt::core::kMaxLayers)return false;
+    // File decoding and TinySoundFont replacement happen off the real-time thread.
+    // Temporarily gate callbacks so no renderer can access a buffer while it is
+    // being replaced or destroyed. The callback outputs silence rather than waiting.
+    std::lock_guard<std::mutex> loadLock(loaderMutex_);
+    loaderMaintenance_.store(true, std::memory_order_release);
+    struct MaintenanceRelease {
+        std::atomic<bool>& flag;
+        ~MaintenanceRelease() { flag.store(false, std::memory_order_release); }
+    } release{loaderMaintenance_};
+    while(activeAudioCallbacks_.load(std::memory_order_acquire)>0)
+        std::this_thread::yield();
+
     registry_.registerPath(slot,path);
     if(path.empty()){
         soundFonts_[slot].unload();
@@ -329,6 +342,16 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const int frames=static_cast<int>(numFrames);
     std::fill(out,out+frames*2,0.0f);
     if(!running_.load()||frames>kMaxCallbackFrames)return oboe::DataCallbackResult::Continue;
+    if(loaderMaintenance_.load(std::memory_order_acquire))return oboe::DataCallbackResult::Continue;
+    activeAudioCallbacks_.fetch_add(1, std::memory_order_acq_rel);
+    if(loaderMaintenance_.load(std::memory_order_acquire)) {
+        activeAudioCallbacks_.fetch_sub(1, std::memory_order_acq_rel);
+        return oboe::DataCallbackResult::Continue;
+    }
+    struct AudioCallbackRelease {
+        std::atomic<int>& active;
+        ~AudioCallbackRelease() { active.fetch_sub(1, std::memory_order_acq_rel); }
+    } callbackRelease{activeAudioCallbacks_};
 
     processQueuedCommands();
 
