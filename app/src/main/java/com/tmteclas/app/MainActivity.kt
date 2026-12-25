@@ -201,6 +201,16 @@ class MainActivity : ComponentActivity() {
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) { safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) } }
                 }
 
+                fun clearMidiSustainTrackingForSlot(slot: Int) {
+                    if (slot !in 0..7) return
+                    activeMidiCcSustainSlots[slot] = false
+                    activeMidiMappedSustainCounts[slot] = 0
+                    activeMidiMappedSustainSlots.entries.toList().forEach { entry ->
+                        entry.value.removeAll { it == slot }
+                        if (entry.value.isEmpty()) activeMidiMappedSustainSlots.remove(entry.key)
+                    }
+                }
+
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
                     val norm = (value0To127 / 127f).coerceIn(0f, 1f)
                     val sIdx = rule.slotIndex.coerceIn(0, 7)
@@ -336,10 +346,12 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeSetLayerSustain(slot, down) }
                                 }
                                 120, 123 -> targetSlots.forEach { slot ->
+                                    clearMidiSustainTrackingForSlot(slot)
                                     safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
                                     safeAudio { AudioBridge.nativeAllNotesOffLayer(slot) }
                                 }
                                 121 -> targetSlots.forEach { slot ->
+                                    clearMidiSustainTrackingForSlot(slot)
                                     safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
                                     safeAudio { AudioBridge.nativeSetLayerControlChange(slot, 1, 0) }
                                     safeAudio { AudioBridge.nativeSetLayerPitchBend(slot, 0.0f) }
