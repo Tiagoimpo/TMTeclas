@@ -46,10 +46,10 @@ void VoiceManager::noteOn(int midiNote, float velocity, int layer) {
     v.age = ++counter_;
 }
 
-void VoiceManager::noteOff(int midiNote, bool sustainDown) {
+void VoiceManager::noteOff(int midiNote, bool sustainDown, int layer) {
     std::lock_guard<std::mutex> lock(mutex_);
     for (auto& v : voices_) {
-        if (v.active && v.note == midiNote) {
+        if (v.active && v.note == midiNote && (layer < 0 || v.layer == layer)) {
             if (sustainDown) {
                 v.sustained = true;
                 v.releasing = false;
