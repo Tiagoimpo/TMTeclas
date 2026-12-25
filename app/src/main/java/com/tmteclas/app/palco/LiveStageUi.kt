@@ -432,7 +432,8 @@ private fun SecondIndependentKeyboardModal(
 
     var whiteKeyCount by remember { mutableIntStateOf(14) }
     var octaveShift by remember { mutableIntStateOf(0) }
-    var keyHeightDp by remember { mutableIntStateOf(148) }
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    var keyHeightDp by remember { mutableIntStateOf((screenHeightDp * 0.40f).roundToInt().coerceIn(180, 320)) }
     var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
@@ -448,7 +449,7 @@ private fun SecondIndependentKeyboardModal(
                     Brush.verticalGradient(
                         colors = listOf(
                             Color(0xFF070B14),
-                            Color(0xFF141029),
+                            Color(0xFF0B1822),
                             Color(0xFF061622),
                             Color(0xFF05070C)
                         )
@@ -458,7 +459,7 @@ private fun SecondIndependentKeyboardModal(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFFA855F7).copy(alpha = 0.24f), Color.Transparent),
+                        colors = listOf(OledPalette.AccentCyan.copy(alpha = 0.18f), Color.Transparent),
                         center = Offset(size.width * 0.22f, size.height * 0.25f),
                         radius = size.minDimension * 0.65f
                     ),
@@ -730,7 +731,7 @@ private fun SecondIndependentKeyboardModal(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(OledPalette.SurfaceCard)
-                            .clickable { keyHeightDp = (keyHeightDp - 16).coerceAtLeast(90) }
+                            .clickable { keyHeightDp = (keyHeightDp - 16).coerceAtLeast(160) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Text("Altura -", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -739,7 +740,7 @@ private fun SecondIndependentKeyboardModal(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(OledPalette.SurfaceCard)
-                            .clickable { keyHeightDp = (keyHeightDp + 16).coerceAtMost(240) }
+                            .clickable { keyHeightDp = (keyHeightDp + 16).coerceAtMost(360) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Text("Altura +", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
