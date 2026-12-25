@@ -58,8 +58,12 @@ class MidiControllerManager(
                     }
 
                     if (systemBytesRemaining > 0) {
-                        if (value < 0x80) systemBytesRemaining--
-                        continue
+                        if (value < 0x80) {
+                            systemBytesRemaining--
+                            continue
+                        }
+                        // Um novo status aborta uma mensagem System Common incompleta.
+                        systemBytesRemaining = 0
                     }
 
                     if (value >= 0x80) {
