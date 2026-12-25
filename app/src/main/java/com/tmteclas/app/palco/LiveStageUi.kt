@@ -1377,6 +1377,10 @@ private fun ModulesAndFadersScreen(
     layers: List<LayerUiState>,
     selectedSlotIndex: Int,
     masterVolume: Float,
+    midiLearnArmed: Boolean,
+    learnTargetSlot: Int,
+    onArmMidiLearn: (String, Int) -> Unit,
+    onCancelMidiLearn: () -> Unit,
     toneLibrary: List<ImportedToneItem>,
     onSelectSlot: (Int) -> Unit,
     onToggleSlot: (Int) -> Unit,
@@ -1388,7 +1392,7 @@ private fun ModulesAndFadersScreen(
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     val palette = OledPalette
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
@@ -1420,8 +1424,15 @@ private fun ModulesAndFadersScreen(
                         }
                         Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f))
-                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if (midiLearnArmed && learnTargetSlot == layer.index) palette.AccentAmber.copy(alpha = 0.2f) else palette.SurfaceActive).border(1.dp, if (midiLearnArmed && learnTargetSlot == layer.index) palette.AccentAmber else palette.BorderSubtle, RoundedCornerShape(7.dp)).clickable {
+                                if (midiLearnArmed && learnTargetSlot == layer.index) onCancelMidiLearn() else onArmMidiLearn("SLOT_VOL", layer.index)
+                            }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                Text(if (midiLearnArmed && learnTargetSlot == layer.index) "OUVINDO" else "MIDI", color = if (midiLearnArmed && learnTargetSlot == layer.index) palette.AccentAmber else palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                            }
                         }
                     }
                 }
@@ -2175,6 +2186,10 @@ fun TMTeclasStageScreen(
             selectedSlotIndex = selectedSlotIndex,
             masterVolume = masterVolume,
             toneLibrary = toneLibrary,
+            midiLearnArmed = midiLearnArmed,
+            learnTargetSlot = learnTargetSlot,
+            onArmMidiLearn = onArmMidiLearn,
+            onCancelMidiLearn = onCancelMidiLearn,
             onSelectSlot = onSelectSlot,
             onToggleSlot = onToggleSlot,
             onChangeSlotVolume = onChangeSlotVolume,
