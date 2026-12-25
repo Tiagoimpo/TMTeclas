@@ -172,6 +172,7 @@ class MidiControllerManager(
         if (target == null) {
             openDevice?.close()
             openDevice = null
+            onMidiPitchBend(0, 8192)
             onControllerStatusChange("Controlador MIDI desconectado")
             return
         }
@@ -218,6 +219,7 @@ class MidiControllerManager(
             midiManager?.unregisterDeviceCallback(deviceCallback)
             openDevice?.close()
             openDevice = null
+            onMidiPitchBend(0, 8192)
         } catch (ex: Exception) {
             Log.w("TMTeclasMidi", "Erro ao encerrar MIDI", ex)
         }
