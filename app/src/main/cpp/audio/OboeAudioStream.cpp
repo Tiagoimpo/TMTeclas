@@ -88,7 +88,6 @@ void OboeAudioStream::processQueuedCommands() {
                 for (auto& font : soundFonts_) font.setSustain(down);
                 for (auto& sampler : wavSamples_) sampler.setSustain(down);
                 if (!down) voices_.releaseSustainedNotes();
-                layerPitchBend_.fill(0.0f);
                 break;
             }
             case CommandType::PitchBend: {
