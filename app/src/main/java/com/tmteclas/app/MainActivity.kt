@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
                     midiRules.addAll(libraryAndRules.second)
 
                     val failedSlots = mutableSetOf<Int>()
+                    val loadedSlots = mutableSetOf<Int>()
                     withContext(Dispatchers.IO) {
                         safeAudio { AudioBridge.nativeStartEngine() }
                         safeAudio { AudioBridge.nativeSetMasterVolume(masterVolume) }
@@ -159,6 +160,7 @@ class MainActivity : ComponentActivity() {
                                 if (loaded) {
                                     safeAudio { AudioBridge.nativeSetLayerPreset(layer.index, layer.presetIndex) }
                                     safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, layer.isEnabled) }
+                                    loadedSlots.add(layer.index)
                                 } else {
                                     safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, "") }
                                     failedSlots.add(layer.index)
@@ -170,11 +172,14 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    loadedSlots.forEach { slot ->
+                        layers[slot] = layers[slot].copy(soundError = false)
+                    }
                     failedSlots.forEach { slot ->
                         val current = layers[slot]
                         layers[slot] = current.copy(
                             soundName = "SF2 não encontrado",
-                            soundPath = "",
+                            soundPath = current.soundPath,
                             isEnabled = false,
                             soundError = true
                         )
