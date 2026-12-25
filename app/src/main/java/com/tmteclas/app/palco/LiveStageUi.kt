@@ -2185,9 +2185,9 @@ fun TMTeclasStageScreen(
 
     // HOME discreto: abre o Menu Bar a partir de qualquer área/tela principal.
     IconButton(
-        onClick = { showMenuBar = true },
+        onClick = { showMenuBar = !showMenuBar },
         modifier = Modifier
-            .align(Alignment.TopEnd)
+            .align(Alignment.TopCenter)
             .padding(10.dp)
             .size(34.dp)
             .clip(CircleShape)
@@ -2208,7 +2208,6 @@ fun TMTeclasStageScreen(
         accent = palette.accentPrimary,
         modifier = Modifier.align(menuAlignment),
         onMenu = { item ->
-            showMenuBar = false
             when (item) {
                 "MÓDULOS" -> showModulesAndFaders = true
                 "PALCO" -> {
