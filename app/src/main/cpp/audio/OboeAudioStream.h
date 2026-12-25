@@ -30,6 +30,7 @@ public:
     void setLayerVolume(int slot, float volume);
     void setLayerPan(int slot, float pan);
     void setLayerTranspose(int slot, float semitones);
+    void setLayerGlide(int slot, bool enabled, float glideTimeMs);
     void setLayerPreset(int slot, int bank, int preset);
     void noteOn(int midiNote, float velocity, int layer = 0);
     void noteOff(int layer, int midiNote);
