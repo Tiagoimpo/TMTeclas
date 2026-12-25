@@ -30,6 +30,8 @@ class MidiControllerManager(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
+    private var connectedDeviceId: Int? = null
+    private var connectionGeneration: Int = 0
 
     // O parser mantém running status e mensagens fragmentadas entre chamadas onSend.
     private val parserLock = Any()
@@ -210,14 +212,19 @@ class MidiControllerManager(
 
         val target = devices.firstOrNull { it.outputPortCount > 0 } ?: devices.firstOrNull()
         if (target == null) {
+            connectionGeneration++
             resetParserState()
             openDevice?.close()
             openDevice = null
+            connectedDeviceId = null
             onMidiDisconnected()
             onMidiPitchBend(0, 8192)
             onControllerStatusChange("Controlador MIDI desconectado")
             return
         }
+
+        // Evita abrir o mesmo controlador novamente em cada callback de dispositivo.
+        if (connectedDeviceId == target.id && openDevice != null) return
 
         val props = target.properties
         val label = props.getString(MidiDeviceInfo.PROPERTY_NAME)
@@ -225,17 +232,33 @@ class MidiControllerManager(
             ?: "Controlador MIDI"
 
         if (target.outputPortCount <= 0) {
+            connectionGeneration++
+            openDevice?.close()
+            openDevice = null
+            connectedDeviceId = null
             onControllerStatusChange("$label detectado (sem portas de saída)")
             return
         }
 
+        val generation = ++connectionGeneration
+        resetParserState()
+        openDevice?.close()
+        openDevice = null
+        connectedDeviceId = null
+        onMidiDisconnected()
+        onMidiPitchBend(0, 8192)
+
         mgr.openDevice(target, { device ->
+            if (generation != connectionGeneration) {
+                device?.close()
+                return@openDevice
+            }
             if (device == null) {
                 mainHandler.post { onControllerStatusChange("Falha ao abrir $label") }
                 return@openDevice
             }
-            openDevice?.close()
             openDevice = device
+            connectedDeviceId = target.id
 
             var boundPorts = 0
             for (portIndex in 0 until target.outputPortCount) {
@@ -258,10 +281,12 @@ class MidiControllerManager(
 
     fun stop() {
         try {
+            connectionGeneration++
             resetParserState()
             midiManager?.unregisterDeviceCallback(deviceCallback)
             openDevice?.close()
             openDevice = null
+            connectedDeviceId = null
             onMidiDisconnected()
             onMidiPitchBend(0, 8192)
         } catch (ex: Exception) {
