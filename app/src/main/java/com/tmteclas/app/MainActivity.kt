@@ -600,6 +600,8 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeSetMasterVolume(v) }
                                 },
                                 onPanic = {
+                                    clearMidiPerformanceState()
+                                    for (slot in 0..7) clearMidiSustainTrackingForSlot(slot)
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
                                 },
                                 onSetBassGlide = { slotIdx, enabled, glideMs ->
