@@ -359,7 +359,7 @@ class MainActivity : ComponentActivity() {
                             val targetSlot = channel.takeIf { it in 0..7 }
                             targetSlot?.let { slot ->
                                 val layer = layers[slot]
-                                if (layer.isEnabled && layer.soundPath.isNotBlank()) {
+                                if (layer.soundPath.isNotBlank()) {
                                     val bank = (midiBankMsb[slot] shl 7) or midiBankLsb[slot]
                                     safeAudio { AudioBridge.nativeSetLayerPresetWithBank(slot, bank, program) }
                                 }
