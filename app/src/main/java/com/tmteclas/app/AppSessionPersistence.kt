@@ -49,11 +49,13 @@ object AppSessionPersistence {
                     val path = obj.optString("soundPath", "").trim()
                     val exists = path.isNotBlank() && File(path).isFile && File(path).length() > 0L
                     val missingAssignedFile = path.isNotBlank() && !exists
+                    val savedError = obj.optBoolean("soundError", false)
                     LayerUiState(
                         index = index,
                         title = obj.optString("title", "SLOT ${index + 1}"),
                         soundName = when {
                             missingAssignedFile -> "SF2 não encontrado"
+                            savedError && path.isBlank() -> obj.optString("soundName", "SF2 não encontrado")
                             path.isBlank() -> "Sem timbre"
                             else -> obj.optString("soundName", "Timbre")
                         },
@@ -64,7 +66,7 @@ object AppSessionPersistence {
                         transposeSemitones = obj.optInt("transposeSemitones", 0).coerceIn(-24, 24),
                         presetIndex = obj.optInt("presetIndex", 0).coerceAtLeast(0),
                         midiChannel = obj.optInt("midiChannel", index + 1).coerceIn(1, 16),
-                        soundError = missingAssignedFile
+                        soundError = missingAssignedFile || savedError
                     )
                 }
             }
@@ -97,6 +99,7 @@ object AppSessionPersistence {
                         put("pan", layer.pan.coerceIn(-1f, 1f).toDouble())
                         put("transposeSemitones", layer.transposeSemitones)
                         put("isEnabled", layer.isEnabled && layer.soundPath.isNotBlank() && !layer.soundError)
+                        put("soundError", layer.soundError)
                     })
                 }
             })
