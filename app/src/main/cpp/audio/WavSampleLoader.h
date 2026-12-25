@@ -28,6 +28,7 @@ private:
         int glideRemainingFrames=0;
         float gain=0.0f, envelope=0.0f;
         double vibratoPhase=0.0;
+        float currentModulationDepth=0.0f;
         uint64_t age=0;
     };
     static constexpr int kVoiceCount=32;
