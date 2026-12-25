@@ -58,6 +58,9 @@ JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerTranspose
 JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerPreset(JNIEnv*,jobject,jint slot,jint preset){
     gAudio.setLayerPreset(static_cast<int>(slot),0,static_cast<int>(preset));
 }
+JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerPresetWithBank(JNIEnv*,jobject,jint slot,jint bank,jint preset){
+    gAudio.setLayerPreset(static_cast<int>(slot),static_cast<int>(bank),static_cast<int>(preset));
+}
 JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(JNIEnv* env,jobject,jint slot,jstring path){
     if(path==nullptr){gAudio.loadSoundFontSlot(static_cast<int>(slot),"");return;}
     const char* chars=env->GetStringUTFChars(path,nullptr);
