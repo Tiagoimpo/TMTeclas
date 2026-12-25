@@ -148,6 +148,7 @@ private fun AlignedChannelFaderCard(
     )
 
     val activeBarColor = accentColor
+    val cursorFraction = animatedFill.coerceAtLeast(0.015f)
 
     val shape = RoundedCornerShape(16.dp)
 
@@ -156,7 +157,7 @@ private fun AlignedChannelFaderCard(
             .fillMaxHeight()
             .clip(shape)
             .background(Color(0xFF0A1018))
-            .border(if (isSelected || state.isMaster || moveDirection != 0) 1.5.dp else 1.dp, cardBorderColor, shape)
+            .border(if (isSelected || state.isMaster) 1.5.dp else 1.dp, cardBorderColor, shape)
             .clickable(onClick = onSelect)
             .padding(horizontal = 6.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -224,7 +225,7 @@ private fun AlignedChannelFaderCard(
             // converter pixels em dp e deslocar o cap para fora da trilha.
             Box(
                 modifier = Modifier
-                    .fillMaxHeight(animatedFill)
+                    .fillMaxHeight(cursorFraction)
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter),
                 contentAlignment = Alignment.TopCenter
@@ -247,7 +248,7 @@ private fun AlignedChannelFaderCard(
                 modifier = Modifier
                     .size(12.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFF22C55E))
+                    .background(accentColor)
             )
         } else {
             Box(
