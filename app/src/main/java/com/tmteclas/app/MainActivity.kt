@@ -296,8 +296,17 @@ class MainActivity : ComponentActivity() {
                                 handleMidiLearnCapture("CC", cc, channel)
                                 return@MidiControllerManager
                             }
-                            if (cc == 64) {
-                                safeAudio { AudioBridge.nativeSetSustain(value >= 64) }
+                            when (cc) {
+                                64 -> safeAudio { AudioBridge.nativeSetSustain(value >= 64) }
+                                120, 123 -> {
+                                    safeAudio { AudioBridge.nativeSetSustain(false) }
+                                    safeAudio { AudioBridge.nativeAllNotesOff() }
+                                }
+                                121 -> {
+                                    safeAudio { AudioBridge.nativeSetSustain(false) }
+                                    safeAudio { AudioBridge.nativeMidiControlChange(1, 0) }
+                                    safeAudio { AudioBridge.nativeSetPitchBend(0.0f) }
+                                }
                             }
                             midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
                                 executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
