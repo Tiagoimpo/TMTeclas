@@ -8,6 +8,7 @@
 #include "WavSampleLoader.h"
 #include <oboe/Oboe.h>
 #include <array>
+#include <cstdint>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -17,6 +18,7 @@
 namespace tmt::audio {
 class OboeAudioStream : public oboe::AudioStreamDataCallback {
 public:
+    OboeAudioStream();
     bool start();
     void stop();
     bool isRunning() const;
@@ -44,6 +46,17 @@ public:
 
 private:
     static constexpr int kMaxCallbackFrames = 8192;
+    static constexpr size_t kCommandQueueCapacity = 1024;
+    enum class CommandType : uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff };
+    struct AudioCommand { CommandType type = CommandType::AllNotesOff; int a = 0; int b = 0; float value = 0.0f; };
+    struct CommandCell { std::atomic<size_t> sequence{0}; AudioCommand command{}; };
+    bool enqueueCommand(const AudioCommand& command);
+    bool dequeueCommand(AudioCommand& command);
+    void processQueuedCommands();
+    std::array<CommandCell, kCommandQueueCapacity> commandQueue_{};
+    std::atomic<size_t> enqueuePosition_{0};
+    std::atomic<size_t> dequeuePosition_{0};
+    std::atomic<bool> commandOverflow_{false};
     std::mutex streamMutex_;
     std::shared_ptr<oboe::AudioStream> stream_;
     std::atomic<bool> running_{false};
