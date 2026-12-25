@@ -1554,32 +1554,145 @@ private fun ModulesAndFadersScreen(
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     val palette = OledPalette
     val deviceConfiguration = LocalConfiguration.current
-    val moduleCardWidth = if (deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE)
-        ((deviceConfiguration.screenWidthDp.dp - 52.dp) / 5).coerceAtLeast(64.dp) else 104.dp
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
+    val isLandscape = deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // Cards compactos e uniformes: a lista continua horizontalmente rolável nos dois formatos.
+    val moduleCardWidth = if (isLandscape) 78.dp else 94.dp
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = true
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.Background)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.Background),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.SurfaceActive)
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
                     Text("VOLTAR", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
+                Text(
+                    "MÓDULOS DE SOM / FADERS",
+                    color = palette.TextPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
             }
-            Row(Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.Background)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 layers.sortedBy { it.index }.forEach { layer ->
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
-                    Column(Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .width(moduleCardWidth)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) palette.SurfaceActive else palette.SurfaceCard)
+                            .border(
+                                1.dp,
+                                if (selected) palette.AccentCyan else palette.BorderSubtle,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(horizontal = 5.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         val cleanToneName = layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim()
                         val isEmptyTone = cleanToneName.isBlank() || cleanToneName.equals("Sem timbre", true)
-                        ChannelOledMiniDisplay(slotLabel = String.format("%02d", layer.index + 1), midiChannelLabel = "CH${layer.index + 1}", toneName = if (isEmptyTone) "---" else cleanToneName, volume = layer.volume, selected = selected, empty = isEmptyTone, onOpenLibrary = { onSelectSlot(layer.index); pickerSlot = layer.index })
-                        VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        ChannelOledMiniDisplay(
+                            slotLabel = String.format("%02d", layer.index + 1),
+                            midiChannelLabel = "CH${layer.index + 1}",
+                            toneName = if (isEmptyTone) "---" else cleanToneName,
+                            volume = layer.volume,
+                            selected = selected,
+                            empty = isEmptyTone,
+                            onOpenLibrary = {
+                                onSelectSlot(layer.index)
+                                pickerSlot = layer.index
+                            }
+                        )
+                        VerticalConsoleFader(
+                            value = layer.volume,
+                            onValueChange = { onChangeSlotVolume(layer.index, it) },
+                            accentColor = activeColor,
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(
+                                    if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f)
+                                    else palette.AccentRed.copy(alpha = 0.16f)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (layer.isEnabled) palette.AccentGreen else palette.AccentRed,
+                                    RoundedCornerShape(7.dp)
+                                )
+                                .clickable { onToggleSlot(layer.index) }
+                                .padding(vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (layer.isEnabled) "ON" else "OFF",
+                                color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                         }
                     }
                 }
-                Column(Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                Column(
+                    modifier = Modifier
+                        .width(moduleCardWidth)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF0C1520))
+                        .border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 5.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     ChannelOledMiniDisplay("MASTER", "---", "SAÍDA GERAL", masterVolume, true, false)
-                    VerticalConsoleFader(masterVolume, onChangeMasterVolume, palette.AccentCyan, Modifier.weight(1f).fillMaxWidth())
+                    VerticalConsoleFader(
+                        masterVolume,
+                        onChangeMasterVolume,
+                        palette.AccentCyan,
+                        Modifier.weight(1f).fillMaxWidth()
+                    )
                     Text("GERAL", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
             }
