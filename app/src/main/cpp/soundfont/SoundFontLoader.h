@@ -24,6 +24,7 @@ public:
     void setTranspose(float semitones);
     void setMonophonicGlide(bool enabled, float glideTimeMs);
     void setSustain(bool down);
+    void controlChange(int controller, int value);
     void allNotesOff();
     void noteOn(int midiNote, float velocity);
     void noteOff(int midiNote);
