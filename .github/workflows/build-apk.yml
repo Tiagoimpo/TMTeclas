@@ -54,7 +54,7 @@ jobs:
           VERSION_NAME="1.0.${RUN_NUMBER}"
           TAG_NAME="v${VERSION_NAME}"
           APK_URL="https://github.com/${REPOSITORY}/releases/download/${TAG_NAME}/TMTeclas.apk"
-          printf '{"versionCode":%s,"versionName":"%s","apkUrl":"%s"}\n' "${RUN_NUMBER}" "${VERSION_NAME}" "${APK_URL}" > release-assets/update.json
+          printf '{"versionCode":%s,"versionName":"%s","apkUrl":"%s","notes":"Melhorias e correções de estabilidade do TM TECLAS."}\\n' "${RUN_NUMBER}" "${VERSION_NAME}" "${APK_URL}" > release-assets/update.json
 
       - name: Publish GitHub Release for in-app updater
         if: github.event_name == 'workflow_dispatch'
