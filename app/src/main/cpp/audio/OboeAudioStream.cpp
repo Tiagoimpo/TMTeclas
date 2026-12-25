@@ -254,16 +254,17 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
     const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
-    std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
-
-    bool sfLoaded = false;
+    // Cacheia o estado dos SoundFonts uma vez por bloco. O fallback é avaliado
+    // individualmente por slot, para não silenciar slots sem SF2 quando outro slot
+    // já possui um SoundFont carregado.
+    std::array<bool, tmt::core::kMaxLayers> sfSlotLoaded{};
     for (int slot = 0; slot < tmt::core::kMaxLayers; ++slot) {
         const size_t slotIndex = static_cast<size_t>(slot);
         auto& loader = sfLoaders_[slotIndex];
+        sfSlotLoaded[slotIndex] = loader.isLoaded();
         const float slotGain = layerVolume_[slotIndex].load();
-        if (!layerEnabled_[slotIndex].load() || slotGain <= 0.0001f || !loader.isLoaded()) continue;
-        sfLoaded = true;
-        auto& scratch = sfScratch_[static_cast<size_t>(slot)];
+        if (!layerEnabled_[slotIndex].load() || slotGain <= 0.0001f || !sfSlotLoaded[slotIndex]) continue;
+        auto& scratch = sfScratch_[slotIndex];
         loader.renderSamples(scratch.data(), frames);
         const float pan = layerPan_[slotIndex].load();
         const float leftGain = slotGain * std::sqrt(0.5f * (1.0f - pan));
@@ -273,52 +274,52 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
             out[i * 2 + 1] += scratch[static_cast<size_t>(i * 2 + 1)] * rightGain;
         }
     }
-    if (!sfLoaded) {
-        // Oscilador simples fica apenas como fallback quando não há SoundFont.
-        voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
-            if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
-            const size_t voiceSlot = static_cast<size_t>(v.layer);
-            const float voiceGain = layerVolume_[voiceSlot].load();
-            if (!layerEnabled_[voiceSlot].load() || voiceGain <= 0.0001f) return;
-            if (v.releasing) {
-                v.env -= releaseStep;
-                if (v.env <= 0.0f) {
-                    v.env = 0.0f;
-                    v.active = false;
-                    v.releasing = false;
-                    return;
-                }
-            } else if (v.env < 1.0f) {
-                v.env += attackStep;
-                if (v.env > 1.0f) v.env = 1.0f;
-            }
 
-            const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
-            const double phaseInc = (kTwoPi * freq) / sr;
-            for (int i = 0; i < frames; ++i) {
-                const float wave = static_cast<float>(
-                    0.70 * std::sin(v.phase) +
-                    0.22 * std::sin(2.0 * v.phase) +
-                    0.08 * std::sin(3.0 * v.phase)
-                );
-                v.phase += phaseInc;
-                if (v.phase >= kTwoPi) v.phase -= kTwoPi;
-                synthScratch_[i] += wave * v.velocity * v.env * voiceGain * 0.36f;
+    // O oscilador de fallback continua disponível nos slots sem SF2, mesmo
+    // quando outros slots estão usando SoundFonts. O pan também é respeitado.
+    voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
+        if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
+        const size_t voiceSlot = static_cast<size_t>(v.layer);
+        if (sfSlotLoaded[voiceSlot]) return;
+        const float voiceGain = layerVolume_[voiceSlot].load();
+        if (!layerEnabled_[voiceSlot].load() || voiceGain <= 0.0001f) return;
+        if (v.releasing) {
+            v.env -= releaseStep;
+            if (v.env <= 0.0f) {
+                v.env = 0.0f;
+                v.active = false;
+                v.releasing = false;
+                return;
             }
-        });
-    }
+        } else if (v.env < 1.0f) {
+            v.env += attackStep;
+            if (v.env > 1.0f) v.env = 1.0f;
+        }
 
-    // Master com soft limiter para conter picos ao somar vários slots.
+        const float pan = layerPan_[voiceSlot].load();
+        const float leftGain = voiceGain * std::sqrt(0.5f * (1.0f - pan));
+        const float rightGain = voiceGain * std::sqrt(0.5f * (1.0f + pan));
+        const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0) * bendRatio;
+        const double phaseInc = (kTwoPi * freq) / sr;
+        for (int i = 0; i < frames; ++i) {
+            const float wave = static_cast<float>(
+                0.70 * std::sin(v.phase) +
+                0.22 * std::sin(2.0 * v.phase) +
+                0.08 * std::sin(3.0 * v.phase)
+            );
+            v.phase += phaseInc;
+            if (v.phase >= kTwoPi) v.phase -= kTwoPi;
+            const float sample = wave * v.velocity * v.env * 0.36f;
+            out[i * 2] += sample * leftGain;
+            out[i * 2 + 1] += sample * rightGain;
+        }
+    });
+
+    // Master com soft limiter para conter picos ao somar SF2 e fallback.
     const float ampGain = masterVol * 0.85f;
     for (int i = 0; i < frames; ++i) {
-        if (sfLoaded) {
-            out[i * 2] = std::tanh(out[i * 2] * ampGain);
-            out[i * 2 + 1] = std::tanh(out[i * 2 + 1] * ampGain);
-        } else {
-            const float centered = std::tanh(synthScratch_[i] * ampGain * 0.70710678f);
-            out[i * 2] = centered;
-            out[i * 2 + 1] = centered;
-        }
+        out[i * 2] = std::tanh(out[i * 2] * ampGain);
+        out[i * 2 + 1] = std::tanh(out[i * 2 + 1] * ampGain);
     }
 
     return oboe::DataCallbackResult::Continue;
