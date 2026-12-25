@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                 DirectApkUpdateButton()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
+                val midiChannelPrefs = remember(context) { context.getSharedPreferences("tmteclas_midi_channels", Context.MODE_PRIVATE) }
 
                 val layers = remember {
                     mutableStateListOf<LayerUiState>().apply {
@@ -129,7 +130,8 @@ class MainActivity : ComponentActivity() {
                                     isEnabled = false,
                                     volume = if (i == 0) 1.0f else 0.85f,
                                     pan = 0.0f,
-                                    transposeSemitones = 0
+                                    transposeSemitones = 0,
+                                    midiChannel = midiChannelPrefs.getInt("part_$i", i).coerceIn(0, 15)
                                 )
                             )
                         }
@@ -474,6 +476,12 @@ class MainActivity : ComponentActivity() {
                                         safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
                                     }
                                 },
+                                onChangeMidiChannel = { idx, channel ->
+                                    val slot = idx.coerceIn(0, 7)
+                                    val midiChannel = channel.coerceIn(0, 15)
+                                    layers[slot] = layers[slot].copy(midiChannel = midiChannel)
+                                    midiChannelPrefs.edit().putInt("part_$slot", midiChannel).apply()
+                                },
                                 onChangeSlotVolume = { idx, vol ->
                                     val s = idx.coerceIn(0, 7)
                                     val v = vol.coerceIn(0f, 1f)
@@ -530,7 +538,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         activeQuickPadSlots.getOrPut(note) { mutableListOf() }.add(selectedSlot)
                                         safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
-                                        midiManager.sendNoteOn(selectedSlot.coerceIn(0, 7), note, vel.coerceIn(1, 127))
+                                        midiManager.sendNoteOn(targetLayer.midiChannel, note, vel.coerceIn(1, 127))
                                     }
                                 },
                                 onReleaseQuickPad = { note ->
@@ -541,7 +549,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     } else selectedSlot
                                     safeAudio { AudioBridge.nativeNoteOff(releaseSlot, note) }
-                                    midiManager.sendNoteOff(releaseSlot.coerceIn(0, 7), note)
+                                    midiManager.sendNoteOff(layers[releaseSlot.coerceIn(0, 7)].midiChannel, note)
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
