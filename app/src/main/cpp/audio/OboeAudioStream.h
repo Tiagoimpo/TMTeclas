@@ -48,7 +48,7 @@ public:
 private:
     static constexpr int kMaxCallbackFrames = 8192;
     static constexpr std::size_t kCommandQueueCapacity = 1024;
-    enum class CommandType : std::uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff, LayerEnabled, LayerTranspose, LayerGlide };
+    enum class CommandType : std::uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff, LayerEnabled, LayerTranspose, LayerGlide, LayerPreset };
     struct AudioCommand { CommandType type = CommandType::AllNotesOff; int a = 0; int b = 0; float value = 0.0f; };
     struct CommandCell { std::atomic<std::size_t> sequence{0}; AudioCommand command{}; };
     bool enqueueCommand(const AudioCommand& command);
