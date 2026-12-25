@@ -2227,6 +2227,7 @@ fun TMTeclasStageScreen(
                             )
                         }
                     }
+                    AppUpdateSettingsItem()
                     Button(
                         onClick = { showMenuSettings = false },
                         modifier = Modifier.fillMaxWidth(),
