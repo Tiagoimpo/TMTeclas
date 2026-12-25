@@ -129,20 +129,7 @@ fun ChordSheetOverlay(
                 .padding(bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "CIFRAS",
-                    color = Color(0xFF38BDF8),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 16.sp
-                )
-                Text(
-                    text = "Busca e consulta de cifras",
-                    color = Color(0xFF94A3B8),
-                    fontSize = 10.sp
-                )
-            }
-            Spacer(Modifier.weight(1f))
+Spacer(Modifier.weight(1f))
             ActionChip("FECHAR", onClick = onClose, accent = true)
         }
 

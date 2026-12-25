@@ -846,13 +846,7 @@ fun ExclusiveVsFullScreenModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "VS • COFRE OFFLINE & IA",
-                        color = OledPalette.AccentPurple,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp
-                    )
-                    Text(
+Text(
                         text = statusText,
                         color = OledPalette.TextSecondary,
                         fontSize = 10.sp,
