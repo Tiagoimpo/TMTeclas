@@ -143,6 +143,10 @@ class MainActivity : ComponentActivity() {
                 val activeQuickPadSlots = remember { mutableMapOf<Int, MutableList<Int>>() }
                 val activeQuickPadChannels = remember { mutableMapOf<Int, MutableList<Int>>() }
                 val activeMidiInputSlots = remember { mutableMapOf<Pair<Int, Int>, MutableList<List<Int>>>() }
+                // Tracks held MIDI-note sustain mappings independently from CC sustain.
+                val activeMidiMappedSustainSlots = remember { mutableMapOf<Pair<Int, Int>, MutableList<Int>>() }
+                val activeMidiMappedSustainCounts = remember { IntArray(8) }
+                val activeMidiCcSustainSlots = remember { BooleanArray(8) }
                 var masterVolume by remember { mutableFloatStateOf(0.95f) }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
@@ -224,7 +228,14 @@ class MainActivity : ComponentActivity() {
                             safeAudio { AudioBridge.nativeSetMasterVolume(norm) }
                         }
                         "SUSTAIN" -> {
-                            val down = if (rule.controlType == "CC") value0To127 >= 64 else isNoteOn
+                            if (rule.controlType == "CC") {
+                                activeMidiCcSustainSlots[sIdx] = value0To127 >= 64
+                            }
+                            val down = if (rule.controlType == "CC") {
+                                activeMidiCcSustainSlots[sIdx] || activeMidiMappedSustainCounts[sIdx] > 0
+                            } else {
+                                isNoteOn || activeMidiCcSustainSlots[sIdx] || activeMidiMappedSustainCounts[sIdx] > 0
+                            }
                             safeAudio { AudioBridge.nativeSetLayerSustain(sIdx, down) }
                         }
                         "PANIC" -> {
@@ -319,7 +330,11 @@ class MainActivity : ComponentActivity() {
                                 return@MidiControllerManager
                             }
                             when (cc) {
-                                64 -> targetSlots.forEach { slot -> safeAudio { AudioBridge.nativeSetLayerSustain(slot, value >= 64) } }
+                                64 -> targetSlots.forEach { slot ->
+                                    activeMidiCcSustainSlots[slot] = value >= 64
+                                    val down = activeMidiCcSustainSlots[slot] || activeMidiMappedSustainCounts[slot] > 0
+                                    safeAudio { AudioBridge.nativeSetLayerSustain(slot, down) }
+                                }
                                 120, 123 -> targetSlots.forEach { slot ->
                                     safeAudio { AudioBridge.nativeSetLayerSustain(slot, false) }
                                     safeAudio { AudioBridge.nativeAllNotesOffLayer(slot) }
@@ -344,6 +359,13 @@ class MainActivity : ComponentActivity() {
                             if (noteRules.isNotEmpty()) {
                                 noteRules.forEach { rule ->
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
+                                    if (rule.targetAction == "SUSTAIN") {
+                                        val sustainSlot = rule.slotIndex.coerceIn(0, 7)
+                                        activeMidiMappedSustainSlots.getOrPut(channel to note) { mutableListOf() }
+                                            .add(sustainSlot)
+                                        activeMidiMappedSustainCounts[sustainSlot] =
+                                            (activeMidiMappedSustainCounts[sustainSlot] + 1).coerceAtMost(127)
+                                    }
                                 }
                             } else {
                                 val targetSlots = layers.filter { it.midiChannel == channel && it.isEnabled && it.volume > 0.005f && it.soundPath.isNotBlank() }.map { it.index }
@@ -369,6 +391,9 @@ class MainActivity : ComponentActivity() {
                         },
                         onMidiDisconnected = {
                             activeMidiInputSlots.clear()
+                            activeMidiMappedSustainSlots.clear()
+                            activeMidiMappedSustainCounts.fill(0)
+                            activeMidiCcSustainSlots.fill(false)
                             midiBankMsb.fill(0)
                             midiBankLsb.fill(0)
                             // Evita notas presas, sustain ou vibrato ativo após retirar o controlador.
@@ -381,6 +406,9 @@ class MainActivity : ComponentActivity() {
                         },
                         onMidiSystemReset = {
                             activeMidiInputSlots.clear()
+                            activeMidiMappedSustainSlots.clear()
+                            activeMidiMappedSustainCounts.fill(0)
+                            activeMidiCcSustainSlots.fill(false)
                             midiBankMsb.fill(0)
                             midiBankLsb.fill(0)
                             lastMidiSummary = "MIDI System Reset"
@@ -394,9 +422,21 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOff = { note, channel ->
+                            val key = channel to note
+                            // Release the exact mapped sustain press captured on Note On,
+                            // even if the mapping was edited while the key was held.
+                            val mappedSustainPresses = activeMidiMappedSustainSlots[key]
+                            if (!mappedSustainPresses.isNullOrEmpty()) {
+                                val sustainSlot = mappedSustainPresses.removeAt(0)
+                                activeMidiMappedSustainCounts[sustainSlot] =
+                                    (activeMidiMappedSustainCounts[sustainSlot] - 1).coerceAtLeast(0)
+                                val sustainStillDown = activeMidiCcSustainSlots[sustainSlot] ||
+                                    activeMidiMappedSustainCounts[sustainSlot] > 0
+                                safeAudio { AudioBridge.nativeSetLayerSustain(sustainSlot, sustainStillDown) }
+                                if (mappedSustainPresses.isEmpty()) activeMidiMappedSustainSlots.remove(key)
+                            }
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
-                                val key = channel to note
                                 val presses = activeMidiInputSlots[key]
                                 if (!presses.isNullOrEmpty()) {
                                     val slots = presses.removeAt(0)
