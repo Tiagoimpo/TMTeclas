@@ -4,7 +4,10 @@ import android.annotation.SuppressLint
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.content.res.Configuration
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +63,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -84,6 +94,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 // --- ChordSheetOverlay.kt ---
 @Composable
@@ -453,6 +464,7 @@ private data class VsStemTrack(
 )
 
 @Composable
+@Composable
 fun MirroredFadersFullScreenModal(
     layers: List<LayerUiState>,
     selectedSlotIndex: Int,
@@ -466,7 +478,188 @@ fun MirroredFadersFullScreenModal(
     onPanic: () -> Unit,
     onDismiss: () -> Unit
 ) {
-        return
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(Color(0xFF060B12)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().background(Color(0xFF101A26), RoundedCornerShape(12.dp))
+                    .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("FADERS", color = OledPalette.AccentCyan, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("CONTROLE DE VOLUME • 8 PARTES", color = Color(0xFF94A3B8), fontSize = 8.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text("MASTER ${(masterVolume * 100).roundToInt()}%", color = OledPalette.AccentCyan,
+                    fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "Fechar Faders", tint = Color.White)
+                }
+            }
+
+            if (isLandscape) {
+                LazyRow(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    itemsIndexed(layers.sortedBy { it.index }, key = { _, layer -> layer.index }) { _, layer ->
+                        FaderChannelCard(
+                            title = "PART ${String.format("%02d", layer.index + 1)}",
+                            soundName = layer.soundName,
+                            value = layer.volume,
+                            enabled = layer.isEnabled,
+                            selected = layer.index == selectedSlotIndex,
+                            modifier = Modifier.width(112.dp).fillMaxHeight(),
+                            onSelect = { onSelectSlot(layer.index) },
+                            onValueChange = { onChangeSlotVolume(layer.index, it) },
+                            onToggle = { onToggleSlot(layer.index) }
+                        )
+                    }
+                    item {
+                        FaderChannelCard(
+                            title = "MASTER", soundName = "VOLUME GERAL", value = masterVolume,
+                            enabled = true, selected = true, isMaster = true,
+                            modifier = Modifier.width(112.dp).fillMaxHeight(),
+                            onSelect = {}, onValueChange = onChangeMasterVolume, onToggle = {}
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    itemsIndexed(layers.sortedBy { it.index }.chunked(2)) { _, pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            pair.forEach { layer ->
+                                FaderChannelCard(
+                                    title = "PART ${String.format("%02d", layer.index + 1)}",
+                                    soundName = layer.soundName,
+                                    value = layer.volume,
+                                    enabled = layer.isEnabled,
+                                    selected = layer.index == selectedSlotIndex,
+                                    modifier = Modifier.weight(1f).height(218.dp),
+                                    onSelect = { onSelectSlot(layer.index) },
+                                    onValueChange = { onChangeSlotVolume(layer.index, it) },
+                                    onToggle = { onToggleSlot(layer.index) }
+                                )
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    item {
+                        FaderChannelCard(
+                            title = "MASTER", soundName = "VOLUME GERAL", value = masterVolume,
+                            enabled = true, selected = true, isMaster = true,
+                            modifier = Modifier.fillMaxWidth().height(210.dp),
+                            onSelect = {}, onValueChange = onChangeMasterVolume, onToggle = {}
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FaderChannelCard(
+    title: String,
+    soundName: String,
+    value: Float,
+    enabled: Boolean,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    isMaster: Boolean = false,
+    onSelect: () -> Unit,
+    onValueChange: (Float) -> Unit,
+    onToggle: () -> Unit
+) {
+    val accent = if (enabled || isMaster) OledPalette.AccentCyan else Color(0xFF64748B)
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Color(0xFF122235) else Color(0xFF0E1621))
+            .border(1.dp, if (selected) OledPalette.AccentCyan else Color(0xFF263447), RoundedCornerShape(12.dp))
+            .clickable(onClick = onSelect).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(title, color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+        Text(soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "Sem timbre" },
+            color = Color(0xFFE2E8F0), fontSize = 8.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text("${(value.coerceIn(0f, 1f) * 100).roundToInt()}%",
+            color = OledPalette.AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        VerticalTouchFader(value = value, accent = accent, modifier = Modifier.weight(1f).fillMaxWidth(),
+            onValueChange = onValueChange)
+        if (!isMaster) {
+            Box(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                    .background(if (enabled) OledPalette.AccentCyan.copy(alpha = 0.12f) else OledPalette.AccentRed.copy(alpha = 0.18f))
+                    .border(1.dp, if (enabled) OledPalette.AccentCyan else OledPalette.AccentRed, RoundedCornerShape(7.dp))
+                    .clickable(onClick = onToggle).padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (enabled) "ON" else "MUTE",
+                    color = if (enabled) OledPalette.AccentCyan else OledPalette.AccentRed,
+                    fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        } else {
+            Text("SAÍDA GERAL", color = Color(0xFF94A3B8), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun VerticalTouchFader(
+    value: Float,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onValueChange: (Float) -> Unit
+) {
+    Box(
+        modifier = modifier.width(42.dp).pointerInput(value) {
+            detectVerticalDragGestures { _, dragAmount ->
+                val range = size.height.coerceAtLeast(1).toFloat()
+                onValueChange((value - dragAmount / range).coerceIn(0f, 1f))
+            }
+        },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val trackWidth = 7.dp.toPx()
+            val top = 8.dp.toPx()
+            val trackHeight = (size.height - top * 2f).coerceAtLeast(1f)
+            val left = (size.width - trackWidth) / 2f
+            drawRoundRect(Color(0xFF080D14), Offset(left, top), Size(trackWidth, trackHeight),
+                CornerRadius(trackWidth / 2f, trackWidth / 2f))
+            val fillHeight = trackHeight * value.coerceIn(0f, 1f)
+            drawRoundRect(accent, Offset(left, top + trackHeight - fillHeight),
+                Size(trackWidth, fillHeight), CornerRadius(trackWidth / 2f, trackWidth / 2f))
+            val knobWidth = 30.dp.toPx()
+            val knobHeight = 15.dp.toPx()
+            val knobY = (top + trackHeight - fillHeight - knobHeight / 2f)
+                .coerceIn(0f, size.height - knobHeight)
+            drawRoundRect(
+                brush = Brush.verticalGradient(listOf(Color(0xFFE2E8F0), Color(0xFF64748B), Color(0xFFCBD5E1))),
+                topLeft = Offset((size.width - knobWidth) / 2f, knobY),
+                size = Size(knobWidth, knobHeight),
+                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            )
+            drawLine(accent, Offset((size.width - knobWidth) / 2f + 3.dp.toPx(), knobY + knobHeight / 2f),
+                Offset((size.width + knobWidth) / 2f - 3.dp.toPx(), knobY + knobHeight / 2f),
+                strokeWidth = 2.dp.toPx())
+        }
+    }
 }
 
 @Composable
