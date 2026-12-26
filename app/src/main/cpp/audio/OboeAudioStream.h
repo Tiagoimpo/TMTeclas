@@ -27,6 +27,8 @@ public:
 
     void setPitchBend(float semitones);
     void setSustain(bool down);
+    void setLayerPitchBend(int layer, float semitones);
+    void setLayerSustain(int layer, bool down);
     void setReverbMix(float mix);
     void setEq(float bassDb, float midDb, float trebleDb);
 
@@ -59,6 +61,8 @@ private:
     tmt::dsp::StereoReverb reverb_;
     tmt::sf::SoundFontRegistry registry_;
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> sfLoaders_;
+    std::array<std::atomic<float>, tmt::core::kMaxLayers> layerPitchBend_{};
+    std::array<std::atomic<bool>, tmt::core::kMaxLayers> layerSustainDown_{};
 
     std::atomic<float> eqBass_{0.0f};
     std::atomic<float> eqMid_{0.0f};
