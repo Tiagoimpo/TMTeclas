@@ -10,9 +10,11 @@ import java.util.Locale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -153,34 +155,81 @@ fun DirectApkUpdateButton(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var status by remember { mutableStateOf("Verificando atualizações...") }
+    var latestVersion by remember { mutableStateOf<ApkUpdater.LatestVersion?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var updateStatus by remember { mutableStateOf("") }
+    var isDownloading by remember { mutableStateOf(false) }
 
-    androidx.compose.runtime.LaunchedEffect(apkUrl) {
-        status = try {
+    // Consulta uma vez a cada abertura do app. Se estiver atualizado, não exibe nada.
+    LaunchedEffect(apkUrl) {
+        try {
             val latest = ApkUpdater.checkLatestVersion()
+            latestVersion = latest
             if (latest != null) {
-                "Nova versão disponível: build ${latest.versionCode}."
-            } else {
-                "TMTeclas atualizado (build ${BuildConfig.VERSION_CODE})."
+                updateStatus = "Nova versão disponível: build ${latest.versionCode}."
+                showUpdateDialog = true
             }
         } catch (t: Throwable) {
-            "Não foi possível verificar atualizações. Você pode tentar manualmente."
+            Log.w("TMTECLAS_UPDATER", "Não foi possível consultar atualizações", t)
         }
     }
 
-    Column(modifier = modifier) {
-        Button(modifier = Modifier.expandOnPress(), onClick = {
-            ApkUpdater.downloadAndInstall(
-                context = context,
-                apkUrl = apkUrl,
-                onStatus = { msg -> status = msg }
-            )
-        }) {
-            Text("Atualizar APK")
-        }
-        if (status.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(text = status)
-        }
+    if (showUpdateDialog) {
+        val version = latestVersion
+        AlertDialog(
+            onDismissRequest = { if (!isDownloading) showUpdateDialog = false },
+            title = { Text("Atualização disponível") },
+            text = {
+                Column {
+                    Text(
+                        if (version != null) {
+                            "Foi encontrada a versão build ${version.versionCode}. A versão atual é build ${BuildConfig.VERSION_CODE}. Deseja baixar e instalar agora?"
+                        } else {
+                            "Deseja continuar a atualização do TMTeclas?"
+                        }
+                    )
+                    if (updateStatus.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(updateStatus)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDownloading,
+                    onClick = {
+                        isDownloading = true
+                        updateStatus = "Preparando download..."
+                        ApkUpdater.downloadAndInstall(
+                            context = context,
+                            apkUrl = apkUrl,
+                            onStatus = { msg ->
+                                updateStatus = msg
+                                if (msg.contains("Abrindo instalador", ignoreCase = true)) {
+                                    showUpdateDialog = false
+                                    isDownloading = false
+                                } else if (
+                                    msg.startsWith("Erro", ignoreCase = true) ||
+                                    msg.startsWith("Não foi possível", ignoreCase = true) ||
+                                    msg.contains("Ative 'Instalar apps desconhecidos'", ignoreCase = true)
+                                ) {
+                                    isDownloading = false
+                                }
+                            }
+                        )
+                    }
+                ) {
+                    Text(if (isDownloading) "Baixando..." else "Instalar agora")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isDownloading,
+                    onClick = { showUpdateDialog = false }
+                ) {
+                    Text("Depois")
+                }
+            }
+        )
     }
 }
