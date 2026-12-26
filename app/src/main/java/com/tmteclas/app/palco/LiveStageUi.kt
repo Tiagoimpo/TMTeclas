@@ -2350,7 +2350,7 @@ fun TMTeclasStageScreen(
                         .weight(1f)
                         .fillMaxHeight()
                         
-                    horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 1.dp)
                 ) {
                     layers.forEach { layer ->
                         val isSelected = layer.index == selectedSlotIndex
@@ -2441,7 +2441,7 @@ fun TMTeclasStageScreen(
                         onValueChange = onChangeMasterVolume,
                         accentColor = palette.accentPrimary,
                         palette = palette,
-                        size = 42.dp,
+                        size = if (isLandscape) 40.dp else 34.dp,
                         valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
 
