@@ -543,7 +543,7 @@ private fun SecondIndependentKeyboardModal(
     }
     val screenConfiguration = LocalConfiguration.current
     val density = LocalDensity.current.density
-    LaunchedEffect(maxKeyboardOffsetX = screenConfiguration.screenWidthDp, maxKeyboardOffsetY = screenConfiguration.screenHeightDp) {
+    LaunchedEffect(screenConfiguration.screenWidthDp, screenConfiguration.screenHeightDp) {
         keyboardOffsetX = keyboardOffsetX.coerceIn(-maxKeyboardOffsetX, maxKeyboardOffsetX)
         keyboardOffsetY = keyboardOffsetY.coerceIn(-maxKeyboardOffsetY, maxKeyboardOffsetY)
     }
