@@ -10,6 +10,13 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 
+data class MidiDeviceOption(
+    val id: Int,
+    val name: String,
+    val inputPortCount: Int,
+    val outputPortCount: Int
+)
+
 data class LastMidiEvent(
     val controlType: String, // "CC" ou "NOTE"
     val controlNumber: Int,
@@ -21,6 +28,7 @@ data class LastMidiEvent(
 class MidiControllerManager(
     private val context: Context,
     private val onControllerStatusChange: (String) -> Unit,
+    private val onMidiDevicesChange: (List<MidiDeviceOption>) -> Unit,
     private val onMidiControlChange: (cc: Int, channel: Int, value: Int) -> Unit,
     private val onMidiNoteOn: (note: Int, channel: Int, velocity: Int) -> Unit,
     private val onMidiNoteOff: (note: Int, channel: Int) -> Unit,
@@ -35,6 +43,7 @@ class MidiControllerManager(
     private var connectionGeneration: Long = 0L
     private var connectedDeviceId: Int? = null
     private var isStarted: Boolean = false
+    private var selectedDeviceId: Int? = null
 
     // O Android pode dividir o fluxo MIDI em vários onSend(). Mantemos o estado
     // entre pacotes para suportar running status e mensagens incompletas.
@@ -258,7 +267,12 @@ class MidiControllerManager(
         scanAndConnect()
     }
 
-    fun scanAndConnect() {
+    fun selectDevice(deviceId: Int?) {
+        synchronized(this) { selectedDeviceId = deviceId }
+        scanAndConnect(deviceId)
+    }
+
+    fun scanAndConnect(deviceId: Int? = synchronized(this) { selectedDeviceId }) {
         val mgr = midiManager ?: return
         val devices: List<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             mgr.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
@@ -267,7 +281,21 @@ class MidiControllerManager(
             mgr.devices?.toList() ?: emptyList()
         }
 
-        val target = devices.firstOrNull { it.outputPortCount > 0 || it.inputPortCount > 0 }
+        onMidiDevicesChange(
+            devices.map { info ->
+                val props = info.properties
+                MidiDeviceOption(
+                    id = info.id,
+                    name = props.getString(MidiDeviceInfo.PROPERTY_NAME)
+                        ?: props.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
+                        ?: "Controlador MIDI #${info.id}",
+                    inputPortCount = info.inputPortCount,
+                    outputPortCount = info.outputPortCount
+                )
+            }
+        )
+        val target = (deviceId?.let { selected -> devices.firstOrNull { it.id == selected } })
+            ?: devices.firstOrNull { it.outputPortCount > 0 || it.inputPortCount > 0 }
         if (target == null) {
             val oldDevice: android.media.midi.MidiDevice?
             val oldPorts: List<MidiInputPort>
