@@ -74,6 +74,7 @@ bool OboeAudioStream::start() {
             scratch.resize(static_cast<size_t>(kMaxCallbackFrames) * 2);
         }
         synthScratch_.resize(static_cast<size_t>(kMaxCallbackFrames));
+        independentScratch_.resize(static_cast<size_t>(kMaxCallbackFrames) * 2);
 
         // Saída limpa: sem equalizador ou reverb no caminho do áudio.
         res = stream_->requestStart();
@@ -115,6 +116,8 @@ void OboeAudioStream::stop() {
     MidiEvent pending;
     while (midiQueue_.tryPop(pending)) {}
     for (auto& loader : sfLoaders_) loader.unload();
+    independentLoader_.unload();
+    for (auto& note : independentTransposedNotes_) note.store(0);
     LOGI("OboeAudioStream encerrado");
 }
 
@@ -260,6 +263,34 @@ bool OboeAudioStream::isLayerSoundLoaded(int slotIndex) const {
     return sfLoaders_[static_cast<size_t>(slotIndex)].isLoaded();
 }
 
+bool OboeAudioStream::loadIndependentSoundFont(const std::string& path) {
+    independentAllNotesOff();
+    if (path.empty()) { independentLoader_.unload(); return true; }
+    const float sr = core_.getSampleRate() > 0 ? static_cast<float>(core_.getSampleRate()) : 48000.0f;
+    return independentLoader_.loadSoundFont(path, sr);
+}
+
+bool OboeAudioStream::isIndependentSoundFontLoaded() const { return independentLoader_.isLoaded(); }
+void OboeAudioStream::setIndependentPreset(int bank, int preset) { independentLoader_.setPreset(bank, preset); }
+void OboeAudioStream::setIndependentVolume(float volume) { independentVolume_.store(std::max(0.0f, std::min(1.0f, volume))); }
+void OboeAudioStream::setIndependentTranspose(int semitones) { independentTranspose_.store(std::max(-24, std::min(24, semitones))); }
+void OboeAudioStream::independentNoteOn(int midiNote, float velocity) {
+    if (midiNote < 0 || midiNote > 127 || !independentLoader_.isLoaded()) return;
+    const int transposed = midiNote + independentTranspose_.load();
+    if (transposed < 0 || transposed > 127) return;
+    independentTransposedNotes_[static_cast<size_t>(midiNote)].store(transposed + 1);
+    independentLoader_.noteOn(transposed, std::max(0.0f, std::min(1.0f, velocity)));
+}
+void OboeAudioStream::independentNoteOff(int midiNote) {
+    if (midiNote < 0 || midiNote > 127) return;
+    const int mapped = independentTransposedNotes_[static_cast<size_t>(midiNote)].exchange(0);
+    if (mapped > 0 && independentLoader_.isLoaded()) independentLoader_.noteOff(mapped - 1);
+}
+void OboeAudioStream::independentAllNotesOff() {
+    independentLoader_.allNotesOff();
+    for (auto& note : independentTransposedNotes_) note.store(0);
+}
+
 bool OboeAudioStream::isSoundFontLoaded() const {
     for (const auto& loader : sfLoaders_) if (loader.isLoaded()) return true;
     return false;
@@ -331,6 +362,19 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         for (int i = 0; i < frames; ++i) {
             out[i * 2] += scratch[static_cast<size_t>(i * 2)] * leftGain;
             out[i * 2 + 1] += scratch[static_cast<size_t>(i * 2 + 1)] * rightGain;
+        }
+    }
+
+    // O Segundo Teclado é renderizado por loader/buffer próprios, fora dos oito slots.
+    if (independentLoader_.isLoaded()) {
+        const float independentGain = independentVolume_.load();
+        if (independentGain > 0.0001f) {
+            independentLoader_.renderSamples(independentScratch_.data(), frames);
+            const float gain = independentGain * 0.70710678f;
+            for (int i = 0; i < frames; ++i) {
+                out[i * 2] += independentScratch_[static_cast<size_t>(i * 2)] * gain;
+                out[i * 2 + 1] += independentScratch_[static_cast<size_t>(i * 2 + 1)] * gain;
+            }
         }
     }
 
