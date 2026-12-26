@@ -857,7 +857,7 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f, fill = true).heightIn(min = 4.dp))
+                Spacer(modifier = Modifier.weight(1f, fill = true))
 
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
