@@ -189,9 +189,9 @@ fun SlotsStageTab(
                             val nextId = (slots.maxOfOrNull { it.id } ?: 0) + 1
                             val newSlot = StageSlotItem(
                                 id = nextId,
-                                name = "Camada $nextId — Timbre",
-                                category = "SF2 / TIMBRE",
-                                isActive = true,
+                                name = "SLOT ${String.format("%02d", nextId)} — Sem timbre",
+                                category = "VAZIO",
+                                isActive = false,
                                 volume = 0.80f
                             )
                             slots = slots + newSlot
