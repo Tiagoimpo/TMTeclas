@@ -447,8 +447,10 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onPanic = {
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
+                                    midiManager.sendAllNotesOff()
                                 },
                                 onTriggerQuickPad = { note, vel ->
+                                    midiManager.sendNoteOn(note, vel)
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[selectedSlot]
                                     if (!targetLayer.isEnabled) {
@@ -462,6 +464,7 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
+                                    midiManager.sendNoteOff(note)
                                     safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
                                 },
                                 onImportSingleFile = {
