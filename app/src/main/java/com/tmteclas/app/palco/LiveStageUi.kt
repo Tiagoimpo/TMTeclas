@@ -1383,20 +1383,21 @@ private fun MacMenuButton(
     label: String,
     accent: Color,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(7.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = if (compact) 4.dp else 9.dp, vertical = if (compact) 5.dp else 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             color = accent,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.sp,
+            fontSize = if (compact) 8.sp else 9.sp,
             maxLines = 1,
             softWrap = false
         )
@@ -1420,15 +1421,25 @@ private fun MacStyleMenuBar(
 
     if (vertical) {
         Column(
-            modifier = shell.width(70.dp).verticalScroll(rememberScrollState()),
+            modifier = shell.width(56.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
-                MacMenuButton(item, accent, Modifier.fillMaxWidth()) { onMenu(item) }
+            listOf(
+                "MOD" to "MÓDULOS",
+                "PALCO" to "PALCO",
+                "TIMB" to "TIMBRES",
+                "MIDI" to "MIDI",
+                "FAD" to "FADERS",
+                "2º TEC" to "2º TECLADO",
+                "VS" to "VS",
+                "CIF" to "CIFRAS",
+                "PANIC" to "PANIC"
+            ).forEach { (label, action) ->
+                MacMenuButton(label, accent, Modifier.fillMaxWidth(), compact = true) { onMenu(action) }
             }
             HorizontalDivider(color = accent.copy(alpha = 0.25f))
-            MacMenuButton("AJUSTES", OledPalette.AccentAmber, Modifier.fillMaxWidth(), onSettings)
+            MacMenuButton("AJUST", OledPalette.AccentAmber, Modifier.fillMaxWidth(), compact = true, onClick = onSettings)
         }
     } else {
         Row(
@@ -1985,8 +1996,8 @@ fun TMTeclasStageScreen(
     Box(
         modifier = Modifier.fillMaxSize().background(palette.background)
     ) {
-    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
-    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
+    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 62.dp else 8.dp
+    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 62.dp else 8.dp
     val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 54.dp else 6.dp
     val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 6.dp
 
