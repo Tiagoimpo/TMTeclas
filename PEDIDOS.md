@@ -546,3 +546,15 @@ Pedido e implementação:
 - [ ] Confirmar substituição por cima preservando dados e assinatura, e validar instalação real no Android.
 
 **Status:** implementação e compilação concluídas no build 690; validação física no aparelho ainda pendente.
+
+
+### Botão MOVER integrado aos controles do segundo teclado — 26/12/2026
+
+- [x] Removido o controle separado de arraste; botão MOVER integrado à mesma faixa de controles (teclas, altura e oitava).
+- [x] Um toque em MOVER ativa o modo de posicionamento; o usuário arrasta diretamente o teclado para a posição desejada.
+- [x] Um segundo toque em CONCLUIR desativa o modo de movimento e devolve o teclado ao funcionamento normal para tocar notas.
+- [x] Posição X/Y continua salva nas preferências do segundo teclado.
+- [x] Aumentado o limite de deslocamento para permitir reposicionamento mais amplo sem alterar o mecanismo de áudio/MIDI.
+- [ ] Validar no aparelho: ativar MOVER, arrastar o teclado em diferentes direções, tocar CONCLUIR e confirmar que as teclas voltam a disparar notas normalmente; confirmar persistência após fechar/abrir o app.
+
+**Status:** alteração de interface e gesto implementada; aguardando build verde e teste físico.

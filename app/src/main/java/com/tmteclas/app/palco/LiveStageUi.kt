@@ -597,10 +597,11 @@ private fun SecondIndependentKeyboardModal(
     var keyboardOffsetY by remember(secondKeyboardPrefs) {
         mutableFloatStateOf(secondKeyboardPrefs.getFloat("position_y_dp", 0f))
     }
+    var keyboardMoveMode by remember { mutableStateOf(false) }
     val screenConfiguration = LocalConfiguration.current
     val density = LocalDensity.current.density
-    val maxKeyboardOffsetX = (screenConfiguration.screenWidthDp * 0.05f).coerceAtLeast(12f)
-    val maxKeyboardOffsetY = (screenConfiguration.screenHeightDp * 0.18f).coerceIn(48f, 140f)
+    val maxKeyboardOffsetX = (screenConfiguration.screenWidthDp * 0.35f).coerceAtLeast(48f)
+    val maxKeyboardOffsetY = (screenConfiguration.screenHeightDp * 0.30f).coerceAtLeast(80f)
     LaunchedEffect(screenConfiguration.screenWidthDp, screenConfiguration.screenHeightDp) {
         keyboardOffsetX = keyboardOffsetX.coerceIn(-maxKeyboardOffsetX, maxKeyboardOffsetX)
         keyboardOffsetY = keyboardOffsetY.coerceIn(-maxKeyboardOffsetY, maxKeyboardOffsetY)
@@ -1021,6 +1022,25 @@ private fun SecondIndependentKeyboardModal(
                     ) {
                         Text("+1 OIT", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (keyboardMoveMode) palette.accentPrimary else palette.surfaceElevated)
+                            .border(
+                                1.dp,
+                                palette.accentPrimary.copy(alpha = if (keyboardMoveMode) 1f else 0.55f),
+                                RoundedCornerShape(7.dp)
+                            )
+                            .clickable { keyboardMoveMode = !keyboardMoveMode }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = if (keyboardMoveMode) "CONCLUIR" else "MOVER",
+                            color = if (keyboardMoveMode) Color(0xFF061018) else palette.textPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
                 Column(
@@ -1028,33 +1048,10 @@ private fun SecondIndependentKeyboardModal(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.surfaceElevated)
-                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                            .pointerInput(maxKeyboardOffsetX, maxKeyboardOffsetY) {
-                                detectDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    keyboardOffsetX = (keyboardOffsetX + dragAmount.x / density)
-                                        .coerceIn(-maxKeyboardOffsetX, maxKeyboardOffsetX)
-                                    keyboardOffsetY = (keyboardOffsetY + dragAmount.y / density)
-                                        .coerceIn(-maxKeyboardOffsetY, maxKeyboardOffsetY)
-                                }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = null,
-                            tint = palette.accentPrimary,
-                            modifier = Modifier.size(13.dp)
-                        )
+                    if (keyboardMoveMode) {
                         Text(
-                            text = "SEGURE E ARRASTE PARA MOVER",
-                            color = palette.textPrimary,
+                            text = "TOQUE E ARRASTE O TECLADO PARA POSICIONAR",
+                            color = palette.accentPrimary,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1077,6 +1074,17 @@ private fun SecondIndependentKeyboardModal(
                             palette = palette,
                             glideEnabled = true,
                             modifier = Modifier
+                                .pointerInput(keyboardMoveMode, maxKeyboardOffsetX, maxKeyboardOffsetY) {
+                                    if (keyboardMoveMode) {
+                                        detectDragGestures { change, dragAmount ->
+                                            change.consume()
+                                            keyboardOffsetX = (keyboardOffsetX + dragAmount.x / density)
+                                                .coerceIn(-maxKeyboardOffsetX, maxKeyboardOffsetX)
+                                            keyboardOffsetY = (keyboardOffsetY + dragAmount.y / density)
+                                                .coerceIn(-maxKeyboardOffsetY, maxKeyboardOffsetY)
+                                        }
+                                    }
+                                }
                                 .fillMaxWidth(0.90f)
                                 .offset(x = keyboardOffsetX.dp, y = keyboardOffsetY.dp)
                         )
