@@ -720,3 +720,11 @@ Pedido e implementação:
 - [ ] Teste prolongado com Launchkey MK4: notas, CC, OLED externo, faders e estabilidade de áudio sem interrupções.
 
 **Status:** implementação visual enviada para compilação; teste físico de palco e controlador ainda pendente. A fonte Inter deverá ser validada/disponibilizada como asset local; a interface mantém a tipografia sans-serif do sistema até essa inclusão.
+
+
+### Correção do build 717 — dial compacto OLED — 26/12/2026
+
+- [x] Identificada a falha Kotlin: o parâmetro `size` do dial ocultava `DrawScope.size` usado pelo Canvas.
+- [x] Renomeado o parâmetro para `dialSize` e atualizada a chamada do dial compacto.
+- [ ] Reexecutar build e confirmar compilação verde.
+- [ ] Após build verde, validar visualmente o layout e o controlador físico.
