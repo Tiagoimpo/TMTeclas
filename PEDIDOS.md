@@ -373,3 +373,15 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [ ] Continuar a revisão de responsividade e de cores residuais nas telas efetivamente utilizadas.
 
 **Arquivos:** `app/src/main/java/com/tmteclas/app/components/StageChromeBundle.kt` e `app/src/main/java/com/tmteclas/app/overlays/StageOverlaysBundle.kt`.
+
+
+## Novos ajustes do Segundo Teclado — 26/12/2026
+
+Status geral: 🟡 Pendente de implementação.
+
+1. [ ] **Acesso direto na tela inicial:** exibir um botão/atalho com o nome “Segundo Teclado” na tela principal PALCO, próximo ao acesso do teclado principal, abrindo o teclado independente sem exigir abrir o Menu Bar.
+2. [ ] **Controle RELEASE em tempo real:** incluir controle de release do envelope do layer 8, ajustável enquanto toca, com faixa/escala adequada e persistência da configuração. Investigar e implementar no motor de áudio (não simular apenas na interface); preservar Sustain e Pitch Bend independentes.
+3. [ ] **Posicionamento ajustável:** permitir deslocar a área visual do Segundo Teclado nos eixos horizontal e vertical (esquerda/direita e cima/baixo), com ajuste fino e persistência da posição; manter limites para que as teclas continuem acessíveis em diferentes orientações/tamanhos de tela.
+4. [ ] **Arrastar para tocar:** adicionar modo opcional de glide/legato por toque contínuo: ao deslizar o dedo pelas teclas, disparar Note On ao entrar em cada nova tecla e Note Off da nota anterior, inclusive ao cruzar teclas pretas/brancas; ao levantar/cancelar o gesto, liberar todas as notas ativas para evitar notas presas. Preservar o modo atual de toque individual e a independência do layer 8.
+
+**Critérios de validação:** compilação GitHub Actions verde; testar no aparelho o acesso direto, RELEASE audível em tempo real, posicionamento fino em retrato/paisagem e arraste contínuo por teclas brancas/pretas, incluindo interrupção do gesto e ausência de notas presas. Não marcar testes físicos como concluídos sem confirmação do usuário. Não distribuir APK intermediário.
