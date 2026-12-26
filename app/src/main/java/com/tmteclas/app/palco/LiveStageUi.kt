@@ -514,6 +514,10 @@ private fun SecondIndependentKeyboardModal(
     onChangeIndependentPitchBend: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val secondKeyboardPrefs = remember(context) {
+        context.getSharedPreferences("tmteclas_second_keyboard", Context.MODE_PRIVATE)
+    }
     var selectedToneName by remember {
         mutableStateOf(toneLibrary.firstOrNull()?.displayName ?: "Synth Lead Independente")
     }
@@ -522,7 +526,7 @@ private fun SecondIndependentKeyboardModal(
     }
     var showTonePicker by remember { mutableStateOf(false) }
 
-    var vol by remember { mutableFloatStateOf(0.85f) }
+    var vol by remember(secondKeyboardPrefs) { mutableFloatStateOf(secondKeyboardPrefs.getFloat("volume", 0.85f).coerceIn(0f, 1f)) }
     var sustainDown by remember { mutableStateOf(false) }
     var pitchBend by remember { mutableFloatStateOf(0f) }
     var pan by remember { mutableFloatStateOf(0.50f) }
@@ -531,13 +535,26 @@ private fun SecondIndependentKeyboardModal(
     var delay by remember { mutableFloatStateOf(0.20f) }
     var chorus by remember { mutableFloatStateOf(0.18f) }
 
-    var whiteKeyCount by remember { mutableIntStateOf(14) }
-    var octaveShift by remember { mutableIntStateOf(0) }
-    var keyHeightDp by remember { mutableIntStateOf(148) }
-    var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
+    var whiteKeyCount by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("white_key_count", 14).coerceIn(7, 28)) }
+    var octaveShift by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("octave_shift", 0).coerceIn(-2, 2)) }
+    var keyHeightDp by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("key_height_dp", 148).coerceIn(80, 240)) }
+    var keyFormat by remember(secondKeyboardPrefs) {
+        mutableStateOf(runCatching {
+            KeyFormat.valueOf(secondKeyboardPrefs.getString("key_format", KeyFormat.STAGE_LED.name) ?: KeyFormat.STAGE_LED.name)
+        }.getOrDefault(KeyFormat.STAGE_LED))
+    }
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
 
+    LaunchedEffect(vol, whiteKeyCount, octaveShift, keyHeightDp, keyFormat) {
+        secondKeyboardPrefs.edit()
+            .putFloat("volume", vol)
+            .putInt("white_key_count", whiteKeyCount)
+            .putInt("octave_shift", octaveShift)
+            .putInt("key_height_dp", keyHeightDp)
+            .putString("key_format", keyFormat.name)
+            .apply()
+    }
     LaunchedEffect(toneLibrary.firstOrNull()?.internalPath) {
         onSelectIndependentTone(toneLibrary.firstOrNull())
     }
