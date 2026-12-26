@@ -232,6 +232,7 @@ private fun AlignedChannelFaderCard(
                 valueText = "${(state.volume * 100f).toInt()}%"
             )
         } else {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -283,9 +284,9 @@ private fun AlignedChannelFaderCard(
         if (state.isMaster) {
             Box(
                 modifier = Modifier
-                    .size(12.dp)
+                    .size(7.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFF22C55E))
+                    .background(if (state.volume > 0.02f) Color(0xFF22C55E) else Color(0xFFEF4444))
             )
         } else {
             Box(
