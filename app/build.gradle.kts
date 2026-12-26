@@ -8,6 +8,16 @@ val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull(
 val ciVersionName = providers.gradleProperty("versionName").orNull
 val fixedKeystore = file("tmteclas-fixed.jks")
 
+// Endpoints configuráveis sem alterar o código Kotlin:
+// ./gradlew assembleRelease -PupdateManifestUrl=https://... -PupdateReleaseApiUrl=https://...
+val updateManifestUrl = providers.gradleProperty("updateManifestUrl").orNull
+    ?: "https://github.com/Tiagoimpo/TMTeclas/releases/latest/download/update.json"
+val updateReleaseApiUrl = providers.gradleProperty("updateReleaseApiUrl").orNull
+    ?: "https://api.github.com/repos/Tiagoimpo/TMTeclas/releases/latest"
+fun quotedBuildConfig(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+
 android {
     namespace = "com.tmteclas.app"
     compileSdk = 35
@@ -29,6 +39,9 @@ android {
         targetSdk = 35
         versionCode = ciVersionCode ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = ciVersionName ?: "1.0.1"
+
+        buildConfigField("String", "UPDATE_MANIFEST_URL", quotedBuildConfig(updateManifestUrl))
+        buildConfigField("String", "UPDATE_RELEASE_API_URL", quotedBuildConfig(updateReleaseApiUrl))
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

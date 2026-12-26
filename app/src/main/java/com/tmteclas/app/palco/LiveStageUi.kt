@@ -6,6 +6,10 @@ import android.media.AudioManager
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.os.Build
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +74,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,7 +112,10 @@ data class LayerUiState(
     val isEnabled: Boolean,
     val volume: Float,
     val pan: Float,
-    val transposeSemitones: Int
+    val transposeSemitones: Int,
+    val presetIndex: Int = 0,
+    val midiChannel: Int = index + 1,
+    val soundError: Boolean = false
 )
 
 private enum class ConfigSection(val label: String) {
@@ -140,7 +148,7 @@ data class ChannelFxState(
 )
 
 @Composable
-private fun ConsoleKnob(
+fun ConsoleKnob(
     label: String,
     value: Float,
     onValueChange: (Float) -> Unit,
@@ -157,6 +165,8 @@ private fun ConsoleKnob(
     var activeTimbreChannel by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
 
     val clamped = value.coerceIn(0f, 1f)
+    val latestValue by androidx.compose.runtime.rememberUpdatedState(clamped)
+    val latestOnValueChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -167,7 +177,7 @@ private fun ConsoleKnob(
                 .pointerInput(Unit) {
                     detectVerticalDragGestures { _, dragAmount ->
                         val delta = -dragAmount / 180f
-                        onValueChange((clamped + delta).coerceIn(0f, 1f))
+                        latestOnValueChange((latestValue + delta).coerceIn(0f, 1f))
                     }
                 },
             contentAlignment = Alignment.Center
@@ -500,33 +510,40 @@ private fun CustomizablePianoKeyboard(
 @Composable
 private fun SecondIndependentKeyboardModal(
     toneLibrary: List<ImportedToneItem>,
+    independentToneName: String,
+    independentTonePath: String,
+    independentVolume: Float,
+    independentOctave: Int,
+    onSelectIndependentTone: (ImportedToneItem?) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    onVolumeChange: (Float) -> Unit,
+    onOctaveChange: (Int) -> Unit,
     onTriggerIndependentNote: (Int, Int, String) -> Unit,
     onReleaseIndependentNote: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedToneName by remember {
-        mutableStateOf(toneLibrary.firstOrNull()?.displayName ?: "Synth Lead Independente")
-    }
+    var selectedToneName by remember(independentToneName) { mutableStateOf(independentToneName) }
+    var selectedTonePath by remember(independentTonePath) { mutableStateOf(independentTonePath) }
     var selectedToneFormat by remember {
-        mutableStateOf(toneLibrary.firstOrNull()?.format ?: "INT")
+        mutableStateOf("SF2")
     }
     var showTonePicker by remember { mutableStateOf(false) }
 
-    var vol by remember { mutableFloatStateOf(0.85f) }
-    var pan by remember { mutableFloatStateOf(0.50f) }
-    var cutoff by remember { mutableFloatStateOf(0.80f) }
-    var reverb by remember { mutableFloatStateOf(0.35f) }
-    var delay by remember { mutableFloatStateOf(0.20f) }
-    var chorus by remember { mutableFloatStateOf(0.18f) }
+    var vol by remember(independentVolume) { mutableFloatStateOf(independentVolume) }
 
     var whiteKeyCount by remember { mutableIntStateOf(14) }
-    var octaveShift by remember { mutableIntStateOf(0) }
+    var octaveShift by remember(independentOctave) { mutableIntStateOf(independentOctave) }
+    val keyboardConfiguration = LocalConfiguration.current
+    val isPortrait = keyboardConfiguration.orientation == Configuration.ORIENTATION_PORTRAIT
+    val portraitKeyboardHeightDp = (keyboardConfiguration.screenHeightDp * 0.38f)
+        .roundToInt().coerceIn(240, 360)
     var keyHeightDp by remember { mutableIntStateOf(148) }
     var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
 
-    val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
+    // A transposição é aplicada uma única vez no canal nativo dedicado.
+    val startNote = 48
+    val independentSf2Library = toneLibrary.filter { it.format.equals("SF2", ignoreCase = true) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -565,18 +582,6 @@ private fun SecondIndependentKeyboardModal(
                     radius = size.minDimension * 0.60f,
                     center = Offset(size.width * 0.80f, size.height * 0.30f)
                 )
-                val baseLineY = size.height * 0.42f
-                val stepX = size.width / 28f
-                for (i in 0..28) {
-                    val amp = (20f + ((i * 19) % 45)).dp.toPx()
-                    drawLine(
-                        color = Color(0xFF22D3EE).copy(alpha = 0.14f),
-                        start = Offset(i * stepX, baseLineY - amp),
-                        end = Offset(i * stepX, baseLineY + amp),
-                        strokeWidth = 2.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
             }
 
             Column(
@@ -647,7 +652,7 @@ private fun SecondIndependentKeyboardModal(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = if (showTonePicker) "Fechar Timbres" else "Escolher Timbre (${toneLibrary.size})",
+                            text = if (showTonePicker) "Fechar Timbres" else "Escolher SF2 (${independentSf2Library.size})",
                             color = OledPalette.AccentPurple,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
@@ -711,18 +716,20 @@ private fun SecondIndependentKeyboardModal(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(OledPalette.SurfaceActive)
                                         .clickable {
-                                            selectedToneName = "Synth Lead Independente"
-                                            selectedToneFormat = "INT"
+                                            selectedToneName = "Sem timbre"
+                                            selectedTonePath = ""
+                                            selectedToneFormat = "SF2"
+                                            onSelectIndependentTone(null)
                                             showTonePicker = false
                                         }
                                         .padding(8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Synth Lead Independente", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("Sem timbre", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
+                            items(independentSf2Library, key = { it.internalPath }) { tone ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -730,7 +737,9 @@ private fun SecondIndependentKeyboardModal(
                                         .background(OledPalette.Background.copy(alpha = 0.75f))
                                         .clickable {
                                             selectedToneName = tone.displayName
+                                            selectedTonePath = tone.internalPath
                                             selectedToneFormat = tone.format
+                                            onSelectIndependentTone(tone)
                                             showTonePicker = false
                                         }
                                         .padding(8.dp),
@@ -769,9 +778,9 @@ private fun SecondIndependentKeyboardModal(
                             label = "VOL",
                             value = vol,
                             accentColor = OledPalette.AccentPurple,
-                            size = 38.dp,
+                            size = 46.dp,
                             valueText = "${(vol * 100).roundToInt()}%",
-                            onValueChange = { vol = it }
+                            onValueChange = { vol = it; onVolumeChange(it) }
                         )
 
                     }
@@ -832,7 +841,7 @@ private fun SecondIndependentKeyboardModal(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(OledPalette.SurfaceCard)
-                            .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2) }
+                            .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2); onOctaveChange(octaveShift) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Text("-1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -841,22 +850,21 @@ private fun SecondIndependentKeyboardModal(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(OledPalette.SurfaceCard)
-                            .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2) }
+                            .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2); onOctaveChange(octaveShift) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Text("+1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.weight(1f, fill = true))
 
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
-                        val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
-                        onTriggerIndependentNote(note, scaledVel, selectedToneName)
+                        onTriggerIndependentNote(note, vel, selectedToneName)
                     },
                     onNoteOff = { note -> onReleaseIndependentNote(note) },
-                    height = keyHeightDp.dp,
+                    height = (if (isPortrait) portraitKeyboardHeightDp else keyHeightDp).dp,
                     startNote = startNote,
                     whiteKeyCount = whiteKeyCount,
                     keyFormat = keyFormat,
@@ -1369,20 +1377,21 @@ private fun MacMenuButton(
     label: String,
     accent: Color,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(7.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = if (compact) 4.dp else 9.dp, vertical = if (compact) 5.dp else 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             color = accent,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.sp,
+            fontSize = if (compact) 8.sp else 9.sp,
             maxLines = 1,
             softWrap = false
         )
@@ -1406,15 +1415,25 @@ private fun MacStyleMenuBar(
 
     if (vertical) {
         Column(
-            modifier = shell.width(70.dp).verticalScroll(rememberScrollState()),
+            modifier = shell.width(56.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
-                MacMenuButton(item, accent, Modifier.fillMaxWidth()) { onMenu(item) }
+            listOf(
+                "MOD" to "MÓDULOS",
+                "PALCO" to "PALCO",
+                "TIMB" to "TIMBRES",
+                "MIDI" to "MIDI",
+                "FAD" to "FADERS",
+                "2º TEC" to "2º TECLADO",
+                "VS" to "VS",
+                "CIF" to "CIFRAS",
+                "PANIC" to "PANIC"
+            ).forEach { (label, action) ->
+                MacMenuButton(label, accent, Modifier.fillMaxWidth(), compact = true) { onMenu(action) }
             }
             HorizontalDivider(color = accent.copy(alpha = 0.25f))
-            MacMenuButton("AJUSTES", OledPalette.AccentAmber, Modifier.fillMaxWidth(), onSettings)
+            MacMenuButton("AJUST", OledPalette.AccentAmber, Modifier.fillMaxWidth(), compact = true, onClick = onSettings)
         }
     } else {
         Row(
@@ -1436,86 +1455,402 @@ private fun MacStyleMenuBar(
 }
 
 @Composable
+private fun ChannelOledMiniDisplay(
+    slotLabel: String,
+    midiChannelLabel: String,
+    toneName: String,
+    volume: Float,
+    selected: Boolean,
+    empty: Boolean,
+    activity: Boolean = false,
+    onOpenLibrary: (() -> Unit)? = null
+) {
+    val accent = if (selected) OledPalette.AccentCyan else OledPalette.TextSecondary
+    val textPrimary = if (empty) OledPalette.TextSecondary.copy(alpha = 0.62f) else OledPalette.TextPrimary
+    val clampedVolume = volume.coerceIn(0f, 1f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF050B12))
+            .border(
+                width = if (selected) 1.dp else 0.7.dp,
+                color = if (selected) OledPalette.AccentCyan.copy(alpha = 0.72f) else OledPalette.BorderSubtle,
+                shape = RoundedCornerShape(6.dp)
+            )
+            .then(if (onOpenLibrary != null) Modifier.clickable(onClick = onOpenLibrary) else Modifier)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(slotLabel, color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+            Text(midiChannelLabel, color = OledPalette.TextSecondary, fontSize = 6.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(if (activity) OledPalette.AccentGreen else Color(0xFF263341))
+                    .border(0.5.dp, if (activity) OledPalette.AccentGreen else Color(0xFF465363), CircleShape)
+            )
+        }
+        Text(
+            text = toneName.ifBlank { "---" },
+            color = textPrimary,
+            fontSize = 7.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = "${(clampedVolume * 100).roundToInt()}%",
+            color = textPrimary,
+            fontSize = 8.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color(0xFF1A2733))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clampedVolume)
+                    .fillMaxHeight()
+                    .background(if (selected) OledPalette.AccentCyan else OledPalette.AccentGreen)
+            )
+        }
+    }
+}
+
+private data class LibraryVisualTheme(
+    val id: Int, val name: String, val subtitle: String,
+    val background: Color, val panel: Color, val card: Color,
+    val accent: Color, val secondary: Color, val text: Color,
+    val columnsMinWidth: Dp, val compact: Boolean, val mono: Boolean, val radius: Dp
+)
+
+private val libraryVisualThemes = listOf(
+    LibraryVisualTheme(0,"Motif XF / Montage Dark","WORKSTATION • CYAN / ÂMBAR",Color(0xFF080D13),Color(0xFF111C27),Color(0xFF142333),Color(0xFF22D3EE),Color(0xFFF59E0B),Color(0xFFF1F5F9),132.dp,false,true,7.dp),
+    LibraryVisualTheme(1,"Nord Stage Crimson","LIVE PANEL • CRIMSON",Color(0xFF10090B),Color(0xFF241216),Color(0xFF32171D),Color(0xFFFF304F),Color(0xFFFF8A9B),Color(0xFFFFF1F2),150.dp,false,false,10.dp),
+    LibraryVisualTheme(2,"Korg Kronos / Nautilus OLED","OLED RACK • FINE LINE",Color(0xFF05080D),Color(0xFF0B111A),Color(0xFF101A27),Color(0xFF48D7FF),Color(0xFF8DA6BC),Color(0xFFEAF6FF),124.dp,true,true,5.dp),
+    LibraryVisualTheme(3,"Roland Fantom Matrix","MODULAR • ELECTRIC BLUE",Color(0xFF070B16),Color(0xFF101A31),Color(0xFF172747),Color(0xFF3985FF),Color(0xFF7CB4FF),Color(0xFFF2F6FF),142.dp,false,false,4.dp),
+    LibraryVisualTheme(4,"Yamaha MODX+ Neon","STAGE NEON • PURPLE / CYAN",Color(0xFF0B0715),Color(0xFF1B1230),Color(0xFF21183A),Color(0xFFB66CFF),Color(0xFF39E6E6),Color(0xFFF8F1FF),126.dp,true,false,12.dp),
+    LibraryVisualTheme(5,"DX7 Retro FM","DIGITAL FM • LCD",Color(0xFF07110F),Color(0xFF10211D),Color(0xFF142B25),Color(0xFF69E6C1),Color(0xFF9BC7B9),Color(0xFFD8FFF1),132.dp,true,true,3.dp),
+    LibraryVisualTheme(6,"Juno / Prophet Analog","ANALOG • WARM AMBER",Color(0xFF120D08),Color(0xFF24190F),Color(0xFF302114),Color(0xFFFFB34D),Color(0xFFE8A879),Color(0xFFFFF4E6),146.dp,false,false,9.dp),
+    LibraryVisualTheme(7,"Steinway / Concert Ivory","CONCERT • STUDIO LIGHT",Color(0xFFE8E7E1),Color(0xFFF5F4EF),Color(0xFFFFFFFF),Color(0xFF8B6A38),Color(0xFF6D747B),Color(0xFF20252B),150.dp,false,false,12.dp),
+    LibraryVisualTheme(8,"MPC / Pad Studio","PAD GRID • FAST ACCESS",Color(0xFF0B0D10),Color(0xFF171B20),Color(0xFF20262D),Color(0xFFFF6B35),Color(0xFFFFB36B),Color(0xFFF8FAFC),112.dp,true,true,2.dp),
+    LibraryVisualTheme(9,"Stealth Stage AMOLED","PURE BLACK • MINIMAL",Color(0xFF000000),Color(0xFF050505),Color(0xFF080808),Color(0xFFB5F7FF),Color(0xFF69747A),Color(0xFFEAF0F2),138.dp,true,false,4.dp)
+)
+
+@Composable
 private fun ModulesAndFadersScreen(
-    layers: List<LayerUiState>,
-    selectedSlotIndex: Int,
-    masterVolume: Float,
-    toneLibrary: List<ImportedToneItem>,
-    onSelectSlot: (Int) -> Unit,
-    onToggleSlot: (Int) -> Unit,
-    onChangeSlotVolume: (Int, Float) -> Unit,
+    layers: List<LayerUiState>, selectedSlotIndex: Int, masterVolume: Float,
+    toneLibrary: List<ImportedToneItem>, onSelectSlot: (Int) -> Unit,
+    onToggleSlot: (Int) -> Unit, onChangeSlotVolume: (Int, Float) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
-    onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
-    onDismiss: () -> Unit
+    onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit, onDismiss: () -> Unit
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     val palette = OledPalette
     val deviceConfiguration = LocalConfiguration.current
-    val moduleCardWidth = if (deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-        ((deviceConfiguration.screenWidthDp.dp - 52.dp) / 5).coerceAtLeast(64.dp)
-    } else {
-        104.dp
-    }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
+    val isLandscape = deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // Cards compactos e uniformes: a lista continua horizontalmente rolável nos dois formatos.
+    val moduleCardWidth = if (isLandscape) 78.dp else 94.dp
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = true
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.Background)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.Background),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.SurfaceActive)
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
                     Text("VOLTAR", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
+                Text(
+                    "MÓDULOS DE SOM / FADERS",
+                    color = palette.TextPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
             }
-            Row(modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.Background)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 layers.sortedBy { it.index }.forEach { layer ->
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
-                    Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).clickable { onSelectSlot(layer.index); pickerSlot = layer.index }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "Selecionar timbre" }, color = palette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                            Text("ABRIR BIBLIOTECA", color = palette.AccentCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                        VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
-                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    Column(
+                        modifier = Modifier
+                            .width(moduleCardWidth)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) palette.SurfaceActive else palette.SurfaceCard)
+                            .border(
+                                1.dp,
+                                if (selected) palette.AccentCyan else palette.BorderSubtle,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(horizontal = 5.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val cleanToneName = layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim()
+                        val isEmptyTone = cleanToneName.isBlank() || cleanToneName.equals("Sem timbre", true)
+                        ChannelOledMiniDisplay(
+                            slotLabel = String.format("%02d", layer.index + 1),
+                            midiChannelLabel = "CH${layer.midiChannel}",
+                            toneName = if (isEmptyTone) "---" else cleanToneName,
+                            volume = layer.volume,
+                            selected = selected,
+                            empty = isEmptyTone,
+                            onOpenLibrary = {
+                                onSelectSlot(layer.index)
+                                pickerSlot = layer.index
+                            }
+                        )
+                        VerticalConsoleFader(
+                            value = layer.volume,
+                            onValueChange = { onChangeSlotVolume(layer.index, it) },
+                            accentColor = activeColor,
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(
+                                    if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f)
+                                    else palette.AccentRed.copy(alpha = 0.16f)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (layer.isEnabled) palette.AccentGreen else palette.AccentRed,
+                                    RoundedCornerShape(7.dp)
+                                )
+                                .clickable { onToggleSlot(layer.index) }
+                                .padding(vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (layer.isEnabled) "ON" else "OFF",
+                                color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                         }
                     }
                 }
-                Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("MASTER", color = palette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("${(masterVolume * 100).roundToInt()}%", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    VerticalConsoleFader(value = masterVolume, onValueChange = onChangeMasterVolume, accentColor = palette.AccentCyan, modifier = Modifier.weight(1f).fillMaxWidth())
-                    Text("GERAL", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+
+                Column(
+                    modifier = Modifier
+                        .width(moduleCardWidth)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF0C1520))
+                        .border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 5.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("MASTER", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                    ConsoleKnob(
+                        label = "SAÍDA",
+                        value = masterVolume,
+                        onValueChange = onChangeMasterVolume,
+                        accentColor = palette.AccentCyan,
+                        size = 50.dp,
+                        valueText = "${(masterVolume * 100).roundToInt()}%"
+                    )
+                    Box(
+                        modifier = Modifier.size(7.dp).clip(CircleShape)
+                            .background(if (masterVolume > 0.02f) palette.AccentGreen else palette.AccentRed)
+                    )
                 }
             }
         }
     }
+
     if (pickerSlot != null) {
         val slot = pickerSlot!!
-        Dialog(onDismissRequest = { pickerSlot = null }) {
-            Card(modifier = Modifier.fillMaxWidth().height(520.dp), colors = CardDefaults.cardColors(containerColor = palette.SurfaceCard), shape = RoundedCornerShape(14.dp)) {
-                Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("BIBLIOTECA • MÓDULO ${String.format("%02d", slot + 1)}", color = palette.AccentCyan, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+        val context = LocalContext.current
+        val prefs = remember(context) { context.getSharedPreferences("tm_teclas_library_ui", Context.MODE_PRIVATE) }
+        var themeId by remember { mutableIntStateOf(prefs.getInt("library_theme_id", 0).coerceIn(0, 9)) }
+        val theme = libraryVisualThemes[themeId]
+        var currentFolder by remember { mutableStateOf<String?>(null) }
+        var showThemePicker by remember { mutableStateOf(false) }
+        val sourceLayer = layers.firstOrNull { it.index == slot }
+        var selectedTonePath by remember(slot, toneLibrary) { mutableStateOf(toneLibrary.firstOrNull { it.internalPath == sourceLayer?.soundPath }?.internalPath) }
+        var lastTapPath by remember { mutableStateOf<String?>(null) }
+        var lastTapAt by remember { mutableStateOf(0L) }
+
+        val folders = toneLibrary.mapNotNull { item ->
+            val folder = item.folderPath.replace('\\', '/').trim('/')
+            when {
+                folder.isBlank() || folder.equals("Raiz", true) -> null
+                currentFolder == null -> folder.substringBefore('/')
+                folder.startsWith("$currentFolder/") -> folder.removePrefix("$currentFolder/").substringBefore('/')
+                else -> null
+            }
+        }.distinct().sorted()
+        val visibleTones = toneLibrary.filter { item ->
+            val folder = item.folderPath.replace('\\', '/').trim('/').ifBlank { "Raiz" }
+            if (currentFolder == null) folder.equals("Raiz", true) else folder.equals(currentFolder, true)
+        }.sortedBy { it.displayName.lowercase() }
+
+        Dialog(onDismissRequest = { pickerSlot = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Card(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f), colors = CardDefaults.cardColors(containerColor = theme.background), shape = RoundedCornerShape(theme.radius)) {
+                Column(Modifier.fillMaxSize().padding(if (theme.compact) 9.dp else 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("BIBLIOTECA DE TIMBRES", color = theme.accent, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text("MÓDULO ${String.format("%02d", slot + 1)}  •  SOM ${String.format("%02d", slot + 1)}  •  SLOT ${slot + 1}", color = theme.secondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                        IconButton(onClick = { pickerSlot = null }) { Icon(Icons.Default.Close, contentDescription = "Fechar biblioteca", tint = theme.text) }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (currentFolder != null) Button(onClick = { currentFolder = currentFolder?.let { path -> path.substringBeforeLast('/', "").takeIf { it.isNotBlank() } } }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                            Text("‹ VOLTAR", color = theme.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(currentFolder?.substringAfterLast('/') ?: "BANCOS E TIMBRES", color = theme.text, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(if (currentFolder == null) "${folders.size} bancos  •  ${visibleTones.size} avulsos" else "${visibleTones.size} timbres neste banco", color = theme.secondary, fontSize = 8.sp)
+                        }
+                        Button(onClick = { showThemePicker = true }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                            Text("TEMAS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
                     if (toneLibrary.isEmpty()) {
-                        Text("Nenhum timbre disponível. Importe arquivos pela aba TIMBRES.", color = palette.TextSecondary, fontSize = 11.sp)
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text("Nenhum timbre disponível. Importe arquivos pela aba TIMBRES.", color = theme.secondary, fontSize = 11.sp, textAlign = TextAlign.Center) }
                     } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
-                                Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable { onSelectToneForSlot(slot, tone); pickerSlot = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(tone.displayName, color = palette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        Text(tone.format, color = palette.TextSecondary, fontSize = 9.sp)
+                        LazyVerticalGrid(columns = GridCells.Adaptive(minSize = theme.columnsMinWidth), modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            items(folders, key = { "folder:$it" }) { folder ->
+                                val folderPath = if (currentFolder == null) folder else "$currentFolder/$folder"
+                                val folderCount = toneLibrary.count { it.folderPath.replace('\\', '/').trim('/').let { it == folderPath || it.startsWith("$folderPath/") } }
+                                Column(Modifier.fillMaxWidth().height(if (theme.compact) 76.dp else 88.dp).clip(RoundedCornerShape(theme.radius)).background(theme.panel).border(1.dp, theme.secondary.copy(alpha = 0.5f), RoundedCornerShape(theme.radius)).clickable { currentFolder = folderPath }.padding(9.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.FolderOpen, contentDescription = null, tint = theme.secondary, modifier = Modifier.size(17.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("BANCO", color = theme.secondary, fontSize = 8.sp, fontWeight = FontWeight.Black)
                                     }
-                                    Text("USAR", color = palette.AccentGreen, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(folder, color = theme.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("$folderCount PRESETS  ›", color = theme.accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            items(visibleTones, key = { it.internalPath }) { tone ->
+                                val selected = selectedTonePath == tone.internalPath
+                                val shape = RoundedCornerShape(theme.radius)
+                                Column(Modifier.fillMaxWidth().height(if (theme.compact) 68.dp else 82.dp).clip(shape).background(if (selected) theme.accent.copy(alpha = 0.16f) else theme.card).border(if (selected) 1.6.dp else 0.8.dp, if (selected) theme.accent else theme.secondary.copy(alpha = 0.36f), shape).clickable {
+                                    val now = SystemClock.elapsedRealtime()
+                                    if (selectedTonePath != tone.internalPath) {
+                                        selectedTonePath = tone.internalPath
+                                        onSelectToneForSlot(slot, tone)
+                                    }
+                                    val doubleTap = lastTapPath == tone.internalPath && now - lastTapAt in 1..330
+                                    lastTapPath = tone.internalPath
+                                    lastTapAt = now
+                                    if (doubleTap) pickerSlot = null
+                                }.padding(8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(if (selected) "ATIVO" else tone.format, color = if (selected) theme.accent else theme.secondary, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                        if (selected) Box(Modifier.size(6.dp).clip(CircleShape).background(theme.accent))
+                                    }
+                                    Text(tone.displayName, color = theme.text, fontSize = if (theme.compact) 10.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, fontFamily = if (theme.mono) FontFamily.Monospace else FontFamily.Default)
                                 }
                             }
                         }
                     }
-                    Button(onClick = { pickerSlot = null }, modifier = Modifier.fillMaxWidth()) { Text("FECHAR") }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (selectedTonePath != null) "Selecionado • toque duplo ou USAR para confirmar" else "Selecione um timbre para ativar no slot", color = theme.secondary, fontSize = 8.sp, modifier = Modifier.weight(1f), maxLines = 2)
+                        Button(onClick = { if (selectedTonePath != null) pickerSlot = null }, enabled = selectedTonePath != null, colors = ButtonDefaults.buttonColors(containerColor = theme.accent, disabledContainerColor = theme.panel), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
+                            Text("USAR", color = if (theme.id == 7) Color.White else Color.Black, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                        }
+                        Button(onClick = { pickerSlot = null }, colors = ButtonDefaults.buttonColors(containerColor = theme.panel), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("FECHAR", color = theme.text, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showThemePicker) Dialog(onDismissRequest = { showThemePicker = false }) {
+            Card(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.88f), colors = CardDefaults.cardColors(containerColor = theme.background), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("10 TEMAS DE WORKSTATION", color = theme.accent, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                        IconButton(onClick = { showThemePicker = false }) { Icon(Icons.Default.Close, contentDescription = "Fechar temas", tint = theme.text) }
+                    }
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(libraryVisualThemes, key = { it.id }) { option ->
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(option.radius)).background(option.panel).border(if (themeId == option.id) 1.5.dp else 0.7.dp, if (themeId == option.id) option.accent else option.secondary.copy(alpha = 0.4f), RoundedCornerShape(option.radius)).clickable {
+                                themeId = option.id
+                                prefs.edit().putInt("library_theme_id", option.id).apply()
+                                showThemePicker = false
+                            }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(6.dp)).background(option.background).border(1.dp, option.accent, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                                    Text("Aa", color = option.accent, fontWeight = FontWeight.Black, fontSize = 11.sp, fontFamily = if (option.mono) FontFamily.Monospace else FontFamily.Default)
+                                }
+                                Spacer(Modifier.width(9.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(option.name, color = option.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(option.subtitle, color = option.secondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (themeId == option.id) Text("ATIVO", color = option.accent, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
+                    }
+                    Button(onClick = { showThemePicker = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = theme.accent)) {
+                        Text("VOLTAR À BIBLIOTECA", color = if (theme.id == 7) Color.White else Color.Black, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
     }
 }
+
 
 @Composable
 fun TMTeclasStageScreen(
@@ -1530,6 +1865,8 @@ fun TMTeclasStageScreen(
     learnTargetAction: String,
     learnTargetSlot: Int,
     midiRules: List<MidiMappingRule>,
+    initialScreen: String = "MODULES",
+    onScreenChanged: (String) -> Unit = {},
     onSelectSlot: (Int) -> Unit,
     onToggleSlot: (Int) -> Unit,
     onChangeSlotVolume: (Int, Float) -> Unit,
@@ -1540,16 +1877,30 @@ fun TMTeclasStageScreen(
     onReleaseQuickPad: (Int) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    independentToneName: String,
+    independentTonePath: String,
+    independentVolume: Float,
+    independentOctave: Int,
+    onSelectIndependentTone: (ImportedToneItem?) -> Unit,
+    onImportIndependentSingleFile: () -> Unit,
+    onImportIndependentFolder: () -> Unit,
+    onIndependentVolumeChange: (Float) -> Unit,
+    onIndependentOctaveChange: (Int) -> Unit,
+    onTriggerIndependentNote: (Int, Int) -> Unit,
+    onReleaseIndependentNote: (Int) -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit
 ) {
-    var showChordSheet by remember { mutableStateOf(false) }
-    var showModulesAndFaders by remember { mutableStateOf(true) }
-    var tmTimbresExpanded by remember { mutableStateOf(false) }
-    var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
+    var activeScreen by remember(initialScreen) { mutableStateOf(initialScreen) }
+    var showChordSheet by remember(initialScreen) { mutableStateOf(initialScreen == "CIFRAS") }
+    var showModulesAndFaders by remember(initialScreen) { mutableStateOf(initialScreen == "MODULES") }
+    var tmTimbresExpanded by remember(initialScreen) { mutableStateOf(initialScreen == "TIMBRES" || initialScreen == "MIDI") }
+    var activeConfigSection by remember(initialScreen) {
+        mutableStateOf(if (initialScreen == "MIDI") ConfigSection.MIDI_AUDIO else ConfigSection.TIMBRES)
+    }
 
     val fxBySlot = remember { mutableStateMapOf<Int, ChannelFxState>() }
     var masterReverb by remember { mutableFloatStateOf(0.28f) }
@@ -1562,9 +1913,22 @@ fun TMTeclasStageScreen(
     var keyboardOctaveShift by remember { mutableIntStateOf(0) }
     var keyboardHeightDp by remember { mutableIntStateOf(96) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
-    var showSecondKeyboard by remember { mutableStateOf(false) }
-    var showFadersFullScreen by remember { mutableStateOf(false) }
-    var showVsExclusive by remember { mutableStateOf(false) }
+    var showSecondKeyboard by remember(initialScreen) { mutableStateOf(initialScreen == "SECOND_KEYBOARD") }
+    var showFadersFullScreen by remember(initialScreen) { mutableStateOf(initialScreen == "FADERS") }
+    var showVsExclusive by remember(initialScreen) { mutableStateOf(initialScreen == "VS") }
+
+    fun switchActiveScreen(screen: String) {
+        activeScreen = screen
+        showModulesAndFaders = screen == "MODULES"
+        showSecondKeyboard = screen == "SECOND_KEYBOARD"
+        showFadersFullScreen = screen == "FADERS"
+        showVsExclusive = screen == "VS"
+        showChordSheet = screen == "CIFRAS"
+        tmTimbresExpanded = screen == "TIMBRES" || screen == "MIDI"
+        if (screen == "TIMBRES") activeConfigSection = ConfigSection.TIMBRES
+        if (screen == "MIDI") activeConfigSection = ConfigSection.MIDI_AUDIO
+        onScreenChanged(screen)
+    }
 
     val context = LocalContext.current
     val menuPrefs = remember(context) {
@@ -1580,6 +1944,7 @@ fun TMTeclasStageScreen(
         )
     }
     var showMenuSettings by remember { mutableStateOf(false) }
+    var showKeyboardSettings by remember { mutableStateOf(false) }
     var showMenuBar by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -1603,11 +1968,21 @@ fun TMTeclasStageScreen(
     if (showSecondKeyboard) {
         SecondIndependentKeyboardModal(
             toneLibrary = toneLibrary,
-            onImportSingleFile = onImportSingleFile,
-            onImportFolder = onImportFolder,
-            onTriggerIndependentNote = { note, vel, _ -> onTriggerQuickPad(note, vel) },
-            onReleaseIndependentNote = { note -> onReleaseQuickPad(note) },
-            onDismiss = { showSecondKeyboard = false }
+            independentToneName = independentToneName,
+            independentTonePath = independentTonePath,
+            independentVolume = independentVolume,
+            independentOctave = independentOctave,
+            onSelectIndependentTone = onSelectIndependentTone,
+            onImportSingleFile = onImportIndependentSingleFile,
+            onImportFolder = onImportIndependentFolder,
+            onVolumeChange = onIndependentVolumeChange,
+            onOctaveChange = onIndependentOctaveChange,
+            onTriggerIndependentNote = { note, vel, _ -> onTriggerIndependentNote(note, vel) },
+            onReleaseIndependentNote = { note -> onReleaseIndependentNote(note) },
+            onDismiss = {
+                runCatching { AudioBridge.nativeIndependentAllNotesOff() }
+                switchActiveScreen("PALCO")
+            }
         )
     }
 
@@ -1623,21 +1998,21 @@ fun TMTeclasStageScreen(
             onChangeMasterVolume = onChangeMasterVolume,
             onUpdateChannelFx = { slotIdx, updatedFx -> fxBySlot[slotIdx] = updatedFx },
             onPanic = onPanic,
-            onDismiss = { showFadersFullScreen = false }
+            onDismiss = { switchActiveScreen("PALCO") }
         )
     }
 
     if (showVsExclusive) {
         ExclusiveVsFullScreenModal(
-            onDismiss = { showVsExclusive = false }
+            onDismiss = { switchActiveScreen("PALCO") }
         )
     }
 
     Box(
         modifier = Modifier.fillMaxSize().background(palette.background)
     ) {
-    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
-    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
+    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 62.dp else 8.dp
+    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 62.dp else 8.dp
     val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 54.dp else 6.dp
     val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 6.dp
 
@@ -1660,7 +2035,7 @@ fun TMTeclasStageScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.fillMaxWidth(0.44f).horizontalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -1716,7 +2091,11 @@ fun TMTeclasStageScreen(
         if (tmTimbresExpanded) {
             TmTimbresConfigSheet(
                 activeSection = activeConfigSection,
-                onSelectSection = { activeConfigSection = it },
+                onSelectSection = {
+                    activeConfigSection = it
+                    activeScreen = if (it == ConfigSection.MIDI_AUDIO) "MIDI" else "TIMBRES"
+                    onScreenChanged(activeScreen)
+                },
                 activeSlot = activeSlot,
                 toneLibrary = toneLibrary,
                 midiStatus = midiStatus,
@@ -1730,12 +2109,18 @@ fun TMTeclasStageScreen(
                 onSelectToneForSlot = { idx, tone ->
                     onSelectToneForSlot(idx, tone)
                     tmTimbresExpanded = false
+                    activeScreen = if (showModulesAndFaders) "MODULES" else "PALCO"
+                    onScreenChanged(activeScreen)
                 },
                 onArmMidiLearn = onArmMidiLearn,
                 onCancelMidiLearn = onCancelMidiLearn,
                 onDeleteMidiRule = onDeleteMidiRule,
                 onRescanMidi = onRescanMidi,
-                onClose = { tmTimbresExpanded = false }
+                onClose = {
+                    tmTimbresExpanded = false
+                    activeScreen = if (showModulesAndFaders) "MODULES" else "PALCO"
+                    onScreenChanged(activeScreen)
+                }
             )
         }
 
@@ -1747,88 +2132,11 @@ fun TMTeclasStageScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Knobs de Canal + Master FX
-            Card(
-                colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.width(126.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = activeSlot.title,
-                            color = OledPalette.AccentCyan,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = activeSlot.soundName,
-                            color = palette.textPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable {
-                                        activeConfigSection = ConfigSection.TIMBRES
-                                        tmTimbresExpanded = true
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text("Timbre", color = OledPalette.AccentAmber, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones - 1) }
-                                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                            ) {
-                                Text("-1", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Text(
-                                text = "${activeSlot.transposeSemitones}",
-                                color = OledPalette.AccentAmber,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.CenterVertically)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones + 1) }
-                                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                            ) {
-                                Text("+1", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-
-                }
-            }
-
             // Canais + MASTER
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 156.dp else 230.dp),
+                    .height(if (isLandscape) 146.dp else 300.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 LazyRow(
@@ -1857,6 +2165,8 @@ fun TMTeclasStageScreen(
                                     onSelectSlot(layer.index)
                                     activeConfigSection = ConfigSection.TIMBRES
                                     tmTimbresExpanded = true
+                                    activeScreen = "TIMBRES"
+                                    onScreenChanged(activeScreen)
                                 }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1941,119 +2251,39 @@ fun TMTeclasStageScreen(
                         )
                     }
 
-                    VerticalConsoleFader(
+                    ConsoleKnob(
+                        label = "MASTER",
                         value = masterVolume,
                         onValueChange = onChangeMasterVolume,
                         accentColor = OledPalette.AccentCyan,
-                        modifier = Modifier.weight(1f).padding(vertical = 2.dp)
+                        size = if (isLandscape) 48.dp else 54.dp,
+                        valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
 
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(7.dp)
                             .clip(CircleShape)
                             .background(if (masterVolume > 0.02f) OledPalette.AccentGreen else OledPalette.AccentRed)
                     )
                 }
             }
 
-            // Controles de configuração do teclado dentro do PALCO
-            Card(
-                colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
+            // Ajustes ficam fora da área de toque do piano.
+            Row(
+                modifier = Modifier.fillMaxWidth().height(28.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(OledPalette.SurfaceCard)
+                        .border(1.dp, OledPalette.BorderSubtle, RoundedCornerShape(7.dp))
+                        .clickable { showKeyboardSettings = true }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        KeyFormat.entries.forEach { fmt ->
-                            val isFmtSelected = keyboardFormat == fmt
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isFmtSelected) OledPalette.AccentCyan else OledPalette.SurfaceActive)
-                                    .clickable { keyboardFormat = fmt }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = fmt.label,
-                                    color = if (isFmtSelected) Color.Black else OledPalette.TextPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Teclas -", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Teclas +", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(68) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Altura -", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(210) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Altura +", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("-1 OIT", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("+1 OIT", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    Text("AJUSTES DO TECLADO  ⚙", color = OledPalette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -2061,14 +2291,15 @@ fun TMTeclasStageScreen(
             CustomizablePianoKeyboard(
                 onNoteOn = onTriggerQuickPad,
                 onNoteOff = onReleaseQuickPad,
-                height = keyboardHeightDp.dp,
+                height = if (isLandscape) 112.dp else keyboardHeightDp.dp,
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
                 keyFormat = keyboardFormat,
                 accentColor = OledPalette.AccentCyan
             )
 
-            // Pads rápidos dentro do PALCO
+            if (!isLandscape) {
+                // Pads rápidos dentro do PALCO
             val pads = listOf("C3" to 48, "E3" to 52, "G3" to 55, "C4" to 60)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2108,6 +2339,8 @@ fun TMTeclasStageScreen(
                     }
                 }
             }
+
+            }
         }
     }
 
@@ -2128,25 +2361,33 @@ fun TMTeclasStageScreen(
             onChangeSlotVolume = onChangeSlotVolume,
             onChangeMasterVolume = onChangeMasterVolume,
             onSelectToneForSlot = onSelectToneForSlot,
-            onDismiss = { showModulesAndFaders = false }
+            onDismiss = { switchActiveScreen("PALCO") }
         )
     }
 
     // HOME discreto: abre o Menu Bar a partir de qualquer área/tela principal.
     IconButton(
-        onClick = { showMenuBar = true },
+        onClick = {
+            if (showMenuBar || showMenuSettings) {
+                showMenuBar = false
+                showMenuSettings = false
+                switchActiveScreen("PALCO")
+            } else {
+                showMenuBar = true
+            }
+        },
         modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(10.dp)
+            .align(Alignment.TopCenter)
+            .padding(top = if (menuBarPosition == MenuBarPosition.TOP) 60.dp else 8.dp)
             .size(34.dp)
             .clip(CircleShape)
-            .background(OledPalette.SurfaceCard.copy(alpha = 0.88f))
-            .border(1.dp, OledPalette.BorderSubtle, CircleShape)
+            .background(OledPalette.SurfaceCard.copy(alpha = 0.92f))
+            .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.55f), CircleShape)
     ) {
         Icon(
             imageVector = Icons.Default.Home,
-            contentDescription = "Abrir Menu Bar",
-            tint = OledPalette.TextSecondary,
+            contentDescription = if (showMenuBar || showMenuSettings) "Fechar menu e voltar ao palco" else "Abrir Menu Bar",
+            tint = OledPalette.AccentCyan,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -2158,31 +2399,71 @@ fun TMTeclasStageScreen(
         onMenu = { item ->
             showMenuBar = false
             when (item) {
-                "MÓDULOS" -> showModulesAndFaders = true
-                "PALCO" -> {
-                    showModulesAndFaders = false
-                    tmTimbresExpanded = false
-                    showSecondKeyboard = false
-                    showFadersFullScreen = false
-                    showVsExclusive = false
-                }
-                "TIMBRES" -> {
-                    activeConfigSection = ConfigSection.TIMBRES
-                    tmTimbresExpanded = true
-                }
-                "MIDI" -> {
-                    activeConfigSection = ConfigSection.MIDI_AUDIO
-                    tmTimbresExpanded = true
-                }
-                "FADERS" -> showFadersFullScreen = true
-                "2º TECLADO" -> showSecondKeyboard = true
-                "VS" -> showVsExclusive = true
-                "CIFRAS" -> showChordSheet = true
+                "MÓDULOS" -> switchActiveScreen("MODULES")
+                "PALCO" -> switchActiveScreen("PALCO")
+                "TIMBRES" -> switchActiveScreen("TIMBRES")
+                "MIDI" -> switchActiveScreen("MIDI")
+                "FADERS" -> switchActiveScreen("FADERS")
+                "2º TECLADO" -> switchActiveScreen("SECOND_KEYBOARD")
+                "VS" -> switchActiveScreen("VS")
+                "CIFRAS" -> switchActiveScreen("CIFRAS")
                 "PANIC" -> onPanic()
             }
         },
-        onSettings = { showMenuSettings = true }
+        onSettings = {
+            showMenuBar = false
+            showMenuSettings = true
+        }
     )
+
+    if (showKeyboardSettings) {
+        Dialog(onDismissRequest = { showKeyboardSettings = false }) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF101923)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.border(1.dp, OledPalette.AccentCyan, RoundedCornerShape(16.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("AJUSTES DO TECLADO", color = OledPalette.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Estilo das teclas", color = OledPalette.TextSecondary, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        KeyFormat.entries.forEach { fmt ->
+                            val selected = keyboardFormat == fmt
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(7.dp))
+                                    .background(if (selected) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                    .clickable { keyboardFormat = fmt }
+                                    .padding(horizontal = 9.dp, vertical = 7.dp)
+                            ) {
+                                Text(fmt.label, color = if (selected) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Teclas: $keyboardWhiteKeys", color = OledPalette.TextPrimary, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                        Button(onClick = { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }) { Text("−") }
+                        Button(onClick = { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28) }) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Altura: ${keyboardHeightDp} dp", color = OledPalette.TextPrimary, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                        Button(onClick = { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(68) }) { Text("−") }
+                        Button(onClick = { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(210) }) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Oitava: ${keyboardOctaveShift}", color = OledPalette.TextPrimary, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                        Button(onClick = { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2) }) { Text("−1") }
+                        Button(onClick = { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2) }) { Text("+1") }
+                    }
+                    Button(onClick = { showKeyboardSettings = false }, modifier = Modifier.fillMaxWidth()) {
+                        Text("FECHAR")
+                    }
+                }
+            }
+        }
+    }
 
     if (showMenuSettings) {
         Dialog(onDismissRequest = { showMenuSettings = false }) {
@@ -2227,6 +2508,7 @@ fun TMTeclasStageScreen(
                             )
                         }
                     }
+                    AppUpdateSettingsItem()
                     Button(
                         onClick = { showMenuSettings = false },
                         modifier = Modifier.fillMaxWidth(),
@@ -2240,7 +2522,7 @@ fun TMTeclasStageScreen(
     }
 
     if (showChordSheet) {
-        ChordSheetOverlay(onClose = { showChordSheet = false })
+        ChordSheetOverlay(onClose = { switchActiveScreen("PALCO") })
     }
     }
 }

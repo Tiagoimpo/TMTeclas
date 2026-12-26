@@ -26,6 +26,7 @@ public:
     void setPreset(int bank, int preset);
     void noteOn(int midiNote, float velocity);
     void noteOff(int midiNote);
+    void allNotesOff();
     void renderSamples(float* stereoBuffer, int numFrames);
 
 private:

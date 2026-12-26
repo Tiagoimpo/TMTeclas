@@ -34,7 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Volatile var cleanToneImportEnabled: Boolean = true
 
@@ -66,6 +69,15 @@ object AudioBridge {
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
+    external fun nativeIsLayerSoundLoaded(slot: Int): Boolean
+    external fun nativeSetIndependentSoundPath(path: String)
+    external fun nativeIsIndependentSoundLoaded(): Boolean
+    external fun nativeSetIndependentPreset(presetIndex: Int)
+    external fun nativeSetIndependentVolume(volume: Float)
+    external fun nativeSetIndependentTranspose(semitones: Int)
+    external fun nativeIndependentNoteOn(note: Int, velocity: Int)
+    external fun nativeIndependentNoteOff(note: Int)
+    external fun nativeIndependentAllNotesOff()
     external fun nativeSetMasterVolume(volume: Float)
 }
 
@@ -104,32 +116,20 @@ class MainActivity : ComponentActivity() {
         // TMTECLAS_SETCONTENT_GUARD
         try {
             setContent {
-                // TMTECLAS_DIRECT_UPDATE_BTN
-                DirectApkUpdateButton()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
 
+                // A última sessão é lida antes de configurar os slots do motor.
+                val restoredSession = remember { AppSessionPersistence.load(context) }
                 val layers = remember {
                     mutableStateListOf<LayerUiState>().apply {
-                        for (i in 0 until 8) {
-                            add(
-                                LayerUiState(
-                                    index = i,
-                                    title = "SLOT ${i + 1}",
-                                    soundName = "Sinus / Base (Pronto)",
-                                    soundPath = "",
-                                    isEnabled = true,
-                                    volume = if (i == 0) 1.0f else 0.85f,
-                                    pan = 0.0f,
-                                    transposeSemitones = 0
-                                )
-                            )
-                        }
+                        addAll(restoredSession.layers)
                     }
                 }
 
-                var selectedSlot by remember { mutableIntStateOf(0) }
-                var masterVolume by remember { mutableFloatStateOf(0.95f) }
+                var selectedSlot by remember { mutableIntStateOf(restoredSession.selectedSlot) }
+                var masterVolume by remember { mutableFloatStateOf(restoredSession.masterVolume) }
+                var activeScreen by remember { mutableStateOf(restoredSession.activeScreen) }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
                 var lastMidiEvent by remember { mutableStateOf<LastMidiEvent?>(null) }
@@ -139,23 +139,118 @@ class MainActivity : ComponentActivity() {
                 var learnTargetSlot by remember { mutableIntStateOf(0) }
 
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
+                val independentPrefs = remember(context) {
+                    context.getSharedPreferences("tmteclas_second_keyboard", android.content.Context.MODE_PRIVATE)
+                }
+                var independentToneName by remember { mutableStateOf(independentPrefs.getString("tone_name", "Sem timbre") ?: "Sem timbre") }
+                var independentTonePath by remember { mutableStateOf(independentPrefs.getString("tone_path", "") ?: "") }
+                var independentVolume by remember { mutableFloatStateOf(independentPrefs.getFloat("volume", 0.85f)) }
+                var independentOctave by remember { mutableIntStateOf(independentPrefs.getInt("octave", 0)) }
+
+                fun applyIndependentTone(tone: ImportedToneItem?) {
+                    val path = tone?.internalPath.orEmpty()
+                    independentToneName = tone?.displayName ?: "Sem timbre"
+                    independentTonePath = path
+                    independentPrefs.edit().putString("tone_name", independentToneName).putString("tone_path", path).apply()
+                    scope.launch(Dispatchers.IO) {
+                        safeAudio {
+                            AudioBridge.nativeSetIndependentSoundPath(path)
+                            AudioBridge.nativeSetIndependentPreset(0)
+                            AudioBridge.nativeSetIndependentVolume(independentVolume)
+                            AudioBridge.nativeSetIndependentTranspose(independentOctave * 12)
+                        }
+                        val loaded = path.isBlank() || runCatching {
+                            AudioBridge.nativeIsIndependentSoundLoaded()
+                        }.getOrDefault(false)
+                        if (path.isNotBlank() && !loaded) {
+                            withContext(Dispatchers.Main) {
+                                independentToneName = "Falha ao carregar SF2"
+                                independentTonePath = ""
+                                independentPrefs.edit().remove("tone_path").apply()
+                            }
+                        }
+                    }
+                }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
 
                 LaunchedEffect(Unit) {
+                    val libraryAndRules = withContext(Dispatchers.IO) {
+                        SoundBankLoader.loadSavedTones(context) to SoundBankLoader.loadMidiMappings(context)
+                    }
                     toneLibrary.clear()
-                    toneLibrary.addAll(SoundBankLoader.loadSavedTones(context))
+                    toneLibrary.addAll(libraryAndRules.first)
+                    val savedIndependentPath = independentTonePath
+                    if (savedIndependentPath.isNotBlank() && java.io.File(savedIndependentPath).isFile) {
+                        safeAudio {
+                            AudioBridge.nativeSetIndependentSoundPath(savedIndependentPath)
+                            AudioBridge.nativeSetIndependentPreset(0)
+                            AudioBridge.nativeSetIndependentVolume(independentVolume)
+                            AudioBridge.nativeSetIndependentTranspose(independentOctave * 12)
+                        }
+                    } else if (savedIndependentPath.isNotBlank()) {
+                        independentToneName = "SF2 do Segundo Teclado não encontrado"
+                        independentTonePath = ""
+                        independentPrefs.edit().remove("tone_path").apply()
+                    }
                     midiRules.clear()
-                    midiRules.addAll(SoundBankLoader.loadMidiMappings(context))
+                    midiRules.addAll(libraryAndRules.second)
 
-                    safeAudio { AudioBridge.nativeStartEngine() }
-                    safeAudio { AudioBridge.nativeSetMasterVolume(masterVolume) }
-                    for (layer in layers) {
-                        safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, layer.isEnabled) }
-                        safeAudio { AudioBridge.nativeSetLayerVolume(layer.index, layer.volume) }
-                        safeAudio { AudioBridge.nativeSetLayerPan(layer.index, layer.pan) }
-                        safeAudio { AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones) }
-                        safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath) }
+                    val failedSlots = mutableSetOf<Int>()
+                    val loadedSlots = mutableSetOf<Int>()
+                    withContext(Dispatchers.IO) {
+                        safeAudio { AudioBridge.nativeStartEngine() }
+                        safeAudio { AudioBridge.nativeSetMasterVolume(masterVolume) }
+                        layers.toList().forEach { layer ->
+                            // Primeiro silencia o slot; só habilita depois de confirmar o SF2.
+                            safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, false) }
+                            safeAudio { AudioBridge.nativeSetLayerVolume(layer.index, layer.volume) }
+                            safeAudio { AudioBridge.nativeSetLayerPan(layer.index, layer.pan) }
+                            safeAudio { AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones) }
+                            if (layer.soundPath.isNotBlank() && java.io.File(layer.soundPath).isFile) {
+                                safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath) }
+                                val loaded = runCatching { AudioBridge.nativeIsLayerSoundLoaded(layer.index) }.getOrDefault(false)
+                                if (loaded) {
+                                    safeAudio { AudioBridge.nativeSetLayerPreset(layer.index, layer.presetIndex) }
+                                    safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, layer.isEnabled) }
+                                    loadedSlots.add(layer.index)
+                                } else {
+                                    safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, "") }
+                                    failedSlots.add(layer.index)
+                                }
+                            } else {
+                                safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, "") }
+                                safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, false) }
+                                if (layer.soundError) failedSlots.add(layer.index)
+                            }
+                        }
+                    }
+                    loadedSlots.forEach { slot ->
+                        layers[slot] = layers[slot].copy(soundError = false)
+                    }
+                    failedSlots.forEach { slot ->
+                        val current = layers[slot]
+                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slot, "") }
+                        layers[slot] = current.copy(
+                            soundName = "SF2 não encontrado",
+                            soundPath = "",
+                            isEnabled = false,
+                            soundError = true
+                        )
+                    }
+                }
+
+                // Persistência com debounce: grava o snapshot fora da thread de UI.
+                LaunchedEffect(layers.toList(), selectedSlot, masterVolume, activeScreen) {
+                    delay(450)
+                    val snapshot = AppSessionSnapshot(
+                        layers = layers.toList(),
+                        selectedSlot = selectedSlot,
+                        masterVolume = masterVolume,
+                        activeScreen = activeScreen
+                    )
+                    withContext(Dispatchers.IO) {
+                        AppSessionPersistence.save(context, snapshot)
                     }
                 }
 
@@ -163,17 +258,58 @@ class MainActivity : ComponentActivity() {
                     if (slotIndex !in 0..7) return
                     if (tone == null) {
                         layers[slotIndex] = layers[slotIndex].copy(
-                            soundName = "Sinus / Base (Pronto)",
-                            soundPath = ""
+                            soundName = "Sem timbre",
+                            soundPath = "",
+                            isEnabled = false,
+                            soundError = false
                         )
-                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
+                        safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, false) }
+                        scope.launch(Dispatchers.IO) {
+                            safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
+                        }
                         return
                     }
+                    val assignedName = "${tone.displayName} (${tone.format})"
                     layers[slotIndex] = layers[slotIndex].copy(
-                        soundName = "${tone.displayName} (${tone.format})",
-                        soundPath = tone.internalPath
+                        soundName = assignedName,
+                        soundPath = tone.internalPath,
+                        isEnabled = true,
+                        presetIndex = 0,
+                        soundError = false
                     )
-                    safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
+                    safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, false) }
+                    scope.launch(Dispatchers.IO) {
+                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
+                        val loaded = runCatching { AudioBridge.nativeIsLayerSoundLoaded(slotIndex) }.getOrDefault(false)
+                        if (loaded) safeAudio { AudioBridge.nativeSetLayerPreset(slotIndex, 0) }
+                        withContext(Dispatchers.Main) {
+                            val enabledAfterLoad = loaded && layers[slotIndex].isEnabled
+                            if (!loaded) {
+                                safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
+                            }
+                            layers[slotIndex] = layers[slotIndex].copy(
+                                soundName = if (loaded) assignedName else "Falha ao carregar SF2",
+                                soundPath = if (loaded) tone.internalPath else "",
+                                isEnabled = enabledAfterLoad,
+                                soundError = !loaded
+                            )
+                            safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, enabledAfterLoad) }
+                        }
+                    }
+                }
+
+                fun toggleSlotIfReady(slotIndex: Int) {
+                    if (slotIndex !in 0..7) return
+                    val current = layers[slotIndex]
+                    val nextEnabled = !current.isEnabled
+                    if (nextEnabled) {
+                        val hasLoadedSound = current.soundPath.isNotBlank() &&
+                            !current.soundError &&
+                            runCatching { AudioBridge.nativeIsLayerSoundLoaded(slotIndex) }.getOrDefault(false)
+                        if (!hasLoadedSound) return
+                    }
+                    layers[slotIndex] = current.copy(isEnabled = nextEnabled)
+                    safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, nextEnabled) }
                 }
 
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
@@ -186,9 +322,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "SLOT_TOGGLE" -> {
                             if (isNoteOn || value0To127 >= 64) {
-                                val nextEnabled = !layers[sIdx].isEnabled
-                                layers[sIdx] = layers[sIdx].copy(isEnabled = nextEnabled)
-                                safeAudio { AudioBridge.nativeSetLayerEnabled(sIdx, nextEnabled) }
+                                toggleSlotIfReady(sIdx)
                             }
                         }
                         "SLOT_SEMITONE" -> {
@@ -255,6 +389,43 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val independentSingleFilePicker = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+                        scope.launch {
+                            val previousPaths = toneLibrary.map { it.internalPath }.toSet()
+                            val updated = SoundBankLoader.importSingleFile(context, uri) { prog -> importProgress = prog }
+                            toneLibrary.clear()
+                            toneLibrary.addAll(updated)
+                            val importedSf2 = updated.firstOrNull {
+                                it.internalPath !in previousPaths && it.format.equals("SF2", ignoreCase = true)
+                            } ?: updated.lastOrNull { it.format.equals("SF2", ignoreCase = true) }
+                            importedSf2?.let { applyIndependentTone(it) }
+                        }
+                    }
+                }
+
+                val independentFolderPicker = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocumentTree()
+                ) { treeUri ->
+                    if (treeUri != null) {
+                        try {
+                            context.contentResolver.takePersistableUriPermission(
+                                treeUri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            )
+                        } catch (_: Exception) {}
+                        scope.launch {
+                            val updated = SoundBankLoader.importFolderTree(context, treeUri) { prog -> importProgress = prog }
+                            toneLibrary.clear()
+                            toneLibrary.addAll(updated)
+                            updated.lastOrNull()?.let { applyIndependentTone(it) }
+                        }
+                    }
+                }
+
                 val folderTreePicker = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.OpenDocumentTree()
                 ) { treeUri ->
@@ -296,6 +467,8 @@ class MainActivity : ComponentActivity() {
                                 executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
                             }
                         },
+                        // Entrada externa permanece restrita aos 8 módulos principais.
+                        // Não encaminhar Note On/Off, CC ou Program Change ao canal independente.
                         onMidiNoteOn = { note, channel, velocity ->
                             lastMidiSummary = "Nota $note • Vel $velocity (Ch ${channel + 1})"
                             if (midiLearnArmed && velocity > 0) {
@@ -309,7 +482,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             } else {
                                 for (layer in layers) {
-                                    if (layer.isEnabled && layer.volume > 0.005f) {
+                                    if (layer.isEnabled && layer.volume > 0.005f && layer.soundPath.isNotBlank() && !layer.soundError) {
                                         safeAudio { AudioBridge.nativeNoteOn(layer.index, note, velocity) }
                                     }
                                 }
@@ -395,6 +568,7 @@ class MainActivity : ComponentActivity() {
                     color = OledPalette.Background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        AppAutoUpdateChecker()
                         TMTeclasStageScreen(
                                 midiStatus = midiStatus,
                                 lastMidiSummary = lastMidiSummary,
@@ -407,12 +581,11 @@ class MainActivity : ComponentActivity() {
                                 learnTargetAction = learnTargetAction,
                                 learnTargetSlot = learnTargetSlot,
                                 midiRules = midiRules.toList(),
+                                initialScreen = activeScreen,
+                                onScreenChanged = { activeScreen = it },
                                 onSelectSlot = { idx -> selectedSlot = idx.coerceIn(0, 7) },
                                 onToggleSlot = { idx ->
-                                    val s = idx.coerceIn(0, 7)
-                                    val next = !layers[s].isEnabled
-                                    layers[s] = layers[s].copy(isEnabled = next)
-                                    safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
+                                    toggleSlotIfReady(idx.coerceIn(0, 7))
                                 },
                                 onChangeSlotVolume = { idx, vol ->
                                     val s = idx.coerceIn(0, 7)
@@ -437,24 +610,42 @@ class MainActivity : ComponentActivity() {
                                 onTriggerQuickPad = { note, vel ->
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[selectedSlot]
-                                    if (!targetLayer.isEnabled) {
-                                        layers[selectedSlot] = targetLayer.copy(isEnabled = true)
-                                        safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
+                                    // Teclas/pads não atribuem timbre nem reativam slots vazios/desligados.
+                                    if (targetLayer.isEnabled && targetLayer.soundPath.isNotBlank() && !targetLayer.soundError) {
+                                        safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                     }
-                                    if (targetLayer.volume < 0.1f) {
-                                        layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
-                                        safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
-                                    }
-                                    safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
                                     safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
+                                },
+                                onTriggerIndependentNote = { note, vel ->
+                                    safeAudio { AudioBridge.nativeIndependentNoteOn(note, vel) }
+                                },
+                                onReleaseIndependentNote = { note ->
+                                    safeAudio { AudioBridge.nativeIndependentNoteOff(note) }
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
                                 },
                                 onImportFolder = {
                                     folderTreePicker.launch(null)
+                                },
+                                independentToneName = independentToneName,
+                                independentTonePath = independentTonePath,
+                                independentVolume = independentVolume,
+                                independentOctave = independentOctave,
+                                onSelectIndependentTone = { tone -> applyIndependentTone(tone) },
+                                onImportIndependentSingleFile = { independentSingleFilePicker.launch(arrayOf("*/*")) },
+                                onImportIndependentFolder = { independentFolderPicker.launch(null) },
+                                onIndependentVolumeChange = { value ->
+                                    independentVolume = value.coerceIn(0f, 1f)
+                                    independentPrefs.edit().putFloat("volume", independentVolume).apply()
+                                    safeAudio { AudioBridge.nativeSetIndependentVolume(independentVolume) }
+                                },
+                                onIndependentOctaveChange = { value ->
+                                    independentOctave = value.coerceIn(-2, 2)
+                                    independentPrefs.edit().putInt("octave", independentOctave).apply()
+                                    safeAudio { AudioBridge.nativeSetIndependentTranspose(independentOctave * 12) }
                                 },
                                 onSelectToneForSlot = { slotIdx, tone ->
                                     applyToneToSlot(slotIdx, tone)

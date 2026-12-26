@@ -222,51 +222,61 @@ private fun AlignedChannelFaderCard(
 
         Spacer(Modifier.height(6.dp))
 
-        // Trilho vertical do fader com arrasto suave
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .onSizeChanged { trackHeightPx = it.height.coerceAtLeast(1) }
-                .pointerInput(state.index, state.isMaster) {
-                    detectVerticalDragGestures { change, dragAmount ->
-                        change.consume()
-                        val deltaNorm = -dragAmount / trackHeightPx.toFloat()
-                        onVolumeChange((state.volume + deltaNorm).coerceIn(0f, 1f))
-                    }
-                },
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(8.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFF172232))
+        if (state.isMaster) {
+            ConsoleKnob(
+                label = "MASTER",
+                value = state.volume,
+                onValueChange = onVolumeChange,
+                accentColor = accentColor,
+                size = 54.dp,
+                valueText = "${(state.volume * 100f).toInt()}%"
             )
-
+        } else {
             Box(
                 modifier = Modifier
-                    .width(8.dp)
-                    .fillMaxHeight(animatedFill)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(activeBarColor.copy(alpha = 0.55f), activeBarColor)
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .onSizeChanged { trackHeightPx = it.height.coerceAtLeast(1) }
+                    .pointerInput(state.index, state.isMaster) {
+                        detectVerticalDragGestures { change, dragAmount ->
+                            change.consume()
+                            val deltaNorm = -dragAmount / trackHeightPx.toFloat()
+                            onVolumeChange((state.volume + deltaNorm).coerceIn(0f, 1f))
+                        }
+                    },
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(8.dp)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFF172232))
+                )
+    
+                Box(
+                    modifier = Modifier
+                        .width(8.dp)
+                        .fillMaxHeight(animatedFill)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(activeBarColor.copy(alpha = 0.55f), activeBarColor)
+                            )
                         )
-                    )
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.76f)
-                    .height(10.dp)
-                    .align(Alignment.BottomCenter)
-                    .offset(y = -((trackHeightPx * animatedFill).toInt() / 2).dp.coerceAtLeast(0.dp))
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(Color(0xFFF8FAFC))
-                    .border(1.dp, activeBarColor, RoundedCornerShape(5.dp))
-            )
+                )
+    
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.76f)
+                        .height(10.dp)
+                        .align(Alignment.BottomCenter)
+                        .offset(y = -((trackHeightPx * animatedFill).toInt() / 2).dp.coerceAtLeast(0.dp))
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Color(0xFFF8FAFC))
+                        .border(1.dp, activeBarColor, RoundedCornerShape(5.dp))
+                )
+            }
         }
 
         Spacer(Modifier.height(6.dp))
@@ -274,9 +284,9 @@ private fun AlignedChannelFaderCard(
         if (state.isMaster) {
             Box(
                 modifier = Modifier
-                    .size(12.dp)
+                    .size(7.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFF22C55E))
+                    .background(if (state.volume > 0.02f) Color(0xFF22C55E) else Color(0xFFEF4444))
             )
         } else {
             Box(

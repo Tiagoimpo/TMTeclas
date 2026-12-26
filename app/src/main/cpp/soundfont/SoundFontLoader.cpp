@@ -127,6 +127,15 @@ void SoundFontLoader::noteOff(int midiNote) {
 #endif
 }
 
+void SoundFontLoader::allNotesOff() {
+    std::lock_guard<std::mutex> lock(mutex_);
+#if TM_HAS_TSF
+    if (tsf_ != nullptr) {
+        tsf_note_off_all(tsf_);
+    }
+#endif
+}
+
 void SoundFontLoader::renderSamples(float* stereoBuffer, int numFrames) {
     if (stereoBuffer == nullptr || numFrames <= 0) return;
     std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);

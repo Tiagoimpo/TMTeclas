@@ -55,8 +55,8 @@ import androidx.compose.ui.window.Dialog
 data class StageSlotItem(
     val id: Int,
     val name: String,
-    val category: String = "TIMBRE",
-    val isActive: Boolean = true,
+    val category: String = "VAZIO",
+    val isActive: Boolean = false,
     val isMuted: Boolean = false,
     val isSolo: Boolean = false,
     val octave: Int = 0,
@@ -66,23 +66,21 @@ data class StageSlotItem(
 @Composable
 fun SlotsStageTab(
     modifier: Modifier = Modifier,
-    availableTimbres: List<String> = listOf(
-        "Stage Grand",
-        "Warm Pad",
-        "Bright Synth",
-        "Retro Lead",
-        "Electric Piano"
-    ),
+    availableTimbres: List<String> = emptyList(),
     onImportSoundFontForSlot: (Int) -> Unit = {},
     onSlotChanged: (StageSlotItem) -> Unit = {}
 ) {
     var slots by remember {
         mutableStateOf(
-            listOf(
-                StageSlotItem(id = 1, name = "Camada 1 — Piano", category = "PIANO", isActive = true, volume = 0.85f),
-                StageSlotItem(id = 2, name = "Camada 2 — Pad", category = "PAD", isActive = true, volume = 0.75f),
-                StageSlotItem(id = 3, name = "Camada 3 — Lead", category = "SYNTH", isActive = true, volume = 0.70f)
-            )
+            List(8) { index ->
+                StageSlotItem(
+                    id = index + 1,
+                    name = "SLOT ${String.format("%02d", index + 1)} — Sem timbre",
+                    category = "VAZIO",
+                    isActive = false,
+                    volume = 0.85f
+                )
+            }
         )
     }
     var pickerForSlotId by remember { mutableStateOf<Int?>(null) }
@@ -191,9 +189,9 @@ fun SlotsStageTab(
                             val nextId = (slots.maxOfOrNull { it.id } ?: 0) + 1
                             val newSlot = StageSlotItem(
                                 id = nextId,
-                                name = "Camada $nextId — Timbre",
-                                category = "SF2 / TIMBRE",
-                                isActive = true,
+                                name = "SLOT ${String.format("%02d", nextId)} — Sem timbre",
+                                category = "VAZIO",
+                                isActive = false,
                                 volume = 0.80f
                             )
                             slots = slots + newSlot
