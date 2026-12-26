@@ -25,35 +25,96 @@ data class AppUpdateInfo(
     val releaseNotes: String = ""
 )
 
-object ApkUpdater {
-    private const val UPDATE_MANIFEST_URL =
-        "https://github.com/Tiagoimpo/TMTeclas/releases/latest/download/update.json"
+class UpdateHttpException(
+    val statusCode: Int,
+    val endpoint: String
+) : Exception(
+    if (statusCode == 404) {
+        "HTTP 404: não existe uma release publicada com update.json. Publique uma versão pelo workflow Build TMTeclas APK."
+    } else {
+        "O servidor respondeu HTTP $statusCode."
+    }
+)
 
-    suspend fun checkForUpdate(): AppUpdateInfo? = withContext(Dispatchers.IO) {
-        val connection = (URL(UPDATE_MANIFEST_URL).openConnection() as HttpURLConnection).apply {
+class UpdateManifestException(message: String) : Exception(message)
+
+object ApkUpdater {
+    // Configuráveis por -PupdateManifestUrl=... e -PupdateReleaseApiUrl=...
+    private val manifestUrl get() = BuildConfig.UPDATE_MANIFEST_URL
+    private val releaseApiUrl get() = BuildConfig.UPDATE_RELEASE_API_URL
+
+    private data class HttpText(val status: Int, val body: String)
+
+    private fun requestText(endpoint: String, accept: String = "application/json"): HttpText {
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 15_000
             requestMethod = "GET"
-            setRequestProperty("Accept", "application/json")
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", accept)
             setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("User-Agent", "TMTeclas-Android-Updater")
         }
         try {
             val status = connection.responseCode
-            if (status !in 200..299) error("Não foi possível consultar as atualizações (HTTP $status).")
-            val json = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val manifest = JSONObject(json)
-            val remoteCode = manifest.getInt("versionCode")
-            val remoteName = manifest.getString("versionName")
-            val apkUrl = manifest.getString("apkUrl")
-            val releaseNotes = manifest.optString("notes", manifest.optString("releaseNotes", ""))
-            require(remoteCode > 0) { "Código de versão inválido no servidor." }
-            require(apkUrl.startsWith("https://")) { "Endereço do APK não é seguro." }
-
-            if (remoteCode <= BuildConfig.VERSION_CODE) null
-            else AppUpdateInfo(remoteCode, remoteName, apkUrl, releaseNotes)
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            return HttpText(status, body)
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun resolveManifestUrl(): String {
+        val primary = requestText(manifestUrl)
+        if (primary.status in 200..299) return manifestUrl
+        if (primary.status != HttpURLConnection.HTTP_NOT_FOUND) {
+            throw UpdateHttpException(primary.status, manifestUrl)
+        }
+
+        // Fallback: encontra o asset update.json da release mais recente pela API do GitHub.
+        val release = requestText(releaseApiUrl)
+        if (release.status !in 200..299) {
+            throw UpdateHttpException(release.status, releaseApiUrl)
+        }
+        val releaseJson = try {
+            JSONObject(release.body)
+        } catch (t: Throwable) {
+            throw UpdateManifestException("A API do GitHub retornou dados de release inválidos.")
+        }
+        val assets = releaseJson.optJSONArray("assets")
+        val manifestAsset = (0 until (assets?.length() ?: 0))
+            .mapNotNull { assets?.optJSONObject(it) }
+            .firstOrNull { it.optString("name") == "update.json" }
+            ?: throw UpdateManifestException("A última release existe, mas não contém o arquivo update.json.")
+        val assetUrl = manifestAsset.optString("browser_download_url")
+        if (!assetUrl.startsWith("https://")) {
+            throw UpdateManifestException("A release não informou um endereço HTTPS válido para update.json.")
+        }
+        return assetUrl
+    }
+
+    suspend fun checkForUpdate(): AppUpdateInfo? = withContext(Dispatchers.IO) {
+        val endpoint = resolveManifestUrl()
+        val response = requestText(endpoint)
+        if (response.status !in 200..299) throw UpdateHttpException(response.status, endpoint)
+        val manifest = try {
+            JSONObject(response.body)
+        } catch (t: Throwable) {
+            throw UpdateManifestException("O arquivo update.json da release está vazio ou inválido.")
+        }
+        val remoteCode = manifest.optInt("versionCode", -1)
+        val remoteName = manifest.optString("versionName")
+        val apkUrl = manifest.optString("apkUrl")
+        val releaseNotes = manifest.optString("notes", manifest.optString("releaseNotes", ""))
+        if (remoteCode <= 0 || remoteName.isBlank()) {
+            throw UpdateManifestException("O manifesto não contém versionCode/versionName válidos.")
+        }
+        if (!apkUrl.startsWith("https://")) {
+            throw UpdateManifestException("O manifesto não contém um endereço HTTPS válido para o APK.")
+        }
+        if (remoteCode <= BuildConfig.VERSION_CODE) null
+        else AppUpdateInfo(remoteCode, remoteName, apkUrl, releaseNotes)
     }
 
     suspend fun downloadApk(
