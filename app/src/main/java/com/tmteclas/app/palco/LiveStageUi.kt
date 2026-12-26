@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1194,7 +1195,7 @@ private fun TmTimbresConfigSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        androidx.compose.foundation.lazy.grid.items(folderOptions, key = { "folder:$it" }) { folder ->
+                        gridItems(folderOptions, key = { "folder:$it" }) { folder ->
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(7.dp))
@@ -1248,7 +1249,7 @@ private fun TmTimbresConfigSheet(
                             }
                         }
 
-                        androidx.compose.foundation.lazy.grid.items(visibleTones, key = { it.internalPath }) { item ->
+                        gridItems(visibleTones, key = { it.internalPath }) { item ->
                             val selected = activeSlot.soundPath == item.internalPath
                             val waiting = pendingTonePath == item.internalPath
                             Row(
