@@ -49,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -910,6 +911,14 @@ private fun TmTimbresConfigSheet(
     var currentToneFolder by remember { mutableStateOf("") }
     var pendingTonePath by remember { mutableStateOf<String?>(null) }
     var previewToken by remember { mutableIntStateOf(0) }
+
+    // Garante o Note Off mesmo se a biblioteca for fechada antes dos 650 ms.
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { AudioBridge.nativeNoteOff(9, 60) }
+            runCatching { AudioBridge.nativeSetLayerEnabled(9, false) }
+        }
+    }
 
     LaunchedEffect(previewToken) {
         if (previewToken > 0) {
