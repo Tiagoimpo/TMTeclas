@@ -208,3 +208,15 @@ Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 **Commit de código:** `57b7bd5c0edd4b27ca795ef39a28479f89ad03d9`.
+
+
+## Continuação — ajuste da Menu Bar e HOME — 26/12/2026
+
+- [x] Reduzida a opacidade do fundo da Menu Bar para diminuir a faixa escura sobre o palco.
+- [x] Compactados altura e espaçamento dos botões da barra horizontal.
+- [x] Corrigida a sobreposição entre o botão HOME e a Menu Bar quando posicionada no topo: a barra abre abaixo do HOME e o conteúdo reserva espaço adicional enquanto ela está aberta.
+- [ ] Aguardar build verde.
+- [ ] Validar no aparelho se HOME, Menu Bar, teclado e rodapé permanecem visíveis em retrato e paisagem; conferir também posições inferior e laterais.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+**Commit de código:** `cbcca71977791c68db13ed55e29f74fea0911461`.
