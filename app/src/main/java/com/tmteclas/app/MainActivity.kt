@@ -177,9 +177,10 @@ class MainActivity : ComponentActivity() {
                     }
                     failedSlots.forEach { slot ->
                         val current = layers[slot]
+                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slot, "") }
                         layers[slot] = current.copy(
                             soundName = "SF2 não encontrado",
-                            soundPath = current.soundPath,
+                            soundPath = "",
                             isEnabled = false,
                             soundError = true
                         )
@@ -230,15 +231,32 @@ class MainActivity : ComponentActivity() {
                         if (loaded) safeAudio { AudioBridge.nativeSetLayerPreset(slotIndex, 0) }
                         withContext(Dispatchers.Main) {
                             val enabledAfterLoad = loaded && layers[slotIndex].isEnabled
+                            if (!loaded) {
+                                safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
+                            }
                             layers[slotIndex] = layers[slotIndex].copy(
                                 soundName = if (loaded) assignedName else "Falha ao carregar SF2",
-                                soundPath = tone.internalPath,
+                                soundPath = if (loaded) tone.internalPath else "",
                                 isEnabled = enabledAfterLoad,
                                 soundError = !loaded
                             )
                             safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, enabledAfterLoad) }
                         }
                     }
+                }
+
+                fun toggleSlotIfReady(slotIndex: Int) {
+                    if (slotIndex !in 0..7) return
+                    val current = layers[slotIndex]
+                    val nextEnabled = !current.isEnabled
+                    if (nextEnabled) {
+                        val hasLoadedSound = current.soundPath.isNotBlank() &&
+                            !current.soundError &&
+                            runCatching { AudioBridge.nativeIsLayerSoundLoaded(slotIndex) }.getOrDefault(false)
+                        if (!hasLoadedSound) return
+                    }
+                    layers[slotIndex] = current.copy(isEnabled = nextEnabled)
+                    safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, nextEnabled) }
                 }
 
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
@@ -251,9 +269,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "SLOT_TOGGLE" -> {
                             if (isNoteOn || value0To127 >= 64) {
-                                val nextEnabled = !layers[sIdx].isEnabled
-                                layers[sIdx] = layers[sIdx].copy(isEnabled = nextEnabled)
-                                safeAudio { AudioBridge.nativeSetLayerEnabled(sIdx, nextEnabled) }
+                                toggleSlotIfReady(sIdx)
                             }
                         }
                         "SLOT_SEMITONE" -> {
@@ -477,10 +493,7 @@ class MainActivity : ComponentActivity() {
                                 onScreenChanged = { activeScreen = it },
                                 onSelectSlot = { idx -> selectedSlot = idx.coerceIn(0, 7) },
                                 onToggleSlot = { idx ->
-                                    val s = idx.coerceIn(0, 7)
-                                    val next = !layers[s].isEnabled
-                                    layers[s] = layers[s].copy(isEnabled = next)
-                                    safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
+                                    toggleSlotIfReady(idx.coerceIn(0, 7))
                                 },
                                 onChangeSlotVolume = { idx, vol ->
                                     val s = idx.coerceIn(0, 7)
