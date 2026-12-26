@@ -59,7 +59,12 @@ fun AppUpdateSettingsItem() {
                         if (update == null) status = "Você já está na versão mais recente."
                         else showConfirmation = true
                     } catch (t: Throwable) {
-                        status = "Não foi possível verificar atualizações. Verifique sua internet e tente novamente.\n${t.message ?: ""}"
+                        status = when (t) {
+                            is UpdateHttpException -> t.message ?: "Erro HTTP ao consultar atualizações."
+                            is java.io.IOException -> "Sem conexão com o servidor de atualizações. Verifique a internet e tente novamente."
+                            is UpdateManifestException -> "Erro no manifesto de atualização: ${t.message}"
+                            else -> "Falha ao verificar atualização: ${t.message ?: "erro desconhecido"}"
+                        }
                     } finally {
                         checking = false
                     }
