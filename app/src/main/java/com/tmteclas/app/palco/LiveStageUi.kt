@@ -920,6 +920,7 @@ private fun SecondIndependentKeyboardModal(
 
 @Composable
 private fun TmTimbresConfigSheet(
+    palette: StageThemePalette,
     activeSection: ConfigSection,
     onSelectSection: (ConfigSection) -> Unit,
     activeSlot: LayerUiState,
@@ -1027,11 +1028,11 @@ private fun TmTimbresConfigSheet(
     val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B111A)),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.5.dp, OledPalette.AccentAmber, RoundedCornerShape(12.dp))
+            .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp))
     ) {
         Column(
             modifier = Modifier
@@ -1047,7 +1048,7 @@ private fun TmTimbresConfigSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "TM TIMBRES",
-                        color = OledPalette.AccentAmber,
+                        color = palette.accentPrimary,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp
                     )
@@ -1056,13 +1057,13 @@ private fun TmTimbresConfigSheet(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(if (active) OledPalette.AccentAmber else OledPalette.SurfaceActive)
+                                .background(if (active) palette.accentPrimary else palette.surfaceElevated)
                                 .clickable { onSelectSection(sec) }
                                 .padding(horizontal = 9.dp, vertical = 5.dp)
                         ) {
                             Text(
                                 text = sec.label,
-                                color = if (active) Color.Black else OledPalette.TextPrimary,
+                                color = if (active) palette.background else palette.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
                             )
@@ -1071,7 +1072,7 @@ private fun TmTimbresConfigSheet(
                 }
 
                 IconButton(onClick = onClose, modifier = Modifier.size(28.dp).expandOnPress()) {
-                    Icon(Icons.Default.Close, contentDescription = "Fechar TM Timbres", tint = OledPalette.TextPrimary)
+                    Icon(Icons.Default.Close, contentDescription = "Fechar TM Timbres", tint = palette.textPrimary)
                 }
             }
 
@@ -1079,7 +1080,7 @@ private fun TmTimbresConfigSheet(
                 ConfigSection.TIMBRES -> {
                     Text(
                         text = "Pasta de Timbres • ${activeSlot.title} (${activeSlot.soundName})",
-                        color = OledPalette.TextPrimary,
+                        color = palette.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
@@ -1091,24 +1092,24 @@ private fun TmTimbresConfigSheet(
                         Button(
                             onClick = onImportSingleFile,
                             modifier = Modifier.weight(1f).expandOnPress(),
-                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(vertical = 6.dp)
                         ) {
-                            Icon(Icons.Default.UploadFile, contentDescription = null, tint = Color.Black, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Default.UploadFile, contentDescription = null, tint = palette.background, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Arquivo", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("Arquivo", color = palette.background, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                         Button(
                             onClick = onImportFolder,
                             modifier = Modifier.weight(1f).expandOnPress(),
-                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentGreen),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.accentActive),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(vertical = 6.dp)
                         ) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color.Black, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.background, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Pasta", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("Pasta", color = palette.background, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
 
@@ -1130,7 +1131,7 @@ private fun TmTimbresConfigSheet(
                     ) {
                         Text(
                             text = if (normalizedCurrentFolder.isBlank()) "BIBLIOTECA / RAIZ" else "BIBLIOTECA / $normalizedCurrentFolder",
-                            color = OledPalette.AccentCyan,
+                            color = palette.accentPrimary,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
@@ -1140,12 +1141,12 @@ private fun TmTimbresConfigSheet(
                         if (normalizedCurrentFolder.isNotBlank()) {
                             Text(
                                 "VOLTAR",
-                                color = OledPalette.TextPrimary,
+                                color = palette.textPrimary,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(OledPalette.SurfaceActive)
+                                    .background(palette.surfaceElevated)
                                     .clickable { currentToneFolder = normalizedCurrentFolder.substringBeforeLast('/', "") }
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                             )
@@ -1161,8 +1162,8 @@ private fun TmTimbresConfigSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .border(1.dp, OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                    .background(palette.surfaceElevated)
+                                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
                                     .clickable {
                                         currentToneFolder = listOf(normalizedCurrentFolder, folder).filter { it.isNotBlank() }.joinToString("/")
                                         pendingTonePath = null
@@ -1170,11 +1171,11 @@ private fun TmTimbresConfigSheet(
                                     .padding(9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = OledPalette.AccentAmber, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(folder, color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text(folder, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 Spacer(modifier = Modifier.weight(1f))
-                                Text("ABRIR", color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                                Text("ABRIR", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp)
                             }
                         }
 
@@ -1185,8 +1186,8 @@ private fun TmTimbresConfigSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (activeSlot.soundPath.isEmpty()) OledPalette.SurfaceActive else OledPalette.Background)
-                                    .border(1.dp, if (waiting) OledPalette.AccentAmber else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                    .background(if (activeSlot.soundPath.isEmpty()) palette.surfaceElevated else palette.background)
+                                    .border(1.dp, if (waiting) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
                                     .clickable {
                                         if (waiting) {
                                             onSelectToneForSlot(activeSlot.index, null)
@@ -1208,8 +1209,8 @@ private fun TmTimbresConfigSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Sinus / Base (Interno)", color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text(if (waiting) "CONFIRMAR" else "OUVIR", color = if (waiting) OledPalette.AccentAmber else OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Text("Sinus / Base (Interno)", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text(if (waiting) "CONFIRMAR" else "OUVIR", color = if (waiting) palette.accentPrimary else palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             }
                         }
 
@@ -1220,8 +1221,8 @@ private fun TmTimbresConfigSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (selected) OledPalette.SurfaceActive else OledPalette.Background)
-                                    .border(1.dp, if (waiting) OledPalette.AccentAmber else if (selected) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                    .background(if (selected) palette.surfaceElevated else palette.background)
+                                    .border(1.dp, if (waiting) palette.accentPrimary else if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
                                     .clickable {
                                         if (waiting) {
                                             onSelectToneForSlot(activeSlot.index, item)
@@ -1244,12 +1245,12 @@ private fun TmTimbresConfigSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = OledPalette.AccentCyan, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(15.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Column {
                                         Text(
                                             text = "${item.displayName} [${item.format}]",
-                                            color = OledPalette.TextPrimary,
+                                            color = palette.textPrimary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             maxLines = 1,
@@ -1258,7 +1259,7 @@ private fun TmTimbresConfigSheet(
                                         )
                                         Text(
                                             text = item.folderPath,
-                                            color = OledPalette.TextSecondary,
+                                            color = palette.textSecondary,
                                             fontSize = 9.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1267,7 +1268,7 @@ private fun TmTimbresConfigSheet(
                                 }
                                 Text(
                                     if (waiting) "CONFIRMAR" else "OUVIR",
-                                    color = if (waiting) OledPalette.AccentAmber else OledPalette.AccentGreen,
+                                    color = if (waiting) palette.accentPrimary else palette.accentActive,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 9.sp
                                 )
@@ -1288,7 +1289,7 @@ private fun TmTimbresConfigSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { expandMidiSection = !expandMidiSection }
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
@@ -1299,13 +1300,13 @@ private fun TmTimbresConfigSheet(
                         ) {
                             Text(
                                 "MIDI • $midiStatus",
-                                color = OledPalette.AccentCyan,
+                                color = palette.accentPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             )
                             Text(
                                 if (expandMidiSection) "▼ Fechar" else "▶ Abrir",
-                                color = OledPalette.TextSecondary,
+                                color = palette.textSecondary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
                             )
@@ -1322,7 +1323,7 @@ private fun TmTimbresConfigSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                        .background(if (active) palette.accentPrimary else palette.surfaceElevated)
                                         .clickable {
                                             selectedController = ctrl
                                             val selectedId = Regex("""\(ID (\d+)\)$""")
@@ -1333,50 +1334,50 @@ private fun TmTimbresConfigSheet(
                                 ) {
                                     Text(
                                         text = ctrl,
-                                        color = if (active) Color.Black else OledPalette.TextPrimary,
+                                        color = if (active) palette.background else palette.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.sp
                                     )
                                 }
                             }
                             IconButton(onClick = onRescanMidi, modifier = Modifier.size(28.dp).expandOnPress()) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Rescanear MIDI", tint = OledPalette.AccentCyan)
+                                Icon(Icons.Default.Refresh, contentDescription = "Rescanear MIDI", tint = palette.accentPrimary)
                             }
                         }
 
                         }
 
-                        Text("MIDI OUT • ENVIO PARA EQUIPAMENTO EXTERNO", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("CANAL MIDI ${midiOutChannel + 1}", color = OledPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("MIDI OUT • ENVIO PARA EQUIPAMENTO EXTERNO", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("CANAL MIDI ${midiOutChannel + 1}", color = palette.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (ch in 0..15) {
                                 val active = midiOutChannel == ch
                                 Box(
                                     modifier = Modifier.clip(RoundedCornerShape(5.dp))
-                                        .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                        .background(if (active) palette.accentPrimary else palette.surfaceElevated)
                                         .clickable { midiOutChannel = ch }
                                         .padding(horizontal = 7.dp, vertical = 5.dp)
                                 ) {
-                                    Text("${ch + 1}", color = if (active) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text("${ch + 1}", color = if (active) palette.background else palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("BANK $midiOutBank", color = OledPalette.TextPrimary, fontSize = 9.sp)
-                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutBank = (midiOutBank - 1).coerceAtLeast(0) }.padding(7.dp)) { Text("−", color = OledPalette.TextPrimary) }
-                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutBank = (midiOutBank + 1).coerceAtMost(16383) }.padding(7.dp)) { Text("+", color = OledPalette.TextPrimary) }
+                            Text("BANK $midiOutBank", color = palette.textPrimary, fontSize = 9.sp)
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable { midiOutBank = (midiOutBank - 1).coerceAtLeast(0) }.padding(7.dp)) { Text("−", color = palette.textPrimary) }
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable { midiOutBank = (midiOutBank + 1).coerceAtMost(16383) }.padding(7.dp)) { Text("+", color = palette.textPrimary) }
                             Spacer(Modifier.width(8.dp))
-                            Text("PROGRAM ${midiOutProgram + 1}", color = OledPalette.TextPrimary, fontSize = 9.sp)
-                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutProgram = (midiOutProgram - 1).coerceAtLeast(0) }.padding(7.dp)) { Text("−", color = OledPalette.TextPrimary) }
-                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutProgram = (midiOutProgram + 1).coerceAtMost(127) }.padding(7.dp)) { Text("+", color = OledPalette.TextPrimary) }
+                            Text("PROGRAM ${midiOutProgram + 1}", color = palette.textPrimary, fontSize = 9.sp)
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable { midiOutProgram = (midiOutProgram - 1).coerceAtLeast(0) }.padding(7.dp)) { Text("−", color = palette.textPrimary) }
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable { midiOutProgram = (midiOutProgram + 1).coerceAtMost(127) }.padding(7.dp)) { Text("+", color = palette.textPrimary) }
                         }
                         Button(
                             onClick = { onSendMidiBankProgram(midiOutBank, midiOutProgram, midiOutChannel) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary),
                             contentPadding = PaddingValues(vertical = 6.dp)
-                        ) { Text("ENVIAR BANK SELECT + PROGRAM CHANGE", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
-                        Text("PITCH BEND • ${midiOutPitch - 8192}", color = OledPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        ) { Text("ENVIAR BANK SELECT + PROGRAM CHANGE", color = palette.background, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                        Text("PITCH BEND • ${midiOutPitch - 8192}", color = palette.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(onClick = { midiOutPitch = 0; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("− MÁX", fontSize = 9.sp) }
                             Button(onClick = { midiOutPitch = 8192; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("CENTRO", fontSize = 9.sp) }
@@ -1387,7 +1388,7 @@ private fun TmTimbresConfigSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { expandAudioSection = !expandAudioSection }
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
@@ -1398,13 +1399,13 @@ private fun TmTimbresConfigSheet(
                         ) {
                             Text(
                                 "ÁUDIO • ${if (hasUsbAudioDevice) "Placa Priorizada" else "Padrão"}",
-                                color = OledPalette.AccentGreen,
+                                color = palette.accentActive,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             )
                             Text(
                                 if (expandAudioSection) "▼ Fechar" else "▶ Abrir",
-                                color = OledPalette.TextSecondary,
+                                color = palette.textSecondary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
                             )
@@ -1412,12 +1413,12 @@ private fun TmTimbresConfigSheet(
                     }
                     Text(
                         defaultAudioBanner,
-                        color = if (hasUsbAudioDevice) OledPalette.AccentGreen else OledPalette.AccentAmber,
+                        color = if (hasUsbAudioDevice) palette.accentActive else palette.accentPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 10.sp
                     )
                     if (expandAudioSection) {
-                        Text("PLACA / SAÍDA DE ÁUDIO", color = OledPalette.AccentGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("PLACA / SAÍDA DE ÁUDIO", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1427,13 +1428,13 @@ private fun TmTimbresConfigSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(if (active) OledPalette.AccentGreen else OledPalette.SurfaceActive)
+                                        .background(if (active) palette.accentActive else palette.surfaceElevated)
                                         .clickable { selectedAudioDevice = dev }
                                         .padding(horizontal = 9.dp, vertical = 5.dp)
                                 ) {
                                     Text(
                                         text = dev,
-                                        color = if (active) Color.Black else OledPalette.TextPrimary,
+                                        color = if (active) palette.background else palette.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.sp
                                     )
@@ -1441,7 +1442,7 @@ private fun TmTimbresConfigSheet(
                             }
                         }
 
-                        Text("LATÊNCIA DO MOTOR DE ÁUDIO", color = OledPalette.AccentAmber, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("LATÊNCIA DO MOTOR DE ÁUDIO", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1451,13 +1452,13 @@ private fun TmTimbresConfigSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(if (active) OledPalette.AccentAmber else OledPalette.SurfaceActive)
+                                        .background(if (active) palette.accentPrimary else palette.surfaceElevated)
                                         .clickable { selectedLatency = lat }
                                         .padding(horizontal = 9.dp, vertical = 5.dp)
                                 ) {
                                     Text(
                                         text = lat,
-                                        color = if (active) Color.Black else OledPalette.TextPrimary,
+                                        color = if (active) palette.background else palette.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.sp
                                     )
@@ -1465,7 +1466,7 @@ private fun TmTimbresConfigSheet(
                             }
                         }
 
-                        Text("QUALIDADE MÁXIMA (SAMPLE RATE & POLIFONIA)", color = OledPalette.AccentPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("QUALIDADE MÁXIMA (SAMPLE RATE & POLIFONIA)", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1475,13 +1476,13 @@ private fun TmTimbresConfigSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(if (active) OledPalette.AccentPurple else OledPalette.SurfaceActive)
+                                        .background(if (active) palette.accentPrimary else palette.surfaceElevated)
                                         .clickable { selectedQuality = qual }
                                         .padding(horizontal = 9.dp, vertical = 5.dp)
                                 ) {
                                     Text(
                                         text = qual,
-                                        color = if (active) Color.White else OledPalette.TextPrimary,
+                                        color = if (active) palette.textPrimary else palette.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.sp
                                     )
@@ -1490,9 +1491,9 @@ private fun TmTimbresConfigSheet(
                         }
 
                         } // fecha if (expandAudioSection)
-                    HorizontalDivider(color = OledPalette.BorderSubtle)
+                    HorizontalDivider(color = palette.border)
 
-                        Text("MIDI LEARN ($lastMidiSummary)", color = OledPalette.TextSecondary, fontSize = 9.sp)
+                        Text("MIDI LEARN ($lastMidiSummary)", color = palette.textSecondary, fontSize = 9.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1502,11 +1503,11 @@ private fun TmTimbresConfigSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                        .background(if (active) palette.accentPrimary else palette.surfaceElevated)
                                         .clickable { selectedAction = act }
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
-                                    Text(act, color = if (active) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text(act, color = if (active) palette.background else palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1520,11 +1521,11 @@ private fun TmTimbresConfigSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (active) OledPalette.AccentGreen else OledPalette.SurfaceActive)
+                                        .background(if (active) palette.accentActive else palette.surfaceElevated)
                                         .clickable { selectedTargetSlot = s }
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
-                                    Text("Slot ${s + 1}", color = if (active) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text("Slot ${s + 1}", color = if (active) palette.background else palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1536,14 +1537,14 @@ private fun TmTimbresConfigSheet(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (midiLearnArmed) OledPalette.AccentAmber else OledPalette.AccentGreen
+                                containerColor = if (midiLearnArmed) palette.accentPrimary else palette.accentActive
                             ),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(vertical = 5.dp)
                         ) {
                             Text(
                                 text = if (midiLearnArmed) "OUVINDO CONTROLE... (CANCELAR)" else "ATIVAR MIDI LEARN",
-                                color = Color.Black,
+                                color = palette.background,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
                             )
@@ -1554,20 +1555,20 @@ private fun TmTimbresConfigSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(OledPalette.Background)
+                                    .background(palette.background)
                                     .padding(horizontal = 8.dp, vertical = 5.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "${rule.controlType} ${rule.controlNumber} -> ${rule.targetAction} [S${rule.slotIndex + 1}]",
-                                    color = OledPalette.TextPrimary,
+                                    color = palette.textPrimary,
                                     fontSize = 10.sp,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
                                     text = "Remover",
-                                    color = OledPalette.AccentRed,
+                                    color = palette.danger,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.clickable { onDeleteMidiRule(rule.id) }
@@ -1970,6 +1971,7 @@ fun TMTeclasStageScreen(
 
         if (tmTimbresExpanded) {
             TmTimbresConfigSheet(
+                palette = palette,
                 activeSection = activeConfigSection,
                 onSelectSection = { activeConfigSection = it },
                 activeSlot = activeSlot,

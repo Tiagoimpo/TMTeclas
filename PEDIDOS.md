@@ -312,3 +312,13 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [ ] Aguardar build verde e validar os 10 temas no aparelho.
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+
+### Tematização do painel TM Timbres — 26/12/2026
+
+- [ ] O painel TM Timbres recebe a paleta ativa dos 10 temas.
+- [ ] Cores fixas de fundo, cartões, botões, textos e estados de MIDI Learn são substituídas por cores da paleta.
+- [ ] Preservadas importação de arquivos/pastas, biblioteca e pastas de timbres, seleção de timbres, MIDI IN/OUT, Bank Select, Program Change, Pitch Bend, áudio e MIDI Learn.
+- [ ] Aguardar build verde; validar visualmente todos os temas no aparelho.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
