@@ -451,3 +451,17 @@ Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
 - [x] Artefato `TMTeclas-debug-apk`, ID `17930705719`, SHA-256 `20020cee1d2d25b21624357c2ac8f82437becc9345efdff0d65d2bbfe48fef0a`.
 - [ ] Validar no aparelho o arraste, os limites e a restauração da posição após fechar/reabrir, em retrato e paisagem.
 - [ ] Glide/Legato por arraste continua pendente; implementar de forma opcional somente no Segundo Teclado, preservando o teclado principal.
+
+
+### Glide/Legato por arraste — build 665 — 26/12/2026
+
+- [x] Implementado modo de glide/legato por toque contínuo exclusivamente no Segundo Teclado (layer 8 / canal interno 09).
+- [x] Ao deslizar entre teclas brancas e pretas, a nota anterior recebe Note Off antes do Note On da nova nota.
+- [x] Ao levantar ou cancelar o gesto, a nota ativa é liberada para evitar nota presa.
+- [x] O teclado principal mantém o comportamento de toque individual; áudio engine, timbres e roteamento MIDI não foram alterados.
+- [x] Build 665 aprovado no GitHub Actions: run 51995745155, commit `abc33698e733b80b73c081151f4a6649caecfc04`.
+- [x] Artefato `TMTeclas-debug-apk`, ID `17930212460`, tamanho 17.496.496 bytes, SHA-256 `553d4400b6d244ad6740c4e3c78e6f75c6b19574b574bd46699ff83989faf0f7`.
+- [ ] Testar no aparelho o arraste contínuo entre teclas brancas/pretas, a transição Note Off/Note On e a liberação ao levantar/cancelar o toque.
+- [ ] Testar em conjunto com o posicionamento ajustável, em retrato e paisagem.
+
+**Status:** implementação e compilação concluídas; validação física ainda pendente. O build verde não comprova o comportamento no aparelho.
