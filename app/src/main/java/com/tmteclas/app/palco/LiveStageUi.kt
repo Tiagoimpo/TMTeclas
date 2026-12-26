@@ -1678,17 +1678,21 @@ private fun ModulesAndFadersScreen(
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     val palette = OledPalette
     val deviceConfiguration = LocalConfiguration.current
-    val moduleCardWidth = if (deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-        ((deviceConfiguration.screenWidthDp.dp - 52.dp) / 5).coerceAtLeast(64.dp)
+    val isLandscape = deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val moduleCardWidth = if (isLandscape) {
+        ((deviceConfiguration.screenWidthDp.dp - 48.dp) / 5).coerceIn(76.dp, 112.dp)
     } else {
-        104.dp
+        ((deviceConfiguration.screenWidthDp.dp - 44.dp) / 3).coerceIn(92.dp, 112.dp)
     }
+    val screenPadding = if (isLandscape) 6.dp else 10.dp
+    val sectionSpacing = if (isLandscape) 6.dp else 10.dp
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.fillMaxSize().background(palette.Background).padding(screenPadding), verticalArrangement = Arrangement.spacedBy(sectionSpacing)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(palette.SurfaceActive).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
                     Text("VOLTAR", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
+                Text("MÓDULOS / FADERS", color = palette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
             }
             Row(modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 layers.sortedBy { it.index }.forEach { layer ->
