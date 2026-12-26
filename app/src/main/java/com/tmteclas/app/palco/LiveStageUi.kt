@@ -2348,7 +2348,7 @@ fun TMTeclasStageScreen(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
+                        .fillMaxHeight(),
                         
                     horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 1.dp)
                 ) {
