@@ -220,3 +220,16 @@ Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 **Commit de código:** `cbcca71977791c68db13ed55e29f74fea0911461`.
+
+
+## Ajuste visual — Segundo Teclado independente — 26/12/2026
+
+- [x] Removido o espaço vazio artificial antes do piano do Segundo Teclado.
+- [x] Posicionado o piano na parte inferior da área disponível, centralizado horizontalmente.
+- [x] Adicionada rolagem vertical ao conteúdo do modal para telas menores, preservando os controles e callbacks existentes.
+- [x] Build Debug APK aprovado no GitHub Actions: run **51894522980** (build **629**), commit `5a711b27be6a8ba334a90958ea4c316f196e6a97`.
+- [ ] Validar no aparelho em retrato e paisagem: posição do piano, rolagem, controles e ausência de sobreposição.
+- [ ] Confirmar que altura, quantidade de teclas, oitava, timbre, volume, Sustain e Pitch Bend continuam funcionando após a alteração.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+**Observação:** compilação aprovada; teste visual e funcional no aparelho ainda não realizado.
