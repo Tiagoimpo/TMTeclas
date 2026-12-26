@@ -32,6 +32,9 @@ class MidiControllerManager(
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
     private val midiInputPorts = mutableListOf<MidiInputPort>()
+    private var connectionGeneration: Long = 0L
+    private var connectedDeviceId: Int? = null
+    private var isStarted: Boolean = false
 
     // O Android pode dividir o fluxo MIDI em vários onSend(). Mantemos o estado
     // entre pacotes para suportar running status e mensagens incompletas.
@@ -231,6 +234,13 @@ class MidiControllerManager(
             onControllerStatusChange("MIDI indisponível neste aparelho")
             return
         }
+        synchronized(this) {
+            if (isStarted) {
+                mainHandler.post { scanAndConnect() }
+                return
+            }
+            isStarted = true
+        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 mgr.registerDeviceCallback(
@@ -242,7 +252,8 @@ class MidiControllerManager(
                 @Suppress("DEPRECATION")
                 mgr.registerDeviceCallback(deviceCallback, mainHandler)
             }
-        } catch (_: Exception) {
+        } catch (ex: Exception) {
+            Log.w("TMTeclasMidi", "Falha ao registrar callback MIDI", ex)
         }
         scanAndConnect()
     }
@@ -258,11 +269,38 @@ class MidiControllerManager(
 
         val target = devices.firstOrNull { it.outputPortCount > 0 || it.inputPortCount > 0 }
         if (target == null) {
-            synchronized(this) { midiInputPorts.clear() }
-            openDevice?.close()
-            openDevice = null
+            val oldDevice: android.media.midi.MidiDevice?
+            val oldPorts: List<MidiInputPort>
+            synchronized(this) {
+                connectionGeneration++
+                oldDevice = openDevice
+                oldPorts = midiInputPorts.toList()
+                midiInputPorts.clear()
+                openDevice = null
+                connectedDeviceId = null
+            }
+            oldPorts.forEach { runCatching { it.close() } }
+            runCatching { oldDevice?.close() }
             onControllerStatusChange("Controlador MIDI desconectado")
             return
+        }
+
+        val alreadyConnected = synchronized(this) {
+            isStarted && connectedDeviceId == target.id && openDevice != null
+        }
+        if (alreadyConnected) return
+
+        val generation = synchronized(this) {
+            connectionGeneration++
+            val token = connectionGeneration
+            val oldPorts = midiInputPorts.toList()
+            midiInputPorts.clear()
+            val oldDevice = openDevice
+            openDevice = null
+            connectedDeviceId = null
+            oldPorts.forEach { runCatching { it.close() } }
+            runCatching { oldDevice?.close() }
+            token
         }
 
         val props = target.properties
@@ -270,54 +308,77 @@ class MidiControllerManager(
             ?: props.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
             ?: "Controlador MIDI"
 
-        if (target.outputPortCount <= 0 && target.inputPortCount <= 0) {
-            onControllerStatusChange("$label detectado (sem portas MIDI)")
-            return
-        }
-
         mgr.openDevice(target, { device ->
             if (device == null) {
-                mainHandler.post { onControllerStatusChange("Falha ao abrir $label") }
+                mainHandler.post {
+                    val stillCurrent = synchronized(this) {
+                        isStarted && connectionGeneration == generation
+                    }
+                    if (stillCurrent) onControllerStatusChange("Falha ao abrir $label")
+                }
                 return@openDevice
             }
-            synchronized(this@MidiControllerManager) { midiInputPorts.clear() }
-            openDevice?.close()
-            openDevice = device
 
-            var boundPorts = 0
-            for (portIndex in 0 until target.outputPortCount) {
-                val outPort = device.openOutputPort(portIndex)
-                if (outPort != null) {
-                    outPort.connect(portReceiver)
-                    boundPorts++
+            val stillCurrent = synchronized(this) {
+                if (!isStarted || connectionGeneration != generation) {
+                    false
+                } else {
+                    openDevice = device
+                    connectedDeviceId = target.id
+                    var boundPorts = 0
+                    for (portIndex in 0 until target.outputPortCount) {
+                        val outPort = device.openOutputPort(portIndex)
+                        if (outPort != null) {
+                            outPort.connect(portReceiver)
+                            boundPorts++
+                        }
+                    }
+                    var midiOutPorts = 0
+                    for (portIndex in 0 until target.inputPortCount) {
+                        val inPort = device.openInputPort(portIndex)
+                        if (inPort != null) {
+                            midiInputPorts.add(inPort)
+                            midiOutPorts++
+                        }
+                    }
+                    mainHandler.post {
+                        val stillActive = synchronized(this) {
+                            isStarted && connectionGeneration == generation && openDevice === device
+                        }
+                        if (stillActive) {
+                            onControllerStatusChange("MIDI: $label • Entrada $boundPorts • Saída $midiOutPorts")
+                        }
+                    }
+                    true
                 }
             }
-
-            var midiOutPorts = 0
-            for (portIndex in 0 until target.inputPortCount) {
-                val inPort = device.openInputPort(portIndex)
-                if (inPort != null) {
-                    synchronized(this@MidiControllerManager) { midiInputPorts.add(inPort) }
-                    midiOutPorts++
-                }
-            }
-
-            mainHandler.post {
-                onControllerStatusChange("MIDI: $label • Entrada $boundPorts • Saída $midiOutPorts")
-            }
+            if (!stillCurrent) runCatching { device.close() }
         }, mainHandler)
     }
 
     fun stop() {
-        try {
-            // Evita notas presas no equipamento externo ao sair da tela/app.
-            sendAllNotesOff()
-            midiManager?.unregisterDeviceCallback(deviceCallback)
-            synchronized(this) { midiInputPorts.clear() }
-            openDevice?.close()
+        sendAllNotesOff()
+        val oldDevice: android.media.midi.MidiDevice?
+        val oldPorts: List<MidiInputPort>
+        val wasStarted: Boolean
+        synchronized(this) {
+            wasStarted = isStarted
+            isStarted = false
+            connectionGeneration++
+            oldDevice = openDevice
+            oldPorts = midiInputPorts.toList()
+            midiInputPorts.clear()
             openDevice = null
-        } catch (ex: Exception) {
-            Log.w("TMTeclasMidi", "Erro ao encerrar MIDI", ex)
+            connectedDeviceId = null
         }
+        if (wasStarted) {
+            try {
+                midiManager?.unregisterDeviceCallback(deviceCallback)
+            } catch (ex: Exception) {
+                Log.w("TMTeclasMidi", "Erro ao remover callback MIDI", ex)
+            }
+        }
+        oldPorts.forEach { runCatching { it.close() } }
+        runCatching { oldDevice?.close() }
     }
 }
