@@ -132,7 +132,15 @@ float OboeAudioStream::getMasterVolume() const {
 
 void OboeAudioStream::setLayerEnabled(int slot, bool enabled) {
     if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
-    layerEnabled_[static_cast<size_t>(slot)].store(enabled);
+    const size_t index = static_cast<size_t>(slot);
+    layerEnabled_[index].store(enabled);
+    if (!enabled) {
+        // Evita que notas sustentadas fiquem congeladas e reapareçam ao reativar o slot.
+        sfLoaders_[index].allNotesOff();
+        for (auto& note : transposedNotes_[index]) {
+            note.store(0);
+        }
+    }
 }
 
 void OboeAudioStream::setLayerVolume(int slot, float volume) {
