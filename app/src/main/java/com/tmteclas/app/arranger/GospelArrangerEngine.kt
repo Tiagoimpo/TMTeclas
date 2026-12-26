@@ -160,7 +160,7 @@ class GospelArrangerEngine(
     fun resetClock() { bar = 1L }
 
     fun clock(stepInBar: Int): ArrangerClock {
-        val stepsPerBeat = 4
+        val stepsPerBeat = if (style.denominator == 8) 2 else 4
         val beat = (stepInBar / stepsPerBeat).coerceIn(0, style.numerator - 1)
         return ArrangerClock(bpm, style.numerator, style.denominator, bar, beat + 1, stepInBar % stepsPerBeat + 1)
     }
