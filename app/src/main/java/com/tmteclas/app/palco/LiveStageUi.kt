@@ -543,6 +543,7 @@ private fun SecondIndependentKeyboardModal(
 
     // A transposição é aplicada uma única vez no canal nativo dedicado.
     val startNote = 48
+    val independentSf2Library = toneLibrary.filter { it.format.equals("SF2", ignoreCase = true) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -651,7 +652,7 @@ private fun SecondIndependentKeyboardModal(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = if (showTonePicker) "Fechar Timbres" else "Escolher Timbre (${toneLibrary.size})",
+                            text = if (showTonePicker) "Fechar Timbres" else "Escolher SF2 (${independentSf2Library.size})",
                             color = OledPalette.AccentPurple,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
@@ -728,7 +729,7 @@ private fun SecondIndependentKeyboardModal(
                                     Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
+                            items(independentSf2Library, key = { it.internalPath }) { tone ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
