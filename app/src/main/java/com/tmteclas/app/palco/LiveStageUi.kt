@@ -543,12 +543,12 @@ private fun SecondIndependentKeyboardModal(
     }
     val screenConfiguration = LocalConfiguration.current
     val density = LocalDensity.current.density
+    val maxKeyboardOffsetX = (screenConfiguration.screenWidthDp * 0.05f).coerceAtLeast(12f)
+    val maxKeyboardOffsetY = (screenConfiguration.screenHeightDp * 0.18f).coerceIn(48f, 140f)
     LaunchedEffect(screenConfiguration.screenWidthDp, screenConfiguration.screenHeightDp) {
         keyboardOffsetX = keyboardOffsetX.coerceIn(-maxKeyboardOffsetX, maxKeyboardOffsetX)
         keyboardOffsetY = keyboardOffsetY.coerceIn(-maxKeyboardOffsetY, maxKeyboardOffsetY)
     }
-    val maxKeyboardOffsetX = (screenConfiguration.screenWidthDp * 0.05f).coerceAtLeast(12f)
-    val maxKeyboardOffsetY = (screenConfiguration.screenHeightDp * 0.18f).coerceIn(48f, 140f)
     var keyFormat by remember(secondKeyboardPrefs) {
         mutableStateOf(runCatching {
             KeyFormat.valueOf(secondKeyboardPrefs.getString("key_format", KeyFormat.STAGE_LED.name) ?: KeyFormat.STAGE_LED.name)
