@@ -384,6 +384,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(
+                    selectedSlot,
+                    layers[selectedSlot].soundName,
+                    layers[selectedSlot].isEnabled,
+                    layers[selectedSlot].volume
+                ) {
+                    val activeLayer = layers[selectedSlot]
+                    midiManager.updateLaunchkeyDisplay(
+                        slot = selectedSlot,
+                        toneName = activeLayer.soundName,
+                        enabled = activeLayer.isEnabled,
+                        volume = activeLayer.volume
+                    )
+                }
+
                 val crashFile = java.io.File(filesDir, "tmteclas_crash.txt")
                 var diagText by remember {
                     mutableStateOf(

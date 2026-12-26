@@ -490,3 +490,19 @@ Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
 - [ ] Tratar e validar erros de rede/download e retorno das configurações de instalação sem travar a abertura do sintetizador.
 
 **Status:** implementação, compilação e publicação concluídas no build 679; teste físico e validação do fluxo de instalação ainda pendentes. A instalação silenciosa não é permitida pelo fluxo normal de APK do Android.
+
+
+## Integração OLED Novation Launchkey MK4 — 26/12/2026
+
+Pedido:
+- [ ] Identificar a porta USB MIDI DAW In/Out e reservar essa interface para controle/SysEx; preservar o roteamento atual de notas, CC, Program Change e Pitch Bend pela interface MIDI convencional.
+- [ ] Reconhecer cabeçalho SysEx regular `F0 00 20 29 02 14` e Mini `F0 00 20 29 02 13`.
+- [ ] Entrar no modo DAW ao conectar/ativar (`9F 0C 7F`) e sair ao encerrar/desconectar (`9F 0C 00`).
+- [ ] Atualizar OLED em duas linhas com debounce de aproximadamente 80 ms ao selecionar canal ou mover fader: linha 1 `F1 • NOME_TIMBRE_CURTO` (ou MUTE); linha 2 volume/estado ON/OFF.
+- [ ] Configurar display estacionário de duas linhas (target 20h, arrangement 1), preencher os campos e acionar o display; limpar ao encerrar.
+- [ ] Fallback seguro quando a porta DAW ou SysEx não existir/falhar, sem afetar notas, CC ou áudio.
+- [ ] Build verde e teste físico em Launchkey MK4 regular e Mini, incluindo desconexão e encerramento.
+
+**Arquivos:** `midi/MidiControllerManager.kt`, novo `midi/LaunchkeyMk4Display.kt`, `MainActivity.kt` e `PEDIDOS.md`.
+
+**Status:** implementação em andamento; build e validação em hardware pendentes. Build verde não comprova comunicação física.

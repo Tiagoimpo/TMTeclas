@@ -40,6 +40,13 @@ class MidiControllerManager(
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
     private val midiInputPorts = mutableListOf<MidiInputPort>()
+    // Porta de entrada do dispositivo reservada à interface DAW do Launchkey MK4.
+    // Notas/CC continuam sendo enviados apenas pelas portas MIDI convencionais.
+    private var dawInputPort: MidiInputPort? = null
+    private var isLaunchkeyMk4: Boolean = false
+    private var dawModeActive: Boolean = false
+    @Volatile private var launchkeySysExAvailable: Boolean = false
+    private val launchkeyDisplay = LaunchkeyMk4Display(::sendDawSysEx)
     private var connectionGeneration: Long = 0L
     private var connectedDeviceId: Int? = null
     private var isStarted: Boolean = false
@@ -188,6 +195,59 @@ class MidiControllerManager(
         }
     }
 
+    private fun sendDawMessage(bytes: ByteArray): Boolean {
+        synchronized(this) {
+            val port = dawInputPort ?: return false
+            return try {
+                port.send(bytes, 0, bytes.size, System.nanoTime())
+                true
+            } catch (ex: Exception) {
+                Log.w("TMTeclasMidi", "Porta DAW do Launchkey indisponível", ex)
+                false
+            }
+        }
+    }
+
+    private fun sendDawSysEx(bytes: ByteArray): Boolean {
+        if (!launchkeySysExAvailable) return false
+        val sent = sendDawMessage(bytes)
+        if (!sent) {
+            launchkeySysExAvailable = false
+            launchkeyDisplay.setAvailable(false)
+            Log.w("TMTeclasMidi", "SysEx do Launchkey indisponível; display desativado.")
+        }
+        return sent
+    }
+
+    private fun enterLaunchkeyDawMode(modelHeader: Int) {
+        launchkeySysExAvailable = true
+        val entered = sendDawMessage(byteArrayOf(0x9F.toByte(), 0x0C, 0x7F))
+        dawModeActive = entered
+        if (entered) {
+            launchkeyDisplay.setModelHeader(modelHeader)
+            launchkeyDisplay.setAvailable(true)
+        } else {
+            launchkeySysExAvailable = false
+            launchkeyDisplay.setAvailable(false)
+        }
+    }
+
+    /** Limpa o OLED e devolve o controlador ao modo Standalone antes de fechar a porta DAW. */
+    private fun leaveLaunchkeyDawMode() {
+        launchkeyDisplay.clear()
+        if (dawModeActive) sendDawMessage(byteArrayOf(0x9F.toByte(), 0x0C, 0x00))
+        dawModeActive = false
+        launchkeySysExAvailable = false
+        launchkeyDisplay.setAvailable(false)
+        runCatching { dawInputPort?.close() }
+        dawInputPort = null
+        isLaunchkeyMk4 = false
+    }
+
+    fun updateLaunchkeyDisplay(slot: Int, toneName: String, enabled: Boolean, volume: Float) {
+        launchkeyDisplay.update(slot, toneName, enabled, volume)
+    }
+
     fun sendNoteOn(note: Int, velocity: Int, channel: Int = 0) {
         sendMessage(byteArrayOf((0x90 or (channel and 0x0F)).toByte(), (note and 0x7F).toByte(), velocity.coerceIn(1, 127).toByte()))
     }
@@ -301,6 +361,7 @@ class MidiControllerManager(
             val oldPorts: List<MidiInputPort>
             synchronized(this) {
                 connectionGeneration++
+                leaveLaunchkeyDawMode()
                 oldDevice = openDevice
                 oldPorts = midiInputPorts.toList()
                 midiInputPorts.clear()
@@ -321,6 +382,7 @@ class MidiControllerManager(
         val generation = synchronized(this) {
             connectionGeneration++
             val token = connectionGeneration
+            leaveLaunchkeyDawMode()
             val oldPorts = midiInputPorts.toList()
             midiInputPorts.clear()
             val oldDevice = openDevice
@@ -335,6 +397,22 @@ class MidiControllerManager(
         val label = props.getString(MidiDeviceInfo.PROPERTY_NAME)
             ?: props.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
             ?: "Controlador MIDI"
+        val deviceIdentity = listOf(
+            props.getString(MidiDeviceInfo.PROPERTY_MANUFACTURER).orEmpty(),
+            props.getString(MidiDeviceInfo.PROPERTY_PRODUCT).orEmpty(),
+            props.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty()
+        ).joinToString(" ")
+        val isLaunchkeyTarget = deviceIdentity.contains("Launchkey", ignoreCase = true) &&
+            deviceIdentity.contains("MK4", ignoreCase = true)
+        val inputPortInfos = target.ports
+            .filter { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
+            .sortedBy { it.portNumber }
+        // Preferir o nome da porta; a segunda porta é o fallback documentado para DAW In/Out.
+        val dawPortInfo = if (isLaunchkeyTarget) {
+            inputPortInfos.firstOrNull { it.name.contains("DAW", ignoreCase = true) }
+                ?: inputPortInfos.getOrNull(1)
+        } else null
+        val launchkeyModelHeader = if (deviceIdentity.contains("Mini", ignoreCase = true)) 0x13 else 0x14
 
         mgr.openDevice(target, { device ->
             if (device == null) {
@@ -353,6 +431,7 @@ class MidiControllerManager(
                 } else {
                     openDevice = device
                     connectedDeviceId = target.id
+                    isLaunchkeyMk4 = isLaunchkeyTarget && dawPortInfo != null
                     var boundPorts = 0
                     for (portIndex in 0 until target.outputPortCount) {
                         val outPort = device.openOutputPort(portIndex)
@@ -362,19 +441,30 @@ class MidiControllerManager(
                         }
                     }
                     var midiOutPorts = 0
-                    for (portIndex in 0 until target.inputPortCount) {
+                    val inputPortNumbers = if (inputPortInfos.isNotEmpty()) {
+                        inputPortInfos.map { it.portNumber }
+                    } else (0 until target.inputPortCount).toList()
+                    for (portIndex in inputPortNumbers) {
+                        if (isLaunchkeyMk4 && dawPortInfo?.portNumber == portIndex) {
+                            dawInputPort = device.openInputPort(portIndex)
+                            continue
+                        }
                         val inPort = device.openInputPort(portIndex)
                         if (inPort != null) {
                             midiInputPorts.add(inPort)
                             midiOutPorts++
                         }
                     }
+                    if (isLaunchkeyMk4 && dawInputPort != null) {
+                        enterLaunchkeyDawMode(launchkeyModelHeader)
+                    }
                     mainHandler.post {
                         val stillActive = synchronized(this) {
                             isStarted && connectionGeneration == generation && openDevice === device
                         }
                         if (stillActive) {
-                            onControllerStatusChange("MIDI: $label • Entrada $boundPorts • Saída $midiOutPorts")
+                            val dawLabel = if (isLaunchkeyMk4 && dawModeActive) " • DAW/OLED ativo" else ""
+                            onControllerStatusChange("MIDI: $label • Entrada $boundPorts • Saída $midiOutPorts$dawLabel")
                         }
                     }
                     true
@@ -393,6 +483,7 @@ class MidiControllerManager(
             wasStarted = isStarted
             isStarted = false
             connectionGeneration++
+            leaveLaunchkeyDawMode()
             oldDevice = openDevice
             oldPorts = midiInputPorts.toList()
             midiInputPorts.clear()
