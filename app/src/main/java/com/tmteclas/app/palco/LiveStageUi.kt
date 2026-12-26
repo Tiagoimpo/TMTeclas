@@ -165,6 +165,8 @@ fun ConsoleKnob(
     var activeTimbreChannel by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
 
     val clamped = value.coerceIn(0f, 1f)
+    val latestValue by androidx.compose.runtime.rememberUpdatedState(clamped)
+    val latestOnValueChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -175,7 +177,7 @@ fun ConsoleKnob(
                 .pointerInput(Unit) {
                     detectVerticalDragGestures { _, dragAmount ->
                         val delta = -dragAmount / 180f
-                        onValueChange((clamped + delta).coerceIn(0f, 1f))
+                        latestOnValueChange((latestValue + delta).coerceIn(0f, 1f))
                     }
                 },
             contentAlignment = Alignment.Center
