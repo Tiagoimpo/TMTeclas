@@ -284,3 +284,10 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [ ] Testes visuais em aparelho, retrato e paisagem (dependem de confirmação do usuário).
 
 **Regra:** os itens só serão marcados como concluídos após commit, build verde e, quando aplicável, teste físico confirmado. Não distribuir APK intermediário.
+
+
+### Revisão visual — atualização 26/12/2026
+
+- [x] Build 634 aprovado: primeira aplicação da paleta temática na tela principal PALCO.
+- [x] Segundo Teclado passa a receber a paleta ativa do tema; fundo, cartões, bordas, destaques, indicadores e botões usam as cores do tema selecionado.
+- [ ] Validar todos os temas em execução no aparelho e revisar eventuais cores fixas remanescentes em outras telas/modais.

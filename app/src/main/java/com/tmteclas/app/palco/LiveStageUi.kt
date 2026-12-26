@@ -488,6 +488,7 @@ private fun CustomizablePianoKeyboard(
 
 @Composable
 private fun SecondIndependentKeyboardModal(
+    palette: StageThemePalette,
     toneLibrary: List<ImportedToneItem>,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
@@ -563,10 +564,7 @@ private fun SecondIndependentKeyboardModal(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF070B14),
-                            Color(0xFF141029),
-                            Color(0xFF061622),
-                            Color(0xFF05070C)
+                            palette.background, palette.surface, palette.surfaceElevated, palette.background
                         )
                     )
                 )
@@ -574,7 +572,7 @@ private fun SecondIndependentKeyboardModal(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFFA855F7).copy(alpha = 0.24f), Color.Transparent),
+                        colors = listOf(palette.accentPrimary.copy(alpha = 0.18f), Color.Transparent),
                         center = Offset(size.width * 0.22f, size.height * 0.25f),
                         radius = size.minDimension * 0.65f
                     ),
@@ -583,7 +581,7 @@ private fun SecondIndependentKeyboardModal(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF22D3EE).copy(alpha = 0.22f), Color.Transparent),
+                        colors = listOf(palette.accentPrimary.copy(alpha = 0.16f), Color.Transparent),
                         center = Offset(size.width * 0.80f, size.height * 0.30f),
                         radius = size.minDimension * 0.60f
                     ),
@@ -595,7 +593,7 @@ private fun SecondIndependentKeyboardModal(
                 for (i in 0..28) {
                     val amp = (20f + ((i * 19) % 45)).dp.toPx()
                     drawLine(
-                        color = Color(0xFF22D3EE).copy(alpha = 0.14f),
+                        color = palette.accentPrimary.copy(alpha = 0.12f),
                         start = Offset(i * stepX, baseLineY - amp),
                         end = Offset(i * stepX, baseLineY + amp),
                         strokeWidth = 2.dp.toPx(),
@@ -615,8 +613,8 @@ private fun SecondIndependentKeyboardModal(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0E1522).copy(alpha = 0.90f))
-                        .border(1.dp, OledPalette.AccentPurple.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .background(palette.surface.copy(alpha = 0.94f))
+                        .border(1.dp, palette.accentPrimary.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -626,14 +624,14 @@ private fun SecondIndependentKeyboardModal(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.AccentGreen.copy(alpha = 0.18f))
+                                    .background(palette.accentActive.copy(alpha = 0.18f))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "INDEPENDENTE (SEM MIDI)",
                                     maxLines = 1,
                                     softWrap = false,
-                                    color = OledPalette.AccentGreen,
+                                    color = palette.accentActive,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 8.sp
                                 )
@@ -641,7 +639,7 @@ private fun SecondIndependentKeyboardModal(
                         }
                         Text(
                             text = "Timbre ativo: $selectedToneName [$selectedToneFormat]",
-                            color = OledPalette.TextPrimary,
+                            color = palette.textPrimary,
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -652,7 +650,7 @@ private fun SecondIndependentKeyboardModal(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fechar Segundo Teclado",
-                            tint = OledPalette.TextPrimary
+                            tint = palette.textPrimary
                         )
                     }
                 }
@@ -667,14 +665,14 @@ private fun SecondIndependentKeyboardModal(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.SurfaceActive)
-                            .border(1.dp, OledPalette.AccentPurple, RoundedCornerShape(8.dp))
+                            .background(palette.surfaceElevated)
+                            .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
                             .clickable { showTonePicker = !showTonePicker }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = if (showTonePicker) "Fechar Timbres" else "Escolher Timbre (${toneLibrary.size})",
-                            color = OledPalette.AccentPurple,
+                            color = palette.accentPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
                         )
@@ -683,17 +681,17 @@ private fun SecondIndependentKeyboardModal(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.AccentCyan)
+                            .background(palette.accentPrimary)
                             .clickable { onImportSingleFile() }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("Importar Arquivo", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("Importar Arquivo", color = palette.background, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
 
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.AccentGreen)
+                            .background(palette.accentActive)
                             .clickable { onImportFolder() }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
@@ -705,14 +703,14 @@ private fun SecondIndependentKeyboardModal(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) OledPalette.AccentPurple else OledPalette.SurfaceCard)
-                                .border(1.dp, if (active) OledPalette.AccentPurple else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                .background(if (active) palette.accentPrimary else palette.surface)
+                                .border(1.dp, if (active) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
                                 .clickable { keyFormat = fmt }
                                 .padding(horizontal = 9.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = fmt.label,
-                                color = if (active) Color.White else OledPalette.TextSecondary,
+                                color = if (active) Color.White else palette.textSecondary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
                             )
@@ -722,7 +720,7 @@ private fun SecondIndependentKeyboardModal(
 
                 if (showTonePicker) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1420).copy(alpha = 0.95f)),
+                        colors = CardDefaults.cardColors(containerColor = palette.surface.copy(alpha = 0.96f)),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().height(128.dp)
                     ) {
@@ -735,7 +733,7 @@ private fun SecondIndependentKeyboardModal(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(OledPalette.SurfaceActive)
+                                        .background(palette.surfaceElevated)
                                         .clickable {
                                             selectedToneName = "Synth Lead Independente"
                                             selectedToneFormat = "INT"
@@ -745,8 +743,8 @@ private fun SecondIndependentKeyboardModal(
                                         .padding(8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Synth Lead Independente", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("Synth Lead Independente", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("USAR", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             items(toneLibrary, key = { it.internalPath }) { tone ->
@@ -754,7 +752,7 @@ private fun SecondIndependentKeyboardModal(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(OledPalette.Background.copy(alpha = 0.75f))
+                                        .background(palette.background.copy(alpha = 0.75f))
                                         .clickable {
                                             selectedToneName = tone.displayName
                                             selectedToneFormat = tone.format
@@ -766,14 +764,14 @@ private fun SecondIndependentKeyboardModal(
                                 ) {
                                     Text(
                                         text = "${tone.displayName} [${tone.format}]",
-                                        color = OledPalette.TextPrimary,
+                                        color = palette.textPrimary,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Text("USAR", color = OledPalette.AccentGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("USAR", color = palette.accentActive, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -781,7 +779,7 @@ private fun SecondIndependentKeyboardModal(
                 }
 
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1420).copy(alpha = 0.88f)),
+                    colors = CardDefaults.cardColors(containerColor = palette.surface.copy(alpha = 0.92f)),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -796,7 +794,7 @@ private fun SecondIndependentKeyboardModal(
                         ConsoleKnob(
                             label = "VOL",
                             value = vol,
-                            accentColor = OledPalette.AccentPurple,
+                            accentColor = palette.accentPrimary,
                             size = 38.dp,
                             valueText = "${(vol * 100).roundToInt()}%",
                             onValueChange = { vol = it }
@@ -804,21 +802,21 @@ private fun SecondIndependentKeyboardModal(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (sustainDown) OledPalette.AccentGreen else OledPalette.SurfaceCard)
+                                .background(if (sustainDown) palette.accentActive else palette.surface)
                                 .clickable { sustainDown = !sustainDown }
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN OFF", color = if (sustainDown) Color.Black else OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN OFF", color = if (sustainDown) Color.Black else palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         listOf(-2f, 0f, 2f).forEach { bend ->
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (pitchBend == bend) OledPalette.AccentPurple else OledPalette.SurfaceCard)
+                                    .background(if (pitchBend == bend) palette.accentPrimary else palette.surface)
                                     .clickable { pitchBend = bend }
                                     .padding(horizontal = 9.dp, vertical = 8.dp)
                             ) {
-                                Text(when (bend) { -2f -> "BEND -"; 0f -> "BEND 0"; else -> "BEND +" }, color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(when (bend) { -2f -> "BEND -"; 0f -> "BEND 0"; else -> "BEND +" }, color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -834,64 +832,64 @@ private fun SecondIndependentKeyboardModal(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { whiteKeyCount = (whiteKeyCount - 2).coerceAtLeast(7) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
-                        Text("Menos Teclas", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Menos Teclas", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(
                         text = "$whiteKeyCount teclas",
-                        color = OledPalette.AccentCyan,
+                        color = palette.accentPrimary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { whiteKeyCount = (whiteKeyCount + 2).coerceAtMost(28) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
-                        Text("Mais Teclas", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Mais Teclas", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { keyHeightDp = (keyHeightDp - 16).coerceAtLeast(90) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
-                        Text("Altura -", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Altura -", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { keyHeightDp = (keyHeightDp + 16).coerceAtMost(240) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
-                        Text("Altura +", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Altura +", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
-                        Text("-1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("-1 OIT", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(OledPalette.SurfaceCard)
+                            .background(palette.surface)
                             .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
-                        Text("+1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("+1 OIT", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -911,7 +909,7 @@ private fun SecondIndependentKeyboardModal(
                         startNote = startNote,
                         whiteKeyCount = whiteKeyCount,
                         keyFormat = keyFormat,
-                        accentColor = OledPalette.AccentPurple
+                        accentColor = palette.accentPrimary
                     )
                 }
             }
@@ -1860,6 +1858,7 @@ fun TMTeclasStageScreen(
 
     if (showSecondKeyboard) {
         SecondIndependentKeyboardModal(
+            palette = palette,
             toneLibrary = toneLibrary,
             onImportSingleFile = onImportSingleFile,
             onImportFolder = onImportFolder,
