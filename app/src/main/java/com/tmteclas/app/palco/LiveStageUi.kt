@@ -719,8 +719,10 @@ private fun SecondIndependentKeyboardModal(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(OledPalette.SurfaceActive)
                                         .clickable {
-                                            selectedToneName = "Synth Lead Independente"
-                                            selectedToneFormat = "INT"
+                                            selectedToneName = "Sem timbre"
+                                            selectedTonePath = ""
+                                            selectedToneFormat = "SF2"
+                                            onSelectIndependentTone(null)
                                             showTonePicker = false
                                         }
                                         .padding(8.dp),
@@ -738,7 +740,9 @@ private fun SecondIndependentKeyboardModal(
                                         .background(OledPalette.Background.copy(alpha = 0.75f))
                                         .clickable {
                                             selectedToneName = tone.displayName
+                                            selectedTonePath = tone.internalPath
                                             selectedToneFormat = tone.format
+                                            onSelectIndependentTone(tone)
                                             showTonePicker = false
                                         }
                                         .padding(8.dp),
