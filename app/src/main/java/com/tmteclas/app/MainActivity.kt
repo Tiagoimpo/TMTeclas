@@ -555,6 +555,7 @@ class MainActivity : ComponentActivity() {
                                 layers = layers.toList(),
                                 selectedSlotIndex = selectedSlot,
                                 activeNoteSlot = activeNoteSlot,
+                                soloedSlot = soloedSlot,
                                 toneLibrary = toneLibrary.toList(),
                                 importProgress = importProgress,
                                 midiLearnArmed = midiLearnArmed,
