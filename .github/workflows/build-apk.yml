@@ -38,11 +38,11 @@ jobs:
         run: ./gradlew assembleDebug -PversionCode=${{ github.run_number }} -PversionName="1.0.${{ github.run_number }}" --stacktrace
 
       - name: Build signed release APK for updater
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         run: ./gradlew assembleRelease -PversionCode=${{ github.run_number }} -PversionName="1.0.${{ github.run_number }}" --stacktrace
 
       - name: Prepare release assets
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         env:
           REPOSITORY: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -57,7 +57,7 @@ jobs:
           printf '{"versionCode":%s,"versionName":"%s","apkUrl":"%s","notes":"Melhorias e correções de estabilidade do TM TECLAS."}\\n' "${RUN_NUMBER}" "${VERSION_NAME}" "${APK_URL}" > release-assets/update.json
 
       - name: Publish GitHub Release for in-app updater
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
