@@ -16,20 +16,14 @@ constexpr double kTwoPi = 6.28318530717958647692;
 
 bool OboeAudioStream::start() {
     std::lock_guard<std::mutex> lock(streamMutex_);
-    if (stream_ != nullptr && running_.load()) {
-        return true;
-    }
+    if (stream_ != nullptr && running_.load()) return true;
+    if (stream_ != nullptr) closeStreamLocked(false);
+    return openStreamLocked();
+}
 
-    if (stream_ != nullptr) {
-        running_.store(false);
-        stream_->stop();
-        stream_->close();
-        stream_.reset();
-    }
-
-    if (core_.getSampleRate() <= 0) {
-        core_.setSampleRate(48000);
-    }
+bool OboeAudioStream::openStreamLocked() {
+    if (stream_ != nullptr && running_.load()) return true;
+    if (core_.getSampleRate() <= 0) core_.setSampleRate(48000);
 
     auto tryOpenAndStart = [&](oboe::SharingMode mode) -> oboe::Result {
         stream_.reset();
@@ -42,28 +36,33 @@ bool OboeAudioStream::start() {
             ->setFormat(oboe::AudioFormat::Float)
             ->setChannelCount(oboe::ChannelCount::Stereo)
             ->setDataCallback(this);
+        if (requestedOutputDeviceId_ != oboe::kUnspecified) {
+            builder.setDeviceId(requestedOutputDeviceId_);
+        }
 
         oboe::Result res = builder.openStream(stream_);
         if (res != oboe::Result::OK || stream_ == nullptr) {
             stream_.reset();
             return res;
         }
-
-        int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
-        core_.setSampleRate(sr);
-
-        // Mantém o buffer de saída pequeno para baixa latência e reserva memória
-        // antes da callback começar, evitando alocação no caminho de tempo real.
-        const int32_t burst = stream_->getFramesPerBurst();
-        if (burst > 0) {
-            stream_->setBufferSizeInFrames(burst * 2);
+        if (requestedOutputDeviceId_ != oboe::kUnspecified &&
+            stream_->getDeviceId() != requestedOutputDeviceId_) {
+            LOGE("Rota solicitada %d, mas Oboe abriu deviceId %d",
+                 requestedOutputDeviceId_, stream_->getDeviceId());
+            stream_->close();
+            stream_.reset();
+            return oboe::Result::ErrorUnavailable;
         }
+
+        const int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
+        core_.setSampleRate(sr);
+        const int32_t burst = stream_->getFramesPerBurst();
+        if (burst > 0) stream_->setBufferSizeInFrames(burst * 2);
         const int32_t configuredFrames = stream_->getBufferSizeInFrames();
         const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
         sfScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
         synthScratch_.resize(static_cast<size_t>(scratchFrames));
 
-        // Saída limpa: sem equalizador ou reverb no caminho do áudio.
         res = stream_->requestStart();
         if (res != oboe::Result::OK) {
             stream_->close();
@@ -85,21 +84,64 @@ bool OboeAudioStream::start() {
     }
 
     running_.store(true);
-    LOGI("OboeAudioStream ativo em %d Hz", core_.getSampleRate());
+    LOGI("OboeAudioStream ativo em %d Hz, deviceId=%d",
+         core_.getSampleRate(), stream_->getDeviceId());
+
+    // A nova rota pode usar outra taxa de amostragem. Recarrega os SF2
+    // registrados para que o TinySoundFont acompanhe a taxa do novo stream.
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
+        const std::string path = registry_.getPath(layer);
+        if (!path.empty()) loadSoundFontSlot(layer, path);
+    }
     return true;
 }
 
-void OboeAudioStream::stop() {
-    std::lock_guard<std::mutex> lock(streamMutex_);
+void OboeAudioStream::closeStreamLocked(bool unloadSoundFonts) {
     running_.store(false);
     voices_.allNotesOff();
-    for (auto& loader : sfLoaders_) loader.unload();
+
+    // Solta as notas SoundFont antes da troca, sem perder o estado do pedal.
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
+        const size_t index = static_cast<size_t>(layer);
+        const bool sustainWasDown = layerSustainDown_[index].load(std::memory_order_relaxed);
+        sfLoaders_[index].setSustain(false);
+        for (int note = 0; note < 128; ++note) sfLoaders_[index].noteOff(note);
+        sfLoaders_[index].setSustain(sustainWasDown);
+    }
+
     if (stream_ != nullptr) {
         stream_->stop();
         stream_->close();
         stream_.reset();
     }
+    if (unloadSoundFonts) {
+        for (auto& loader : sfLoaders_) loader.unload();
+    }
+}
+
+void OboeAudioStream::stop() {
+    std::lock_guard<std::mutex> lock(streamMutex_);
+    closeStreamLocked(true);
     LOGI("OboeAudioStream encerrado");
+}
+
+bool OboeAudioStream::setOutputDevice(int32_t deviceId) {
+    std::lock_guard<std::mutex> lock(streamMutex_);
+    if (deviceId == requestedOutputDeviceId_ && stream_ != nullptr && running_.load()) {
+        return true;
+    }
+    const bool wasRunning = stream_ != nullptr && running_.load();
+    if (stream_ != nullptr) closeStreamLocked(false);
+    requestedOutputDeviceId_ = deviceId;
+    if (!wasRunning) return true;
+    if (openStreamLocked()) return true;
+
+    // Se a rota sumiu entre a enumeração e a abertura, volta para a saída
+    // padrão do Android. Os caminhos SF2 permanecem registrados para reload.
+    LOGE("Falha ao abrir deviceId %d; retornando para a saída padrão", deviceId);
+    requestedOutputDeviceId_ = oboe::kUnspecified;
+    openStreamLocked();
+    return false;
 }
 
 bool OboeAudioStream::isRunning() const {

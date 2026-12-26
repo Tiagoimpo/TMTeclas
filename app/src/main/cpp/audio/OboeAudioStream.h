@@ -27,6 +27,8 @@ public:
 
     bool start();
     void stop();
+    // Reabre o stream na saída solicitada sem descarregar os SoundFonts.
+    bool setOutputDevice(int32_t deviceId);
     bool isRunning() const;
 
     void setMasterVolume(float volume);
@@ -58,7 +60,11 @@ public:
     ) override;
 
 private:
+    bool openStreamLocked();
+    void closeStreamLocked(bool unloadSoundFonts);
+
     std::mutex streamMutex_;
+    int32_t requestedOutputDeviceId_ = oboe::kUnspecified;
     std::shared_ptr<oboe::AudioStream> stream_;
     std::atomic<bool> running_{false};
 

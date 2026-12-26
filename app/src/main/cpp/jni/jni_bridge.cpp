@@ -31,6 +31,13 @@ Java_com_tmteclas_app_AudioBridge_nativeStopEngine(JNIEnv* /*env*/, jobject /*th
     gAudio.stop();
 }
 
+JNIEXPORT jboolean JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetOutputDevice(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint deviceId
+) {
+    return gAudio.setOutputDevice(static_cast<int32_t>(deviceId)) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeNoteOn(
     JNIEnv* /*env*/,

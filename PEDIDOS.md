@@ -409,3 +409,15 @@ Status geral: 🟡 Pendente de implementação.
 - [ ] Implementar controle RELEASE em tempo real no motor de áudio.
 - [ ] Implementar posição ajustável e modo glide/legato por arraste no Segundo Teclado.
 - [ ] Testes físicos dos recursos acima continuam pendentes; build verde não equivale a teste em dispositivo.
+
+
+### Preparação do motor para roteamento de áudio — 26/12/2026
+
+- [x] Adicionado ao Oboe o parâmetro de dispositivo de saída (deviceId) e uma operação JNI para solicitar a troca sem reiniciar a Activity.
+- [x] Separada a reabertura do stream do descarregamento definitivo dos SoundFonts; na troca de rota, os caminhos SF2 são mantidos e os timbres recarregados na taxa de amostragem do novo stream.
+- [x] Antes da troca, as notas são liberadas e o estado de Sustain por layer é preservado.
+- [ ] Compilar e revisar o comportamento do fallback para saída padrão quando o dispositivo solicitado não puder ser aberto.
+- [ ] Integrar enumeração/eventos AudioDeviceCallback, prioridade automática USB e seleção manual persistente na interface.
+- [ ] Testar em aparelho com alto-falante, fone e interface USB; build verde não substitui teste físico.
+
+Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
