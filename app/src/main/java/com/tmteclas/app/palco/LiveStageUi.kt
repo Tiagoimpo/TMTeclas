@@ -585,18 +585,6 @@ private fun SecondIndependentKeyboardModal(
                     radius = size.minDimension * 0.60f,
                     center = Offset(size.width * 0.80f, size.height * 0.30f)
                 )
-                val baseLineY = size.height * 0.42f
-                val stepX = size.width / 28f
-                for (i in 0..28) {
-                    val amp = (20f + ((i * 19) % 45)).dp.toPx()
-                    drawLine(
-                        color = Color(0xFF22D3EE).copy(alpha = 0.14f),
-                        start = Offset(i * stepX, baseLineY - amp),
-                        end = Offset(i * stepX, baseLineY + amp),
-                        strokeWidth = 2.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
             }
 
             Column(
