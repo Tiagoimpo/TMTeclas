@@ -2002,7 +2002,7 @@ fun TMTeclasStageScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 40.dp).horizontalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -2345,7 +2345,7 @@ fun TMTeclasStageScreen(
         },
         modifier = Modifier
             .align(Alignment.TopCenter)
-            .padding(top = 8.dp)
+            .padding(top = if (menuBarPosition == MenuBarPosition.TOP) 60.dp else 8.dp)
             .size(34.dp)
             .clip(CircleShape)
             .background(OledPalette.SurfaceCard.copy(alpha = 0.92f))
