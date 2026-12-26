@@ -385,3 +385,16 @@ Status geral: 🟡 Pendente de implementação.
 4. [ ] **Arrastar para tocar:** adicionar modo opcional de glide/legato por toque contínuo: ao deslizar o dedo pelas teclas, disparar Note On ao entrar em cada nova tecla e Note Off da nota anterior, inclusive ao cruzar teclas pretas/brancas; ao levantar/cancelar o gesto, liberar todas as notas ativas para evitar notas presas. Preservar o modo atual de toque individual e a independência do layer 8.
 
 **Critérios de validação:** compilação GitHub Actions verde; testar no aparelho o acesso direto, RELEASE audível em tempo real, posicionamento fino em retrato/paisagem e arraste contínuo por teclas brancas/pretas, incluindo interrupção do gesto e ausência de notas presas. Não marcar testes físicos como concluídos sem confirmação do usuário. Não distribuir APK intermediário.
+
+
+### Correções adicionais — Segundo Teclado e roteamento de áudio — 26/12/2026
+
+- [ ] **Persistência do instrumento do Segundo Teclado:** salvar separadamente o identificador/caminho e o nome do timbre selecionado no layer 8; restaurar após reiniciar o aplicativo, sem usar automaticamente o primeiro item da biblioteca nem herdar o timbre do fader/canal principal. Validar arquivo ausente ou biblioteca alterada.
+- [ ] **Troca de saída de áudio em tempo real:** permitir alternar entre alto-falante, fone e interface/placa externa sem reiniciar o aplicativo; implementar reconfiguração/reabertura segura do stream Oboe quando a rota/dispositivo mudar e tratar eventos de conexão/desconexão.
+- [ ] **Prioridade para interface externa:** quando houver interface de áudio externa disponível e nenhuma escolha manual persistida pelo usuário estiver ativa, priorizá-la automaticamente. Quando o usuário selecionar manualmente outra saída, persistir essa preferência e respeitá-la até nova seleção; se a rota escolhida ficar indisponível, fazer fallback seguro e recuperar a preferência quando possível.
+- [x] Build 647 aprovado no GitHub Actions (run 51961076470, commit bfa662abc30e62d83e9bb9bb6c3ab547ae692526).
+- [ ] Testar persistência do timbre do layer 8 após encerramento forçado e reabertura; confirmar que os canais 0–7 permanecem independentes.
+- [ ] Testar troca em tempo real entre alto-falante, fone e interface externa, conexão/desconexão da interface e preferência após reiniciar.
+- [ ] Não marcar testes físicos como concluídos sem confirmação do usuário; não distribuir APK intermediário.
+
+**Diagnóstico inicial:** SecondIndependentKeyboardModal inicializa selectedToneName/selectedToneFormat a partir de toneLibrary.firstOrNull() e executa onSelectIndependentTone(toneLibrary.firstOrNull()), o que pode sobrescrever a seleção anterior do layer 8. O estado salvo dos canais principais está em tmteclas_audio_session (slot_0 a slot_7), mas não foi localizado equivalente persistente para o layer 8. O método OboeAudioStream::start() abre o stream sem selecionar explicitamente um dispositivo e não há, no trecho auditado, lógica de reconfiguração dinâmica da rota; investigar os callbacks/eventos Android e a política de dispositivo antes de implementar.
