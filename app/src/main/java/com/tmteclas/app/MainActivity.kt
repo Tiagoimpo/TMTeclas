@@ -436,6 +436,8 @@ class MainActivity : ComponentActivity() {
                                     val v = vol.coerceIn(0f, 1f)
                                     layers[s] = layers[s].copy(volume = v)
                                     safeAudio { AudioBridge.nativeSetLayerVolume(s, v) }
+                                    // Cada SLOT controla a expressão MIDI (CC11) do seu canal 1–8.
+                                    midiManager.sendControlChange(11, (v * 127f).roundToInt(), s)
                                 },
                                 onChangeSlotTranspose = { idx, semitones ->
                                     val s = idx.coerceIn(0, 7)
@@ -447,6 +449,11 @@ class MainActivity : ComponentActivity() {
                                     val v = vol.coerceIn(0f, 1f)
                                     masterVolume = v
                                     safeAudio { AudioBridge.nativeSetMasterVolume(v) }
+                                    // O MASTER aplica volume MIDI geral (CC7) aos 16 canais.
+                                    val midiVolume = (v * 127f).roundToInt()
+                                    for (channel in 0..15) {
+                                        midiManager.sendControlChange(7, midiVolume, channel)
+                                    }
                                 },
                                 onPanic = {
                                     activeKeyboardNoteSlots.clear()
@@ -456,7 +463,7 @@ class MainActivity : ComponentActivity() {
                                 onTriggerQuickPad = { note, vel ->
                                     val noteSlot = selectedSlot.coerceIn(0, 7)
                                     activeKeyboardNoteSlots[note] = noteSlot
-                                    midiManager.sendNoteOn(note, vel)
+                                    midiManager.sendNoteOn(note, vel, noteSlot)
                                     safeAudio { AudioBridge.nativeStartEngine() }
                                     val targetLayer = layers[noteSlot]
                                     if (!targetLayer.isEnabled) {
@@ -470,8 +477,8 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeNoteOn(noteSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
-                                    midiManager.sendNoteOff(note)
                                     val noteSlot = activeKeyboardNoteSlots.remove(note) ?: selectedSlot.coerceIn(0, 7)
+                                    midiManager.sendNoteOff(note, noteSlot)
                                     safeAudio { AudioBridge.nativeNoteOff(noteSlot, note) }
                                 },
                                 onImportSingleFile = {
