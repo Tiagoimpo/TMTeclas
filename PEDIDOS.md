@@ -697,3 +697,12 @@ Pedido e implementação:
 - [ ] Aguardar build Debug APK verde da correção e validar visual/interações do pop-up no aparelho.
 
 **Status:** correção enviada no commit `151cc700567915aa6583251ae0f3b5a13cad9118`; build disparado automaticamente. Não considerar concluído até build verde e validação física.
+
+
+## Correção de compilação do núcleo Arranger Gospel — 26/12/2026
+
+- [x] Diagnóstico do build 710 (run `52024077172`): conflito de assinatura JVM em `GospelArrangerEngine.kt`, pois a propriedade mutável `style` gerava `setStyle(GospelStyle)` e colidia com o método explícito de mesmo nome.
+- [x] Substituída a propriedade pública mutável por estado interno `currentStyle` e getter somente leitura `style`; o método `setStyle(value)` continua sendo a entrada de alteração e atualiza o BPM padrão.
+- [ ] Confirmar build Debug APK verde após a correção.
+
+**Status:** correção enviada no commit `0bfc06f4ae261c4701dac4eb32de25be0881f04e`; aguardando GitHub Actions. A integração funcional do Arranger e a validação física continuam pendentes.
