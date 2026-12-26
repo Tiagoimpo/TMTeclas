@@ -144,3 +144,14 @@ Não marcar testes físicos, de desempenho ou de instalação como concluídos s
 **Arquivos alterados:** `app/src/main/cpp/core/EngineCore.h` e `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 
 **Limite desta etapa:** a pré-escuta dispara uma nota de referência (C4) por 650 ms no canal dedicado; não reproduz automaticamente um trecho musical nem oferece teclado de pré-escuta nesta tela.
+
+## Continuação — MASTER compacto e indicadores OLED/LED — 26/12/2026
+
+- [x] Na tela Módulos/Faders, substituído o fader vertical do MASTER por um knob compacto com leitura percentual e ajuste por arraste vertical.
+- [x] Cada canal agora apresenta um painel compacto estilo OLED com LED de estado (verde ligado/vermelho desligado), número do canal, indicação MIDI, nome do timbre em uma linha, barra de volume e percentual.
+- [x] Mantidos os faders verticais individuais dos oito canais; a alteração do MASTER não removeu os controles de volume por canal.
+- [ ] Aguardar compilação/publicação desta alteração e conferir o resultado visual em retrato e paisagem no aparelho.
+- [ ] Validar fisicamente a resposta do knob e dos faders; o build não comprova a interação no dispositivo.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+**Commit de código:** `1816a164df57acbdbe3eef3f11985492933719fc`.
