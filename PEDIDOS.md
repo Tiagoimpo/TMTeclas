@@ -257,3 +257,30 @@ Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0
 
 **Arquivos alterados:** `app/src/main/java/com/tmteclas/app/ApkUpdater.kt` e `app/src/main/java/com/tmteclas/app/core/CoreGuardsBundle.kt`.
 **Build de referência:** 631. A nova implementação ainda não foi compilada; não distribuir APK até o build desta alteração ficar verde.
+
+
+## Pacote de revisão visual geral — 26/12/2026
+
+Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Sustain, Pitch Bend, timbres, roteamento, persistência e atualizador:
+
+1. Tela PALCO: hierarquia visual, MASTER compacto, faders e aproveitamento do espaço.
+2. Módulos SOM 01–08: painéis OLED, estados ON/OFF, leitura de timbre e volume.
+3. HOME e Menu Bar: alinhamento, espaçamento, transparência e prevenção de sobreposição.
+4. Responsividade em retrato e paisagem, sem cortes laterais ou rodapé escondido.
+5. Teclado principal: compactação dos controles e visibilidade das teclas.
+6. Menu lateral e cabeçalho: textos legíveis, rolagem e alinhamento.
+7. Segundo Teclado: espaço, posição inferior, centralização e rolagem.
+8. Temas: aplicar a paleta selecionada de forma consistente aos componentes do PALCO e modais.
+
+### Etapa inicial da revisão
+
+- [x] Build 633 aprovado antes do início do pacote visual (run 51944433273).
+- [x] Auditoria identificou uso de cores fixas OledPalette dentro da tela principal, mesmo com os 10 temas já disponíveis.
+- [x] Removida uma linha de layout vazia na área de controles do teclado.
+- [ ] Aplicar a paleta selecionada a todos os componentes visuais e modais.
+- [ ] Revisar medidas e responsividade de PALCO, HOME, Menu Bar, teclado e Segundo Teclado.
+- [ ] Revisar cabeçalho, menu lateral e painéis OLED.
+- [ ] Build verde do pacote completo.
+- [ ] Testes visuais em aparelho, retrato e paisagem (dependem de confirmação do usuário).
+
+**Regra:** os itens só serão marcados como concluídos após commit, build verde e, quando aplicável, teste físico confirmado. Não distribuir APK intermediário.

@@ -1916,8 +1916,8 @@ fun TMTeclasStageScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(OledPalette.SurfaceCard)
-                .border(1.dp, OledPalette.BorderSubtle, RoundedCornerShape(10.dp))
+                .background(palette.surface)
+                .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1963,8 +1963,8 @@ fun TMTeclasStageScreen(
                     } else 0.35f
                 },
                 modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = OledPalette.AccentGreen,
-                trackColor = OledPalette.BorderSubtle
+                color = palette.accentActive,
+                trackColor = palette.border
             )
         }
 
@@ -2023,8 +2023,8 @@ fun TMTeclasStageScreen(
                 ) {
                     items(layers, key = { it.index }) { layer ->
                         val isSelected = layer.index == selectedSlotIndex
-                        val channelColor = if (layer.isEnabled) OledPalette.AccentGreen else OledPalette.TextSecondary
-                        val borderColor = if (isSelected) OledPalette.AccentCyan else OledPalette.BorderSubtle
+                        val channelColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
+                        val borderColor = if (isSelected) palette.accentPrimary else palette.border
                         val shortName = layer.soundName
                             .replace("(SF2)", "")
                             .replace("(Pronto)", "")
@@ -2035,7 +2035,7 @@ fun TMTeclasStageScreen(
                                 .width(if (isLandscape) 88.dp else 82.dp)
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) OledPalette.SurfaceActive else OledPalette.SurfaceCard)
+                                .background(if (isSelected) palette.surfaceElevated else palette.surface)
                                 .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
                                 .clickable {
                                     onSelectSlot(layer.index)
@@ -2049,7 +2049,7 @@ fun TMTeclasStageScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = "SOM ${String.format("%02d", layer.index + 1)}",
-                                    color = if (isSelected) OledPalette.AccentCyan else palette.textSecondary,
+                                    color = if (isSelected) palette.accentPrimary else palette.textSecondary,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -2076,12 +2076,12 @@ fun TMTeclasStageScreen(
                                     .fillMaxWidth(0.86f)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
-                                        if (layer.isEnabled) OledPalette.AccentGreen.copy(alpha = 0.22f)
-                                        else OledPalette.AccentRed.copy(alpha = 0.18f)
+                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.22f)
+                                        else palette.danger.copy(alpha = 0.18f)
                                     )
                                     .border(
                                         1.dp,
-                                        if (layer.isEnabled) OledPalette.AccentGreen else OledPalette.AccentRed,
+                                        if (layer.isEnabled) palette.accentActive else palette.danger,
                                         RoundedCornerShape(6.dp)
                                     )
                                     .clickable { onToggleSlot(layer.index) }
@@ -2090,7 +2090,7 @@ fun TMTeclasStageScreen(
                             ) {
                                 Text(
                                     text = if (layer.isEnabled) "ON" else "MUTE",
-                                    color = if (layer.isEnabled) OledPalette.AccentGreen else OledPalette.AccentRed,
+                                    color = if (layer.isEnabled) palette.accentActive else palette.danger,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -2105,7 +2105,7 @@ fun TMTeclasStageScreen(
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(10.dp))
                         .background(Color(0xFF0C1520))
-                        .border(1.5.dp, OledPalette.AccentCyan, RoundedCornerShape(10.dp))
+                        .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(10.dp))
                         .padding(vertical = 6.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
@@ -2114,7 +2114,7 @@ fun TMTeclasStageScreen(
                         label = "MASTER",
                         value = masterVolume,
                         onValueChange = onChangeMasterVolume,
-                        accentColor = OledPalette.AccentCyan,
+                        accentColor = palette.accentPrimary,
                         size = 42.dp,
                         valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
@@ -2123,14 +2123,14 @@ fun TMTeclasStageScreen(
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(if (masterVolume > 0.02f) OledPalette.AccentGreen else OledPalette.AccentRed)
+                            .background(if (masterVolume > 0.02f) palette.accentActive else palette.danger)
                     )
                 }
             }
 
             // Controles de configuração do teclado dentro do PALCO
             Card(
-                colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -2138,12 +2138,6 @@ fun TMTeclasStageScreen(
                     modifier = Modifier.padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        }
 
                     Row(
                         modifier = Modifier
@@ -2157,13 +2151,13 @@ fun TMTeclasStageScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isFmtSelected) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                    .background(if (isFmtSelected) palette.accentPrimary else palette.surfaceElevated)
                                     .clickable { keyboardFormat = fmt }
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = fmt.label,
-                                    color = if (isFmtSelected) Color.Black else OledPalette.TextPrimary,
+                                    color = if (isFmtSelected) Color.Black else palette.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 9.sp
                                 )
@@ -2173,7 +2167,7 @@ fun TMTeclasStageScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
+                                .background(palette.surfaceElevated)
                                 .clickable { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
@@ -2182,7 +2176,7 @@ fun TMTeclasStageScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
+                                .background(palette.surfaceElevated)
                                 .clickable { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
@@ -2191,7 +2185,7 @@ fun TMTeclasStageScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
+                                .background(palette.surfaceElevated)
                                 .clickable { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(68) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
@@ -2200,7 +2194,7 @@ fun TMTeclasStageScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
+                                .background(palette.surfaceElevated)
                                 .clickable { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(210) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
@@ -2209,7 +2203,7 @@ fun TMTeclasStageScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
+                                .background(palette.surfaceElevated)
                                 .clickable { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
@@ -2218,7 +2212,7 @@ fun TMTeclasStageScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
+                                .background(palette.surfaceElevated)
                                 .clickable { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
@@ -2251,8 +2245,8 @@ fun TMTeclasStageScreen(
                             .weight(1f)
                             .height(38.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(OledPalette.SurfaceActive)
-                            .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                            .background(palette.surfaceElevated)
+                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                             .pointerInput(note) {
                                 awaitPointerEventScope {
                                     while (true) {
@@ -2311,13 +2305,13 @@ fun TMTeclasStageScreen(
             .padding(top = 10.dp)
             .size(34.dp)
             .clip(CircleShape)
-            .background(OledPalette.SurfaceCard.copy(alpha = 0.88f))
-            .border(1.dp, OledPalette.BorderSubtle, CircleShape)
+            .background(palette.surface.copy(alpha = 0.88f))
+            .border(1.dp, palette.border, CircleShape)
     ) {
         Icon(
             imageVector = Icons.Default.Home,
             contentDescription = if (showMenuBar) "Fechar Menu Bar" else "Abrir Menu Bar",
-            tint = OledPalette.TextSecondary,
+            tint = palette.textSecondary,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -2376,8 +2370,8 @@ fun TMTeclasStageScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.18f) else OledPalette.SurfaceCard)
-                                .border(1.dp, if (selected) palette.accentPrimary else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.18f) else palette.surface)
+                                .border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
                                 .clickable {
                                     menuBarPosition = option
                                     menuPrefs.edit().putString("position", option.name).apply()
