@@ -1900,6 +1900,17 @@ fun TMTeclasStageScreen(
     onReleaseQuickPad: (Int) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    independentToneName: String,
+    independentTonePath: String,
+    independentVolume: Float,
+    independentOctave: Int,
+    onSelectIndependentTone: (ImportedToneItem?) -> Unit,
+    onImportIndependentSingleFile: () -> Unit,
+    onImportIndependentFolder: () -> Unit,
+    onIndependentVolumeChange: (Float) -> Unit,
+    onIndependentOctaveChange: (Int) -> Unit,
+    onTriggerIndependentNote: (Int, Int) -> Unit,
+    onReleaseIndependentNote: (Int) -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
@@ -1991,7 +2002,10 @@ fun TMTeclasStageScreen(
             onOctaveChange = onIndependentOctaveChange,
             onTriggerIndependentNote = { note, vel, _ -> onTriggerIndependentNote(note, vel) },
             onReleaseIndependentNote = { note -> onReleaseIndependentNote(note) },
-            onDismiss = { switchActiveScreen("PALCO") }
+            onDismiss = {
+                runCatching { AudioBridge.nativeIndependentAllNotesOff() }
+                switchActiveScreen("PALCO")
+            }
         )
     }
 
