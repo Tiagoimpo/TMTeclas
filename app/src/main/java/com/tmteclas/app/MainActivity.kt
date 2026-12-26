@@ -131,6 +131,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var selectedSlot by remember { mutableIntStateOf(0) }
+                // Guarda o SLOT usado no Note On para que o Note Off não dependa
+                // do SLOT selecionado no momento em que a tecla for solta.
+                val activeKeyboardNoteSlots = remember { mutableMapOf<Int, Int>() }
                 var masterVolume by remember { mutableFloatStateOf(0.95f) }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
@@ -446,26 +449,30 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeSetMasterVolume(v) }
                                 },
                                 onPanic = {
+                                    activeKeyboardNoteSlots.clear()
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
                                     midiManager.sendAllNotesOff()
                                 },
                                 onTriggerQuickPad = { note, vel ->
+                                    val noteSlot = selectedSlot.coerceIn(0, 7)
+                                    activeKeyboardNoteSlots[note] = noteSlot
                                     midiManager.sendNoteOn(note, vel)
                                     safeAudio { AudioBridge.nativeStartEngine() }
-                                    val targetLayer = layers[selectedSlot]
+                                    val targetLayer = layers[noteSlot]
                                     if (!targetLayer.isEnabled) {
-                                        layers[selectedSlot] = targetLayer.copy(isEnabled = true)
-                                        safeAudio { AudioBridge.nativeSetLayerEnabled(selectedSlot, true) }
+                                        layers[noteSlot] = targetLayer.copy(isEnabled = true)
+                                        safeAudio { AudioBridge.nativeSetLayerEnabled(noteSlot, true) }
                                     }
                                     if (targetLayer.volume < 0.1f) {
-                                        layers[selectedSlot] = layers[selectedSlot].copy(volume = 0.9f)
-                                        safeAudio { AudioBridge.nativeSetLayerVolume(selectedSlot, 0.9f) }
+                                        layers[noteSlot] = layers[noteSlot].copy(volume = 0.9f)
+                                        safeAudio { AudioBridge.nativeSetLayerVolume(noteSlot, 0.9f) }
                                     }
-                                    safeAudio { AudioBridge.nativeNoteOn(selectedSlot, note, vel) }
+                                    safeAudio { AudioBridge.nativeNoteOn(noteSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
                                     midiManager.sendNoteOff(note)
-                                    safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
+                                    val noteSlot = activeKeyboardNoteSlots.remove(note) ?: selectedSlot.coerceIn(0, 7)
+                                    safeAudio { AudioBridge.nativeNoteOff(noteSlot, note) }
                                 },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
