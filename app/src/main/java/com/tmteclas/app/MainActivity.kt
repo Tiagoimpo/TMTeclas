@@ -388,7 +388,7 @@ class MainActivity : ComponentActivity() {
                             val updated = SoundBankLoader.importSingleFile(context, uri) { prog -> importProgress = prog }
                             toneLibrary.clear()
                             toneLibrary.addAll(updated)
-                            updated.lastOrNull()?.let { applyIndependentTone(it) }
+                            updated.lastOrNull { it.format.equals("SF2", ignoreCase = true) }?.let { applyIndependentTone(it) }
                         }
                     }
                 }
