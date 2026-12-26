@@ -622,6 +622,7 @@ private fun SecondIndependentKeyboardModal(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -909,20 +910,25 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
-
-                CustomizablePianoKeyboard(
-                    onNoteOn = { note, vel ->
-                        val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
-                        onTriggerIndependentNote(note, scaledVel, selectedToneName)
-                    },
-                    onNoteOff = { note -> onReleaseIndependentNote(note) },
-                    height = keyHeightDp.dp,
-                    startNote = startNote,
-                    whiteKeyCount = whiteKeyCount,
-                    keyFormat = keyFormat,
-                    accentColor = OledPalette.AccentPurple
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp, bottom = 4.dp),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    CustomizablePianoKeyboard(
+                        onNoteOn = { note, vel ->
+                            val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
+                            onTriggerIndependentNote(note, scaledVel, selectedToneName)
+                        },
+                        onNoteOff = { note -> onReleaseIndependentNote(note) },
+                        height = keyHeightDp.dp,
+                        startNote = startNote,
+                        whiteKeyCount = whiteKeyCount,
+                        keyFormat = keyFormat,
+                        accentColor = OledPalette.AccentPurple
+                    )
+                }
             }
         }
     }
