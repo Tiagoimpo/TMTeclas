@@ -748,9 +748,9 @@ Pedido e implementação:
 - [x] PAN com indicador suavizado, centro zero e acento ciano.
 - [x] Ações reorganizadas em uma linha: TIMBRE / BIBLIOTECA, MUTE, SOLO e FX; X permanece no cabeçalho.
 - [x] Microanimações implementadas na camada Compose/UI; nenhuma rotina foi adicionada ao callback Oboe, à geração de padrões ou ao roteamento MIDI.
-- [ ] Confirmar compilação verde no GitHub Actions.
+- [x] Build Debug APK 727 aprovado no GitHub Actions: run `52027344707`, SHA `838a1c1af2d77e190f9e7e8b800948872d4ed987`; compilação, preparação da atualização pública, publicação da release e upload do artefato concluídos com sucesso.
 - [ ] Adicionar e aplicar assets locais da fonte Inter; até isso ser feito, a tela mantém a tipografia sans-serif do sistema.
 - [ ] Conectar um estado real de FX por canal para destacar o chip quando o efeito estiver ativo; a estrutura atual expõe a abertura da tela de FX, mas não informa um estado FX individual por canal.
 - [ ] Testar no aparelho: pulso durante notas, resposta do fader, PAN, leitura da escala dB, MUTE/SOLO/FX e estabilidade de áudio/MIDI com Launchkey MK4.
 
-**Status:** implementação visual enviada para compilação. Oboe/TinySoundFont e roteamento MIDI foram preservados; fonte Inter, estado individual de FX e validação física continuam pendentes.
+**Status:** implementação visual compilada e publicada no build 727. Oboe/TinySoundFont e roteamento MIDI foram preservados; fonte Inter, estado individual de FX e validação física continuam pendentes.
