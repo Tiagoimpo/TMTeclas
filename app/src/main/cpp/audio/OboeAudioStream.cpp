@@ -176,6 +176,13 @@ void OboeAudioStream::setLayerPitchBend(int layer, float semitones) {
     sfLoaders_[static_cast<size_t>(layer)].setPitchBend(wheel);
 }
 
+void OboeAudioStream::setSecondKeyboardRelease(float seconds) {
+    const float normalized = seconds <= 0.0f ? 0.0f : std::max(0.05f, std::min(5.0f, seconds));
+    secondKeyboardReleaseSeconds_.store(normalized > 0.0f ? normalized : 0.045f, std::memory_order_relaxed);
+    // O loader é independente por layer; nunca propagar aos SOM 01–08 ou preview.
+    sfLoaders_[8].setReleaseTime(normalized);
+}
+
 void OboeAudioStream::setLayerSustain(int layer, bool down) {
     if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
     layerSustainDown_[static_cast<size_t>(layer)].store(down, std::memory_order_relaxed);
@@ -301,7 +308,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const double sr = static_cast<double>(srInt);
     const float masterVol = core_.getMasterVolume();
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
-    const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
+    const float defaultReleaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
     // A callback de áudio não pode alocar memória. Se o backend entregar
     // um bloco maior que o reservado em start(), mantemos a saída em silêncio
@@ -326,7 +333,16 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
         const auto cfg = core_.getLayerConfig(v.layer);
         if (!cfg.enabled || sfLoaders_[static_cast<size_t>(v.layer)].isLoaded()) return;
-        if (v.releasing) { v.env -= releaseStep; if (v.env <= 0.0f) { v.env = 0.0f; v.active = false; v.releasing = false; return; } }
+        if (v.releasing) {
+            const float releaseSeconds = v.layer == 8
+                ? secondKeyboardReleaseSeconds_.load(std::memory_order_relaxed)
+                : 0.045f;
+            const float releaseStep = v.layer == 8
+                ? 1.0f / std::max(1.0f, releaseSeconds * static_cast<float>(sr))
+                : defaultReleaseStep;
+            v.env -= releaseStep;
+            if (v.env <= 0.0f) { v.env = 0.0f; v.active = false; v.releasing = false; return; }
+        }
         else if (v.env < 1.0f) { v.env += attackStep; if (v.env > 1.0f) v.env = 1.0f; }
         const float layerBend = layerPitchBend_[static_cast<size_t>(v.layer)].load(std::memory_order_relaxed);
         const double bendRatio = std::pow(2.0, static_cast<double>(layerBend) / 12.0);
