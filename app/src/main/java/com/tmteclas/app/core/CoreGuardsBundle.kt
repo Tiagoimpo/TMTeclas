@@ -145,7 +145,7 @@ object SafeRun {
 }
 
 // --- DirectApkUpdateButton.kt ---
-const val TMTECLAS_DIRECT_APK_URL = "https://SEU-LINK-DIRETO-AQUI/TMTeclas.apk"
+const val TMTECLAS_DIRECT_APK_URL = "https://github.com/Tiagoimpo/TMTeclas/releases/latest/download/TMTeclas.apk"
 
 @Composable
 fun DirectApkUpdateButton(
