@@ -1672,7 +1672,7 @@ private fun TmTimbresConfigSheet(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(if (active) palette.accentActive else palette.surfaceElevated)
                                         .clickable { selectedTargetSlot = s }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .padding(horizontal = if (isLandscape) 5.dp else 8.dp, vertical = 3.dp)
                                 ) {
                                     Text("Slot ${s + 1}", color = if (active) palette.background else palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -2052,7 +2052,7 @@ fun TMTeclasStageScreen(
     ) {
     val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
     val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
-    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) { if (showMenuBar) 96.dp else 54.dp } else 6.dp
+    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) { if (showMenuBar) { if (isLandscape) 82.dp else 96.dp } else { if (isLandscape) 42.dp else 54.dp } } else 4.dp
     val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 4.dp
     val landscapeChannelWidth = ((configuration.screenWidthDp.dp - menuStart - menuEnd - 16.dp - 64.dp - 32.dp) / layers.size.coerceAtLeast(1)).coerceAtLeast(46.dp)
 
@@ -2167,7 +2167,7 @@ fun TMTeclasStageScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
         ) {
             // Controles individuais de SLOT ficam nos próprios módulos.
             // Canais + MASTER
@@ -2180,7 +2180,8 @@ fun TMTeclasStageScreen(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .then(if (!isLandscape) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
                     horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
                 ) {
                     layers.forEach { layer ->
@@ -2296,7 +2297,7 @@ fun TMTeclasStageScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp)
+                    .height(if (isLandscape) 28.dp else 34.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(palette.surfaceElevated)
                     .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
@@ -2358,7 +2359,7 @@ fun TMTeclasStageScreen(
                                     text = fmt.label,
                                     color = if (isFmtSelected) Color.Black else palette.textPrimary,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
+                                    fontSize = if (isLandscape) 8.sp else 9.sp
                                 )
                             }
                         }
@@ -2370,16 +2371,16 @@ fun TMTeclasStageScreen(
                                 .clickable { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }
                                 .padding(horizontal = if (isLandscape) 4.dp else 7.dp, vertical = 3.dp)
                         ) {
-                            Text("Teclas -", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("Teclas -", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(palette.surfaceElevated)
                                 .clickable { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
+                                .padding(horizontal = if (isLandscape) 4.dp else 7.dp, vertical = 3.dp)
                         ) {
-                            Text("Teclas +", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("Teclas +", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             modifier = Modifier
@@ -2388,7 +2389,7 @@ fun TMTeclasStageScreen(
                                 .clickable { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(68) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
-                            Text("Altura -", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("Altura -", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             modifier = Modifier
@@ -2397,7 +2398,7 @@ fun TMTeclasStageScreen(
                                 .clickable { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(210) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
-                            Text("Altura +", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("Altura +", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             modifier = Modifier
@@ -2406,7 +2407,7 @@ fun TMTeclasStageScreen(
                                 .clickable { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
-                            Text("-1 OIT", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("-1 OIT", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             modifier = Modifier
@@ -2415,7 +2416,7 @@ fun TMTeclasStageScreen(
                                 .clickable { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2) }
                                 .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
-                            Text("+1 OIT", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("+1 OIT", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
