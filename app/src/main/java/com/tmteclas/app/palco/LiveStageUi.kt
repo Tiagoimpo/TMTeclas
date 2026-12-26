@@ -510,21 +510,27 @@ private fun CustomizablePianoKeyboard(
 @Composable
 private fun SecondIndependentKeyboardModal(
     toneLibrary: List<ImportedToneItem>,
+    independentToneName: String,
+    independentTonePath: String,
+    independentVolume: Float,
+    independentOctave: Int,
+    onSelectIndependentTone: (ImportedToneItem) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    onVolumeChange: (Float) -> Unit,
+    onOctaveChange: (Int) -> Unit,
     onTriggerIndependentNote: (Int, Int, String) -> Unit,
     onReleaseIndependentNote: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedToneName by remember {
-        mutableStateOf(toneLibrary.firstOrNull()?.displayName ?: "Synth Lead Independente")
-    }
+    var selectedToneName by remember(independentToneName) { mutableStateOf(independentToneName) }
+    var selectedTonePath by remember(independentTonePath) { mutableStateOf(independentTonePath) }
     var selectedToneFormat by remember {
         mutableStateOf(toneLibrary.firstOrNull()?.format ?: "INT")
     }
     var showTonePicker by remember { mutableStateOf(false) }
 
-    var vol by remember { mutableFloatStateOf(0.85f) }
+    var vol by remember(independentVolume) { mutableFloatStateOf(independentVolume) }
     var pan by remember { mutableFloatStateOf(0.50f) }
     var cutoff by remember { mutableFloatStateOf(0.80f) }
     var reverb by remember { mutableFloatStateOf(0.35f) }
@@ -532,7 +538,7 @@ private fun SecondIndependentKeyboardModal(
     var chorus by remember { mutableFloatStateOf(0.18f) }
 
     var whiteKeyCount by remember { mutableIntStateOf(14) }
-    var octaveShift by remember { mutableIntStateOf(0) }
+    var octaveShift by remember(independentOctave) { mutableIntStateOf(independentOctave) }
     val keyboardConfiguration = LocalConfiguration.current
     val isPortrait = keyboardConfiguration.orientation == Configuration.ORIENTATION_PORTRAIT
     val portraitKeyboardHeightDp = (keyboardConfiguration.screenHeightDp * 0.38f)
@@ -785,7 +791,7 @@ private fun SecondIndependentKeyboardModal(
                             accentColor = OledPalette.AccentPurple,
                             size = 46.dp,
                             valueText = "${(vol * 100).roundToInt()}%",
-                            onValueChange = { vol = it }
+                            onValueChange = { vol = it; onVolumeChange(it) }
                         )
 
                     }
@@ -846,7 +852,7 @@ private fun SecondIndependentKeyboardModal(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(OledPalette.SurfaceCard)
-                            .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2) }
+                            .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2); onOctaveChange(octaveShift) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Text("-1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -855,14 +861,14 @@ private fun SecondIndependentKeyboardModal(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(OledPalette.SurfaceCard)
-                            .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2) }
+                            .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2); onOctaveChange(octaveShift) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Text("+1 OIT", color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
@@ -895,6 +901,17 @@ private fun TmTimbresConfigSheet(
     midiRules: List<MidiMappingRule>,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
+    independentToneName: String,
+    independentTonePath: String,
+    independentVolume: Float,
+    independentOctave: Int,
+    onSelectIndependentTone: (ImportedToneItem) -> Unit,
+    onImportIndependentSingleFile: () -> Unit,
+    onImportIndependentFolder: () -> Unit,
+    onIndependentVolumeChange: (Float) -> Unit,
+    onIndependentOctaveChange: (Int) -> Unit,
+    onTriggerIndependentNote: (Int, Int) -> Unit,
+    onReleaseIndependentNote: (Int) -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
@@ -1963,10 +1980,17 @@ fun TMTeclasStageScreen(
     if (showSecondKeyboard) {
         SecondIndependentKeyboardModal(
             toneLibrary = toneLibrary,
-            onImportSingleFile = onImportSingleFile,
-            onImportFolder = onImportFolder,
-            onTriggerIndependentNote = { note, vel, _ -> onTriggerQuickPad(note, vel) },
-            onReleaseIndependentNote = { note -> onReleaseQuickPad(note) },
+            independentToneName = independentToneName,
+            independentTonePath = independentTonePath,
+            independentVolume = independentVolume,
+            independentOctave = independentOctave,
+            onSelectIndependentTone = onSelectIndependentTone,
+            onImportSingleFile = onImportIndependentSingleFile,
+            onImportFolder = onImportIndependentFolder,
+            onVolumeChange = onIndependentVolumeChange,
+            onOctaveChange = onIndependentOctaveChange,
+            onTriggerIndependentNote = { note, vel, _ -> onTriggerIndependentNote(note, vel) },
+            onReleaseIndependentNote = { note -> onReleaseIndependentNote(note) },
             onDismiss = { switchActiveScreen("PALCO") }
         )
     }
