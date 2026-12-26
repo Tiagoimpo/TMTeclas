@@ -1638,12 +1638,36 @@ private fun ModulesAndFadersScreen(
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.AccentGreen else palette.TextSecondary
                     Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.SurfaceActive else palette.SurfaceCard).border(1.dp, if (selected) palette.AccentCyan else palette.BorderSubtle, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).clickable { onSelectSlot(layer.index); pickerSlot = layer.index }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("MÓDULO ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "Selecionar timbre" }, color = palette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                            Text("ABRIR BIBLIOTECA", color = palette.AccentCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color(0xFF071018))
+                                .border(1.dp, activeColor.copy(alpha = 0.65f), RoundedCornerShape(7.dp))
+                                .clickable { onSelectSlot(layer.index); pickerSlot = layer.index }
+                                .padding(horizontal = 5.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(if (layer.isEnabled) palette.AccentGreen else palette.AccentRed))
+                                Spacer(Modifier.width(4.dp))
+                                Text("CH ${String.format("%02d", layer.index + 1)}", color = palette.AccentCyan, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Text(
+                                layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "SEM TIMBRE" },
+                                color = palette.TextPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+                            )
+                            Text("MIDI ${layer.index + 1}", color = palette.TextSecondary, fontSize = 7.sp)
+                            LinearProgressIndicator(
+                                progress = { layer.volume.coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().height(3.dp),
+                                color = activeColor,
+                                trackColor = palette.BorderSubtle
+                            )
+                            Text("${(layer.volume * 100).roundToInt()}%", color = activeColor, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Text("ABRIR TIMBRE", color = palette.AccentCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text("VOLUME ${(layer.volume * 100).roundToInt()}%", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
                         Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.AccentGreen.copy(alpha = 0.18f) else palette.AccentRed.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.AccentGreen else palette.AccentRed, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
@@ -1652,9 +1676,15 @@ private fun ModulesAndFadersScreen(
                 }
                 Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1520)).border(1.5.dp, palette.AccentCyan, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("MASTER", color = palette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("${(masterVolume * 100).roundToInt()}%", color = palette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    VerticalConsoleFader(value = masterVolume, onValueChange = onChangeMasterVolume, accentColor = palette.AccentCyan, modifier = Modifier.weight(1f).fillMaxWidth())
-                    Text("GERAL", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    ConsoleKnob(
+                        label = "GERAL",
+                        value = masterVolume,
+                        onValueChange = onChangeMasterVolume,
+                        accentColor = palette.AccentCyan,
+                        size = 54.dp,
+                        valueText = "${(masterVolume * 100).roundToInt()}%"
+                    )
+                    Text("VOLUME GERAL", color = palette.TextSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
