@@ -453,6 +453,8 @@ class MainActivity : ComponentActivity() {
                                 executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
                             }
                         },
+                        // Entrada externa permanece restrita aos 8 módulos principais.
+                        // Não encaminhar Note On/Off, CC ou Program Change ao canal independente.
                         onMidiNoteOn = { note, channel, velocity ->
                             lastMidiSummary = "Nota $note • Vel $velocity (Ch ${channel + 1})"
                             if (midiLearnArmed && velocity > 0) {
