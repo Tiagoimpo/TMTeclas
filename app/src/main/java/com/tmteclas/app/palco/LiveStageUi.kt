@@ -874,6 +874,7 @@ private fun TmTimbresConfigSheet(
     activeSlot: LayerUiState,
     toneLibrary: List<ImportedToneItem>,
     midiStatus: String,
+    availableMidiDevices: List<MidiDeviceOption>,
     lastMidiSummary: String,
     midiLearnArmed: Boolean,
     learnTargetAction: String,
@@ -886,6 +887,7 @@ private fun TmTimbresConfigSheet(
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit,
+    onSelectMidiDevice: (Int?) -> Unit,
     onSendMidiBankProgram: (Int, Int, Int) -> Unit,
     onSendMidiPitchBend: (Int, Int) -> Unit,
     onClose: () -> Unit
@@ -894,22 +896,15 @@ private fun TmTimbresConfigSheet(
     var selectedAction by remember(learnTargetAction) { mutableStateOf(learnTargetAction) }
     var selectedTargetSlot by remember(learnTargetSlot) { mutableIntStateOf(learnTargetSlot) }
 
-    val midiControllers = remember(context, midiStatus) {
-        val list = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val mm = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
-            val infos = mm?.devices ?: emptyArray()
-            infos.forEach { info ->
-                val name = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
-                    ?: info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
-                    ?: "Controlador MIDI #${info.id}"
-                list.add("$name (ID ${info.id})")
+    val midiControllers = remember(availableMidiDevices) {
+        buildList {
+            add("Auto / Primeiro controlador disponível")
+            availableMidiDevices.forEach { device ->
+                add("${device.name} (ID ${device.id})")
             }
         }
-        if (list.isEmpty()) list.add("Auto / Qualquer Controlador USB & BLE")
-        list
     }
-    var selectedController by remember(midiControllers) { mutableStateOf(midiControllers.first()) }
+    var selectedController by remember { mutableStateOf("Auto / Primeiro controlador disponível") }
     var midiOutChannel by remember { mutableIntStateOf(0) }
     var midiOutBank by remember { mutableIntStateOf(0) }
     var midiOutProgram by remember { mutableIntStateOf(0) }
@@ -1154,7 +1149,12 @@ private fun TmTimbresConfigSheet(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
                                         .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
-                                        .clickable { selectedController = ctrl }
+                                        .clickable {
+                                            selectedController = ctrl
+                                            val selectedId = Regex("""\\(ID (\\d+)\\)$""")
+                                                .find(ctrl)?.groupValues?.get(1)?.toIntOrNull()
+                                            onSelectMidiDevice(selectedId)
+                                        }
                                         .padding(horizontal = 9.dp, vertical = 5.dp)
                                 ) {
                                     Text(
@@ -1765,6 +1765,7 @@ fun TMTeclasStageScreen(
                 activeSlot = activeSlot,
                 toneLibrary = toneLibrary,
                 midiStatus = midiStatus,
+                availableMidiDevices = availableMidiDevices,
                 lastMidiSummary = lastMidiSummary,
                 midiLearnArmed = midiLearnArmed,
                 learnTargetAction = learnTargetAction,
@@ -1780,6 +1781,7 @@ fun TMTeclasStageScreen(
                 onCancelMidiLearn = onCancelMidiLearn,
                 onDeleteMidiRule = onDeleteMidiRule,
                 onRescanMidi = onRescanMidi,
+                onSelectMidiDevice = onSelectMidiDevice,
                 onSendMidiBankProgram = onSendMidiBankProgram,
                 onSendMidiPitchBend = onSendMidiPitchBend,
                 onClose = { tmTimbresExpanded = false }
