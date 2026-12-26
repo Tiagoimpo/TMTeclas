@@ -251,7 +251,7 @@ Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0
 - [x] O app informa se existe nova versão ou se já está atualizado; a instalação continua manual pelo botão, sem iniciar instalador automaticamente.
 - [x] Melhorado o download: receiver registrado antes de iniciar o download, consulta ao estado real do DownloadManager e verificação de arquivo concluído/tamanho mínimo antes de abrir o instalador.
 - [x] Mantidos URL de release, FileProvider, permissões, applicationId e assinatura existentes.
-- [ ] Aguardar build verde.
+- [x] Build Debug APK aprovado no GitHub Actions: run **51944142072** (build **632**), commit `3845e077e7236fa5b2d237bbc98cd61e5e38a25f`.
 - [ ] Testar no aparelho: checagem ao abrir, mensagem de versão atual, aviso de atualização disponível, download, falhas HTTP/rede e instalação por cima.
 - [ ] Confirmar que a assinatura permite atualizar a instalação existente sem desinstalar.
 
