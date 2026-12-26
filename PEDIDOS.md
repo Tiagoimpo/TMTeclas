@@ -616,3 +616,17 @@ Pedido e implementação:
 - [ ] Confirmar build verde e testar no aparelho: enquadramento, X, escolha/importação de timbre, botões de formato/LED, knobs, Sustain, Bend, rótulos C3–B3 e toque responsivo.
 
 **Status:** interface alterada no commit `fbba40c`; build 698 em fila. Ainda não marcar como concluído até build verde e validação física.
+
+
+## Redesign compacto do pop-up expandido de canal — 26/12/2026
+
+- [x] Cartão flutuante centralizado e compacto, com largura limitada, fundo escuro opaco e borda sutil.
+- [x] Cabeçalho com ícone do instrumento, identificação F/CH, nome do timbre, estado ON/MUTE/nota ativa e botão X.
+- [x] VOLUME e PAN redesenhados como trilhos finos de 7 dp, thumb circular e valores alinhados à direita dos rótulos.
+- [x] PAN com centro visível e preenchimento simétrico a partir de 0, sem marcador vertical atravessando o trilho.
+- [x] Ações reorganizadas em duas linhas: Trocar timbre / Mute / Solo; FX / Fechar. MUTE ativo recebe destaque verde/ciano; demais chips permanecem em tons escuros.
+- [x] Alteração limitada à interface Compose em `ChannelOledComponents.kt`; nenhum código de Oboe, TinySoundFont, JNI de áudio ou roteamento MIDI/Launchkey MK4 alterado.
+- [ ] Confirmar build verde e validar no aparelho: tamanho em retrato/paisagem, toque preciso nos trilhos, PAN central/esquerda/direita, MUTE, SOLO, troca de timbre e FX.
+- [ ] O componente recebe callback de SOLO, mas não recebe o estado atual de SOLO; manter o chip neutro até existir estado confiável disponível, sem simular indicação ativa.
+
+**Status:** interface atualizada no commit `50abec8`; aguardando build verde e validação física.
