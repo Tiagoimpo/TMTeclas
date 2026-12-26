@@ -5,7 +5,14 @@ import androidx.compose.ui.graphics.Color
 enum class StageThemeType(val label: String) {
     CONSOLE_DARK("Console Digital Dark"),
     ANALOG_PRECISION("Mesa Analógica"),
-    STUDIO_PRO("Estúdio Técnico Pro")
+    STUDIO_PRO("Estúdio Técnico Pro"),
+    NEON_CYAN("Neon Ciano"),
+    AMBER_STAGE("Palco Âmbar"),
+    PURPLE_NIGHT("Noite Roxa"),
+    OCEAN_BLUE("Oceano Azul"),
+    MATRIX_GREEN("Matrix Verde"),
+    CRIMSON_RED("Vermelho Crimson"),
+    ICE_WHITE("Gelo Claro")
 }
 
 data class StageThemePalette(
@@ -65,5 +72,42 @@ object StageThemes {
         StageThemeType.CONSOLE_DARK -> consoleDark
         StageThemeType.ANALOG_PRECISION -> analogPrecision
         StageThemeType.STUDIO_PRO -> studioPro
+        StageThemeType.NEON_CYAN -> consoleDark.copy(
+            type = type, background = Color(0xFF020B12), surface = Color(0xFF071B27),
+            surfaceElevated = Color(0xFF0D2A3A), border = Color(0xFF15536A),
+            accentPrimary = Color(0xFF00F5FF), accentActive = Color(0xFF00E676)
+        )
+        StageThemeType.AMBER_STAGE -> analogPrecision.copy(
+            type = type, background = Color(0xFF120B03), surface = Color(0xFF211407),
+            surfaceElevated = Color(0xFF33200A), border = Color(0xFF66420F),
+            accentPrimary = Color(0xFFFFB300), accentActive = Color(0xFFA3E635)
+        )
+        StageThemeType.PURPLE_NIGHT -> studioPro.copy(
+            type = type, background = Color(0xFF0D0718), surface = Color(0xFF1A102B),
+            surfaceElevated = Color(0xFF28183F), border = Color(0xFF51316F),
+            accentPrimary = Color(0xFFC084FC), accentActive = Color(0xFF4ADE80)
+        )
+        StageThemeType.OCEAN_BLUE -> studioPro.copy(
+            type = type, background = Color(0xFF04111D), surface = Color(0xFF0A2033),
+            surfaceElevated = Color(0xFF12334D), border = Color(0xFF1D5274),
+            accentPrimary = Color(0xFF38BDF8), accentActive = Color(0xFF2DD4BF)
+        )
+        StageThemeType.MATRIX_GREEN -> consoleDark.copy(
+            type = type, background = Color(0xFF030B05), surface = Color(0xFF08170B),
+            surfaceElevated = Color(0xFF102515), border = Color(0xFF245A30),
+            accentPrimary = Color(0xFF4ADE80), accentActive = Color(0xFFA3E635)
+        )
+        StageThemeType.CRIMSON_RED -> consoleDark.copy(
+            type = type, background = Color(0xFF120609), surface = Color(0xFF230C12),
+            surfaceElevated = Color(0xFF35121C), border = Color(0xFF6B2638),
+            accentPrimary = Color(0xFFFB7185), accentActive = Color(0xFFFBBF24)
+        )
+        StageThemeType.ICE_WHITE -> studioPro.copy(
+            type = type, background = Color(0xFFEAF2F8), surface = Color(0xFFD8E5EF),
+            surfaceElevated = Color(0xFFC5D7E5), border = Color(0xFF91AFC4),
+            accentPrimary = Color(0xFF0369A1), accentActive = Color(0xFF15803D),
+            textPrimary = Color(0xFF102334), textSecondary = Color(0xFF405B70),
+            danger = Color(0xFFB91C1C)
+        )
     }
 }
