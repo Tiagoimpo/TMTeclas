@@ -1716,24 +1716,17 @@ fun TMTeclasStageScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
-                            .background(OledPalette.SurfaceActive)
+                            .background(palette.surfaceElevated)
                             .clickable {
-                                val next = when (selectedTheme) {
-                                    StageThemeType.CONSOLE_DARK -> StageThemeType.ANALOG_PRECISION
-                                    StageThemeType.ANALOG_PRECISION -> StageThemeType.STUDIO_PRO
-                                    StageThemeType.STUDIO_PRO -> StageThemeType.CONSOLE_DARK
-                                }
+                                val themes = StageThemeType.entries
+                                val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
                                 selectedTheme = next
                                 prefs.edit().putString("theme_type", next.name).apply()
                             }
                             .padding(horizontal = 5.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = when (selectedTheme) {
-                                StageThemeType.CONSOLE_DARK -> "DARK"
-                                StageThemeType.ANALOG_PRECISION -> "ANALOG"
-                                StageThemeType.STUDIO_PRO -> "STUDIO"
-                            },
+                            text = "TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/10",
                             color = palette.accentPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 8.sp
@@ -2032,7 +2025,7 @@ fun TMTeclasStageScreen(
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
                 keyFormat = keyboardFormat,
-                accentColor = OledPalette.AccentCyan
+                accentColor = palette.accentPrimary
             )
 
             // Pads rápidos dentro do PALCO
