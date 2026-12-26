@@ -17,6 +17,7 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
     private var modelHeader = 0x14
     private var available = false
     private var pendingState: DisplayState? = null
+    private var stateVersion: Long = 0L
     private var pendingUpdate: Runnable? = null
 
     fun setModelHeader(header: Int) {
@@ -33,6 +34,7 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
 
     fun update(slot: Int, toneName: String, enabled: Boolean, volume: Float) {
         pendingState = DisplayState(slot.coerceIn(0, 7), toneName, enabled, volume.coerceIn(0f, 1f))
+        stateVersion++
         scheduleUpdate()
     }
 
@@ -44,10 +46,10 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
         if (pendingUpdate != null) return
         val task = Runnable {
             pendingUpdate = null
+            val versionAtSend = stateVersion
             pendingState?.let(::sendDisplay)
-            // Se chegou outro valor enquanto o envio estava agendado, agenda
-            // o próximo ciclo somente após terminar este envio.
-            if (pendingState != null && available) scheduleUpdate()
+            // Só agenda outro ciclo se um valor novo chegou durante o envio.
+            if (stateVersion != versionAtSend && available) scheduleUpdate()
         }
         pendingUpdate = task
         handler.postDelayed(task, 80L)
@@ -72,6 +74,8 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
     fun clear() {
         pendingUpdate?.let(handler::removeCallbacks)
         pendingUpdate = null
+        pendingState = null
+        stateVersion++
         if (available) sendSysEx(configure(0x00))
     }
 
