@@ -558,6 +558,7 @@ private fun SecondIndependentKeyboardModal(
     onChangeIndependentVolume: (Float) -> Unit,
     onChangeIndependentSustain: (Boolean) -> Unit,
     onChangeIndependentPitchBend: (Float) -> Unit,
+    onChangeIndependentRelease: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -578,6 +579,7 @@ private fun SecondIndependentKeyboardModal(
     var vol by remember(secondKeyboardPrefs) { mutableFloatStateOf(secondKeyboardPrefs.getFloat("volume", 0.85f).coerceIn(0f, 1f)) }
     var sustainDown by remember { mutableStateOf(false) }
     var pitchBend by remember { mutableFloatStateOf(0f) }
+    var releaseSeconds by remember(secondKeyboardPrefs) { mutableFloatStateOf(secondKeyboardPrefs.getFloat("release_seconds", 0f).coerceIn(0f, 5f)) }
     var pan by remember { mutableFloatStateOf(0.50f) }
     var cutoff by remember { mutableFloatStateOf(0.80f) }
     var reverb by remember { mutableFloatStateOf(0.35f) }
@@ -609,9 +611,10 @@ private fun SecondIndependentKeyboardModal(
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
 
-    LaunchedEffect(vol, whiteKeyCount, octaveShift, keyHeightDp, keyFormat, keyboardOffsetX, keyboardOffsetY) {
+    LaunchedEffect(vol, releaseSeconds, whiteKeyCount, octaveShift, keyHeightDp, keyFormat, keyboardOffsetX, keyboardOffsetY) {
         secondKeyboardPrefs.edit()
             .putFloat("volume", vol)
+            .putFloat("release_seconds", releaseSeconds)
             .putInt("white_key_count", whiteKeyCount)
             .putInt("octave_shift", octaveShift)
             .putInt("key_height_dp", keyHeightDp)
@@ -651,6 +654,7 @@ private fun SecondIndependentKeyboardModal(
     LaunchedEffect(vol) { onChangeIndependentVolume(vol) }
     LaunchedEffect(sustainDown) { onChangeIndependentSustain(sustainDown) }
     LaunchedEffect(pitchBend) { onChangeIndependentPitchBend(pitchBend) }
+    LaunchedEffect(releaseSeconds) { onChangeIndependentRelease(releaseSeconds) }
     DisposableEffect(Unit) {
         onDispose {
             onChangeIndependentSustain(false)
@@ -913,6 +917,15 @@ private fun SecondIndependentKeyboardModal(
                             size = 38.dp,
                             valueText = "${(vol * 100).roundToInt()}%",
                             onValueChange = { vol = it }
+                        )
+                        ConsoleKnob(
+                            label = "REL",
+                            value = (releaseSeconds / 5f).coerceIn(0f, 1f),
+                            accentColor = palette.accentPrimary,
+                            palette = palette,
+                            size = 38.dp,
+                            valueText = if (releaseSeconds <= 0.001f) "AUTO" else String.format(java.util.Locale.US, "%.2fs", releaseSeconds),
+                            onValueChange = { releaseSeconds = if (it <= 0.01f) 0f else (it * 5f).coerceIn(0.05f, 5f) }
                         )
                         Box(
                             modifier = Modifier
@@ -2007,6 +2020,7 @@ fun TMTeclasStageScreen(
             onChangeIndependentVolume = { volume -> runCatching { AudioBridge.nativeSetLayerEnabled(8, true); AudioBridge.nativeSetLayerVolume(8, volume) } },
             onChangeIndependentSustain = { down -> runCatching { AudioBridge.nativeSetLayerSustain(8, down) } },
             onChangeIndependentPitchBend = { semitones -> runCatching { AudioBridge.nativeSetLayerPitchBend(8, semitones) } },
+            onChangeIndependentRelease = { seconds -> runCatching { AudioBridge.nativeSetSecondKeyboardRelease(seconds) } },
             onDismiss = { showSecondKeyboard = false }
         )
     }
