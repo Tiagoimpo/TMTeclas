@@ -349,6 +349,12 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [x] Build 643 aprovado no GitHub Actions: run `51952769713`, commit `56f4a677a02df784498ac3f0bbc8143055e24fcb`.
 - [ ] Testes visuais dos 10 temas no aparelho continuam pendentes.
 
+### Tematização dos componentes compartilhados — 26/12/2026
+- [x] Adicionada paleta de tema aos faders compartilhados e à faixa de canais; fundos, bordas, status e estados ON/OFF passam a usar as cores do tema recebido.
+- [x] Adicionada paleta configurável ao teclado auxiliar e à moldura do palco, substituindo fundos e controles com cores fixas.
+- [x] Propagada a paleta ao overlay de faders expandidos, mantendo os callbacks e gestos existentes.
+- [ ] Build e validação visual em aparelho pendentes.
+
 ### Continuação da tematização — MASTER da faixa principal — 26/12/2026
 - [x] Substituído o fundo fixo do cartão MASTER na faixa principal pela superfície elevada da paleta ativa (`palette.surfaceElevated`).
 - [x] Mantidos o knob, leitura percentual, indicador de estado e callback de volume.

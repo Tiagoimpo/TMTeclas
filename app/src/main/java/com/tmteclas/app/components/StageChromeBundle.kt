@@ -26,6 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import com.tmteclas.app.stage.StageThemePalette
+import com.tmteclas.app.stage.StageThemes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +73,7 @@ fun ChannelFaderStrip(
     channels: List<MixerChannelUiState>,
     activeChannelIndex: Int,
     accentColor: Color = Color(0xFF22D3EE),
+    palette: StageThemePalette = StageThemes.consoleDark,
     onSelectChannel: (Int) -> Unit,
     onVolumeChange: (index: Int, newVolume: Float) -> Unit,
     onToggleEnabled: (index: Int) -> Unit,
@@ -88,6 +91,7 @@ fun ChannelFaderStrip(
                 state = ch,
                 isSelected = ch.index == activeChannelIndex && !ch.isMaster,
                 accentColor = accentColor,
+                palette = palette,
                 onSelect = { onSelectChannel(ch.index) },
                 onVolumeChange = { v -> onVolumeChange(ch.index, v) },
                 onToggleEnabled = { onToggleEnabled(ch.index) },
@@ -103,6 +107,7 @@ private fun AlignedChannelFaderCard(
     state: MixerChannelUiState,
     isSelected: Boolean,
     accentColor: Color,
+    palette: StageThemePalette,
     onSelect: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onToggleEnabled: () -> Unit,
@@ -140,19 +145,19 @@ private fun AlignedChannelFaderCard(
 
     val cardBorderColor by animateColorAsState(
         targetValue = when {
-            moveDirection == 1 -> Color(0xFF22C55E)
-            moveDirection == -1 -> Color(0xFFF59E0B)
+            moveDirection == 1 -> palette.accentActive
+            moveDirection == -1 -> palette.danger
             state.isMaster -> accentColor
             isSelected -> accentColor.copy(alpha = 0.85f)
-            else -> Color(0xFF1E293B)
+            else -> palette.border
         },
         label = "cardBorder"
     )
 
     val activeBarColor = when {
         state.isMaster -> accentColor
-        moveDirection == -1 -> Color(0xFFF59E0B)
-        else -> Color(0xFF22C55E)
+        moveDirection == -1 -> palette.danger
+        else -> palette.accentActive
     }
 
     val shape = RoundedCornerShape(16.dp)
@@ -161,7 +166,7 @@ private fun AlignedChannelFaderCard(
         modifier = modifier
             .fillMaxHeight()
             .clip(shape)
-            .background(Color(0xFF0A1018))
+            .background(palette.surface)
             .border(if (isSelected || state.isMaster || moveDirection != 0) 1.5.dp else 1.dp, cardBorderColor, shape)
             .clickable(onClick = onSelect)
             .padding(horizontal = 6.dp, vertical = 7.dp),
@@ -169,7 +174,7 @@ private fun AlignedChannelFaderCard(
     ) {
         Text(
             text = if (state.isMaster) "MASTER" else "CH ${state.index + 1}",
-            color = if (state.isMaster) accentColor else Color(0xFFE2E8F0),
+            color = if (state.isMaster) accentColor else palette.textPrimary,
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1
@@ -182,7 +187,7 @@ private fun AlignedChannelFaderCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(7.dp))
-                .background(Color(0xFF131D2B))
+                .background(palette.surfaceElevated)
                 .border(0.5.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
                 .clickable(onClick = onOpenToneGallery)
                 .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -190,7 +195,7 @@ private fun AlignedChannelFaderCard(
         ) {
             Text(
                 text = if (state.isMaster) "SAÍDA" else state.toneName,
-                color = Color(0xFFF8FAFC),
+                color = palette.textPrimary,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -208,9 +213,9 @@ private fun AlignedChannelFaderCard(
             else -> "${(state.volume * 100f).toInt()}%"
         }
         val statusColor = when (moveDirection) {
-            1 -> Color(0xFF4ADE80)
-            -1 -> Color(0xFFFBBF24)
-            else -> Color(0xFF94A3B8)
+            1 -> palette.accentActive
+            -1 -> palette.danger
+            else -> palette.textSecondary
         }
         Text(
             text = statusText,
@@ -242,7 +247,7 @@ private fun AlignedChannelFaderCard(
                     .width(8.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFF172232))
+                    .background(palette.background)
             )
 
             Box(
@@ -283,14 +288,14 @@ private fun AlignedChannelFaderCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (state.enabled) Color(0xFF14532D) else Color(0xFF1E293B))
+                    .background(if (state.enabled) palette.accentActive.copy(alpha = 0.22f) else palette.surfaceElevated)
                     .clickable(onClick = onToggleEnabled)
                     .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = if (state.enabled) "ON" else "OFF",
-                    color = if (state.enabled) Color(0xFF86EFAC) else Color(0xFF94A3B8),
+                    color = if (state.enabled) palette.accentActive else palette.textSecondary,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -350,7 +355,8 @@ fun KeyboardPadUi(
     defaultOctaveStart: Int = 60,
     defaultVelocity: Int = 100,
     onNoteOn: (note: Int, velocity: Int) -> Unit,
-    onNoteOff: (note: Int) -> Unit
+    onNoteOff: (note: Int) -> Unit,
+    palette: StageThemePalette = StageThemes.consoleDark
 ) {
     var baseNote by remember { mutableIntStateOf(defaultOctaveStart.coerceIn(12, 96)) }
     var activeNote by remember { mutableStateOf<Int?>(null) }
@@ -380,8 +386,8 @@ fun KeyboardPadUi(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF101216), RoundedCornerShape(12.dp))
-            .border(1.dp, Color(0xFF262B34), RoundedCornerShape(12.dp))
+            .background(palette.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
             .padding(10.dp)
     ) {
         Row(
@@ -391,14 +397,14 @@ fun KeyboardPadUi(
         ) {
             Text(
                 text = "TECLADO • MIDI ${baseNote}..${(baseNote + 11).coerceAtMost(127)}",
-                color = Color(0xFFE6EAF0),
+                color = palette.textPrimary,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
-                    color = Color(0xFF1C212B),
+                    color = palette.surfaceElevated,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -409,7 +415,7 @@ fun KeyboardPadUi(
                 ) {
                     Text(
                         text = "-1 OIT",
-                        color = Color(0xFFCFD6E2),
+                        color = palette.textSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -531,12 +537,13 @@ fun StageViewportFrame(
     channelsStrip: @Composable (Modifier) -> Unit,
     modeToolbar: @Composable () -> Unit,
     performanceArea: @Composable (Modifier) -> Unit,
-    overlays: @Composable BoxScope.() -> Unit = {}
+    overlays: @Composable BoxScope.() -> Unit = {},
+    palette: StageThemePalette = StageThemes.consoleDark
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF05080D))
+            .background(palette.background)
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
@@ -555,8 +562,8 @@ fun StageViewportFrame(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF080D14))
-                    .border(1.dp, Color(0xFF162030), RoundedCornerShape(18.dp))
+                    .background(palette.surface)
+                    .border(1.dp, palette.border, RoundedCornerShape(18.dp))
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(sectionGap),
                 horizontalAlignment = Alignment.CenterHorizontally

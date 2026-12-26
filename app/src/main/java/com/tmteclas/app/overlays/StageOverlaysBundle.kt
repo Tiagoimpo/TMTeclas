@@ -290,6 +290,7 @@ fun ExpandedFadersOverlay(
     channels: List<MixerChannelUiState>,
     activeChannelIndex: Int,
     accentColor: Color = Color(0xFF22D3EE),
+    palette: com.tmteclas.app.stage.StageThemePalette = com.tmteclas.app.stage.StageThemes.consoleDark,
     onSelectChannel: (Int) -> Unit,
     onVolumeChange: (index: Int, newVolume: Float) -> Unit,
     onToggleEnabled: (index: Int) -> Unit,
@@ -305,7 +306,7 @@ fun ExpandedFadersOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xF205080D))
+                .background(palette.background.copy(alpha = 0.95f))
                 .safeDrawingPadding()
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -353,14 +354,15 @@ fun ExpandedFadersOverlay(
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF0A1018))
-                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(18.dp))
+                    .background(palette.surface)
+                    .border(1.dp, palette.border, RoundedCornerShape(18.dp))
                     .padding(10.dp)
             ) {
                 ChannelFaderStrip(
                     channels = channels,
                     activeChannelIndex = activeChannelIndex,
                     accentColor = accentColor,
+                    palette = palette,
                     onSelectChannel = onSelectChannel,
                     onVolumeChange = onVolumeChange,
                     onToggleEnabled = onToggleEnabled,
