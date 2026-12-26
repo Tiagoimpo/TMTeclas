@@ -530,13 +530,19 @@ Pedido e implementação:
 **Status:** implementação e build 687 concluídos; validação física ainda pendente. Build verde comprova compilação e publicação, não teste no aparelho/controlador.
 
 
-## Atualização manual e instalação direta do APK — 26/12/2026
+## Atualização manual e instalação direta do APK — build 690 — 26/12/2026
 
 - [x] Adicionado ícone discreto de atualização na barra superior do PALCO, ao lado do status MIDI e PAUSA; reutiliza a mesma consulta de releases.
 - [x] Mantida a verificação automática ao abrir o app; a busca manual apresenta “Verificando...”, informa quando já está na build mais recente ou abre o diálogo com comparação build atual → nova build.
 - [x] Download com progresso real consultando DownloadManager, porcentagem e barra dentro do diálogo; a notificação permanece como apoio quando o app está em segundo plano.
-- [x] Download cancelável e repetível; falhas de rede, tamanho, SHA-256 (quando publicado pela release) ou validação interna do APK exibem erro e permitem tentar novamente.
-- [x] Ao concluir STATUS_SUCCESSFUL, validar pacote, versionCode, tamanho e digest disponível; abrir diretamente o instalador Android por FileProvider com FLAG_GRANT_READ_URI_PERMISSION.
+- [x] Download cancelável e repetível; falhas de rede, tamanho, SHA-256 (digest da release) ou validação interna do APK exibem erro e permitem tentar novamente.
+- [x] Ao concluir STATUS_SUCCESSFUL, validar pacote, versionCode, tamanho e SHA-256; abrir diretamente o instalador Android por FileProvider com FLAG_GRANT_READ_URI_PERMISSION.
 - [x] Se faltar permissão de fontes desconhecidas, manter APK baixado, mostrar “Permitir instalação”, abrir as configurações específicas do app e retomar automaticamente o instalador ao voltar com a permissão concedida.
 - [x] Preservados applicationId, assinatura, FileProvider, Oboe/TinySoundFont, MIDI, SF2, faders e demais recursos do palco.
-- [ ] Build e testes físicos pendentes. Validar manualmente build atual/nova, atualização inexistente, progresso, cancelamento, retry, hash inválido, permissão e abertura automática do instalador.
+- [x] Build 690 aprovado no GitHub Actions: run `52009317079`, commit `3ed46ebd04290c3c7f7238dab3b407de4670248f`; compilação, preparação, publicação da release e upload do APK concluídos.
+- [x] Release pública `tmteclas-build-690`: https://github.com/Tiagoimpo/TMTeclas/releases/download/tmteclas-build-690/TMTeclas.apk
+- [x] Artefato `TMTeclas-debug-apk`, ID `17935269339`.
+- [ ] Testar no aparelho: busca manual sem atualização e com nova build; diálogo build atual → nova; progresso percentual, cancelamento, retry e falha de rede/hash; permissão desconhecida e abertura automática do instalador.
+- [ ] Confirmar substituição por cima preservando dados e assinatura, e validar instalação real no Android.
+
+**Status:** implementação e compilação concluídas no build 690; validação física no aparelho ainda pendente.

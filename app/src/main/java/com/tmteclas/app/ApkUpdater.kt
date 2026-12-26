@@ -91,7 +91,9 @@ object ApkUpdater {
         version: LatestVersion,
         onProgress: (DownloadProgress) -> Unit
     ): File = withContext(Dispatchers.IO) {
-        val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+        val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: context.externalCacheDir
+            ?: throw IOException("O armazenamento externo do app está indisponível.")
         if (!directory.exists() && !directory.mkdirs()) throw IOException("Não foi possível criar a pasta de atualização.")
         val output = File(directory, "TMTeclas-build-${version.versionCode}.apk")
         val partial = File(directory, output.name + ".part")
