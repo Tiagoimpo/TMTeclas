@@ -155,3 +155,14 @@ Não marcar testes físicos, de desempenho ou de instalação como concluídos s
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 **Commit de código:** `1816a164df57acbdbe3eef3f11985492933719fc`.
+
+
+## Correção de segurança da pré-escuta de timbres — 26/12/2026
+
+- [x] Adicionado encerramento explícito da nota de pré-escuta (Note Off) quando a tela da biblioteca de timbres é fechada ou descartada antes do fim dos 650 ms.
+- [x] O canal dedicado de pré-escuta (índice 9) também é desabilitado ao sair da tela, evitando que permaneça ativo após fechar a biblioteca.
+- [ ] Aguardar build verde e testar no aparelho: iniciar pré-escuta e fechar imediatamente a biblioteca; confirmar que o som para sem nota presa.
+- [ ] Confirmar que o canal de pré-escuta volta a funcionar normalmente ao abrir a biblioteca novamente.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+**Commit de código:** `74373e970e370fe97593ac42db40c44c9361335d`.
