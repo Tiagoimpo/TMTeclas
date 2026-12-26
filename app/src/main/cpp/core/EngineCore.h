@@ -6,7 +6,7 @@
 namespace tmt::core {
 
 // Oito canais principais + um canal exclusivo do Segundo Teclado.
-constexpr int kMaxLayers = 9;
+// Oito canais principais + Segundo Teclado (índice 8) + pré-escuta (índice 9).\nconstexpr int kMaxLayers = 10;
 
 struct LayerConfig {
     bool enabled = true;
