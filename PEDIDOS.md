@@ -233,3 +233,12 @@ Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 **Observação:** compilação aprovada; teste visual e funcional no aparelho ainda não realizado.
+
+
+## Correção de notas presas nos dois teclados — 26/12/2026
+
+- Pedido: corrigir o comportamento de notas que continuam soando ou parecem repetir quando o usuário toca acordes com uma mão e notas com a outra, tanto no teclado principal quanto no Segundo Teclado.
+- Análise: os dois teclados compartilham o componente `CustomizablePianoKeyboard`, cujo tratamento manual dependia de eventos `Press/Release/Exit`. O tratamento de saída/cancelamento podia encerrar a nota fora do ciclo completo do gesto.
+- Alteração em andamento: substituir o tratamento manual por gestos individuais com `awaitEachGesture`, `awaitFirstDown` e `waitForUpOrCancellation`; emitir Note On no início do toque e garantir Note Off no encerramento ou cancelamento. Aplicado às teclas brancas e pretas do componente compartilhado.
+- Separação preservada: teclado principal continua nos slots 0–7; Segundo Teclado continua na layer 8. Sustain por layer permanece inalterado.
+- Status: implementação enviada para compilação; build e teste físico pendentes. Não considerar corrigido até build verde e validação do usuário.
