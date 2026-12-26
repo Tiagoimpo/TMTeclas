@@ -130,3 +130,17 @@ Não marcar testes físicos, de desempenho ou de instalação como concluídos s
 **Arquivos alterados:** `app/src/main/cpp/core/EngineCore.h` e `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 
 **Observação técnica:** o canal 09 é um canal interno dedicado no motor de áudio, não um novo dispositivo MIDI. Os testes físicos de isolamento ainda são necessários.
+
+
+## Biblioteca de timbres — pastas e pré-escuta — 26/12/2026
+
+- [x] Navegação hierárquica por pastas/subpastas usando o caminho relativo já salvo na biblioteca; botão VOLTAR retorna ao nível anterior.
+- [x] Primeiro toque em um timbre faz pré-escuta; segundo toque no mesmo timbre confirma a atribuição ao SOM selecionado. O timbre interno Sinus/Base segue o mesmo fluxo.
+- [x] A pré-escuta usa o canal interno dedicado de índice 9, separado dos oito canais principais (0–7) e do Segundo Teclado (índice 8). O roteamento MIDI externo continua limitado à lista dos oito canais principais.
+- [ ] Compilação e publicação: aguardando GitHub Actions.
+- [ ] Teste no aparelho: navegar por pastas/subpastas, ouvir timbres SF2/WAV, confirmar atribuição com segundo toque e verificar que o SOM selecionado só muda após confirmação.
+- [ ] Testar pré-escuta enquanto o Segundo Teclado está tocando; confirmar ausência de interferência entre canal 09 e canal de pré-escuta.
+
+**Arquivos alterados:** `app/src/main/cpp/core/EngineCore.h` e `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+**Limite desta etapa:** a pré-escuta dispara uma nota de referência (C4) por 650 ms no canal dedicado; não reproduz automaticamente um trecho musical nem oferece teclado de pré-escuta nesta tela.
