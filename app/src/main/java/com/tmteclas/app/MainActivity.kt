@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
                 val activeKeyboardNoteSlots = remember { mutableMapOf<Int, Int>() }
                 var masterVolume by remember { mutableFloatStateOf(0.95f) }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
+                var availableMidiDevices by remember { mutableStateOf<List<MidiDeviceOption>>(emptyList()) }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
                 var lastMidiEvent by remember { mutableStateOf<LastMidiEvent?>(null) }
 
@@ -289,6 +290,7 @@ class MainActivity : ComponentActivity() {
                     MidiControllerManager(
                         context = context,
                         onControllerStatusChange = { status -> midiStatus = status },
+                        onMidiDevicesChange = { devices -> availableMidiDevices = devices },
                         onMidiControlChange = { cc, channel, value ->
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
                             if (midiLearnArmed && value > 10) {
@@ -415,6 +417,7 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
                         TMTeclasStageScreen(
                                 midiStatus = midiStatus,
+                                availableMidiDevices = availableMidiDevices,
                                 lastMidiSummary = lastMidiSummary,
                                 masterVolume = masterVolume,
                                 layers = layers.toList(),
@@ -506,6 +509,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onRescanMidi = {
                                     midiManager.scanAndConnect()
+                                },
+                                onSelectMidiDevice = { deviceId ->
+                                    midiManager.selectDevice(deviceId)
                                 },
                                 onSendMidiBankProgram = { bank, program, channel ->
                                     midiManager.sendBankSelect(bank, program, channel)
