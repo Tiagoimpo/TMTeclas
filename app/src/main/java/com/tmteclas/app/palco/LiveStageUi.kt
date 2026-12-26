@@ -2377,7 +2377,10 @@ fun TMTeclasStageScreen(
                 "PANIC" -> onPanic()
             }
         },
-        onSettings = { showMenuSettings = true }
+        onSettings = {
+            showMenuBar = false
+            showMenuSettings = true
+        }
     )
 
     if (showKeyboardSettings) {
