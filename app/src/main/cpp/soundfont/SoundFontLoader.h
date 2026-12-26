@@ -24,6 +24,7 @@ public:
     bool isLoaded() const;
 
     void setPreset(int bank, int preset);
+    void setSustain(bool down);
     void noteOn(int midiNote, float velocity);
     void noteOff(int midiNote);
     void renderSamples(float* stereoBuffer, int numFrames);
@@ -33,6 +34,7 @@ private:
     std::atomic<bool> loaded_{false};
     tsf* tsf_ = nullptr;
     std::string loadedPath_;
+    bool sustainDown_ = false;
 };
 
 } // namespace tmt::sf
