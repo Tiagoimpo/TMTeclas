@@ -494,15 +494,19 @@ Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
 
 ## Integração OLED Novation Launchkey MK4 — 26/12/2026
 
-Pedido:
-- [ ] Identificar a porta USB MIDI DAW In/Out e reservar essa interface para controle/SysEx; preservar o roteamento atual de notas, CC, Program Change e Pitch Bend pela interface MIDI convencional.
-- [ ] Reconhecer cabeçalho SysEx regular `F0 00 20 29 02 14` e Mini `F0 00 20 29 02 13`.
-- [ ] Entrar no modo DAW ao conectar/ativar (`9F 0C 7F`) e sair ao encerrar/desconectar (`9F 0C 00`).
-- [ ] Atualizar OLED em duas linhas com debounce de aproximadamente 80 ms ao selecionar canal ou mover fader: linha 1 `F1 • NOME_TIMBRE_CURTO` (ou MUTE); linha 2 volume/estado ON/OFF.
-- [ ] Configurar display estacionário de duas linhas (target 20h, arrangement 1), preencher os campos e acionar o display; limpar ao encerrar.
-- [ ] Fallback seguro quando a porta DAW ou SysEx não existir/falhar, sem afetar notas, CC ou áudio.
-- [ ] Build verde e teste físico em Launchkey MK4 regular e Mini, incluindo desconexão e encerramento.
+Pedido e implementação:
+- [x] Identificar a porta USB MIDI DAW In/Out (priorizando o nome da porta e usando a segunda porta como fallback documentado) e reservar essa interface para controle/SysEx; notas, CC, Program Change e Pitch Bend continuam na interface MIDI convencional.
+- [x] Reconhecer o cabeçalho SysEx regular `F0 00 20 29 02 14` e Mini `F0 00 20 29 02 13`.
+- [x] Entrar no modo DAW ao conectar/ativar (`9F 0C 7F`) e sair ao encerrar/desconectar (`9F 0C 00`).
+- [x] Criar helper OLED de duas linhas com debounce de 80 ms, atualização ao selecionar canal e mover fader; texto limitado a 16 caracteres, linha 1 com F1–F8 + separador + timbre/MUTE e linha 2 com volume/estado.
+- [x] Configurar display estacionário (target 20h, arrangement 1), preencher Field 0/1, acionar o display e limpar ao encerrar.
+- [x] Fallback seguro: ausência/falha da porta DAW ou envio SysEx desativa somente o OLED; o MIDI convencional e o áudio não são interrompidos.
+- [x] Build 681 aprovado no GitHub Actions: run `52006950185`, commit `dc8375d34ed3fa26b04c18ef37840f600bcb2805`; todas as etapas concluídas com sucesso, incluindo publicação da release.
+- [x] APK artifact `TMTeclas-debug-apk`, ID `17934937087`, tamanho 17.511.404 bytes.
+- [x] Release pública `tmteclas-build-681`: https://github.com/Tiagoimpo/TMTeclas/releases/download/tmteclas-build-681/TMTeclas.apk
+- [ ] Teste físico em Launchkey MK4 regular e Mini: confirmar porta DAW detectada, entrada/saída do modo DAW, atualização OLED ao trocar F1–F8 e mover fader, caracteres/limite de 16 posições, limpeza ao sair/desconectar e funcionamento normal de notas/CC.
+- [ ] Testar fallback em controlador sem SysEx e confirmar que nenhuma falha do display interrompe o MIDI convencional.
 
-**Arquivos:** `midi/MidiControllerManager.kt`, novo `midi/LaunchkeyMk4Display.kt`, `MainActivity.kt` e `PEDIDOS.md`.
+**Arquivos:** `app/src/main/java/com/tmteclas/app/midi/MidiControllerManager.kt`, novo `app/src/main/java/com/tmteclas/app/midi/LaunchkeyMk4Display.kt`, `MainActivity.kt` e `PEDIDOS.md`.
 
-**Status:** implementação em andamento; build e validação em hardware pendentes. Build verde não comprova comunicação física.
+**Status:** implementação e build 681 concluídos; release publicada. Validação física continua pendente. Build verde confirma compilação, não comunicação real com o Launchkey.
