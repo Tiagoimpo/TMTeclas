@@ -886,6 +886,8 @@ private fun TmTimbresConfigSheet(
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit,
+    onSendMidiBankProgram: (Int, Int, Int) -> Unit,
+    onSendMidiPitchBend: (Int, Int) -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -908,6 +910,10 @@ private fun TmTimbresConfigSheet(
         list
     }
     var selectedController by remember(midiControllers) { mutableStateOf(midiControllers.first()) }
+    var midiOutChannel by remember { mutableIntStateOf(0) }
+    var midiOutBank by remember { mutableIntStateOf(0) }
+    var midiOutProgram by remember { mutableIntStateOf(0) }
+    var midiOutPitch by remember { mutableIntStateOf(8192) }
 
     val audioDevices = remember(context) {
         val list = mutableListOf<String>()
@@ -1164,7 +1170,44 @@ private fun TmTimbresConfigSheet(
                             }
                         }
 
-                        } // fecha if (expandMidiSection)
+                        }
+
+                        Text("MIDI OUT • ENVIO PARA EQUIPAMENTO EXTERNO", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("CANAL MIDI ${midiOutChannel + 1}", color = OledPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            for (ch in 0..15) {
+                                val active = midiOutChannel == ch
+                                Box(
+                                    modifier = Modifier.clip(RoundedCornerShape(5.dp))
+                                        .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                        .clickable { midiOutChannel = ch }
+                                        .padding(horizontal = 7.dp, vertical = 5.dp)
+                                ) {
+                                    Text("${ch + 1}", color = if (active) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("BANK $midiOutBank", color = OledPalette.TextPrimary, fontSize = 9.sp)
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutBank = (midiOutBank - 1).coerceAtLeast(0) }.padding(7.dp)) { Text("−", color = OledPalette.TextPrimary) }
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutBank = (midiOutBank + 1).coerceAtMost(16383) }.padding(7.dp)) { Text("+", color = OledPalette.TextPrimary) }
+                            Spacer(Modifier.width(8.dp))
+                            Text("PROGRAM ${midiOutProgram + 1}", color = OledPalette.TextPrimary, fontSize = 9.sp)
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutProgram = (midiOutProgram - 1).coerceAtLeast(0) }.padding(7.dp)) { Text("−", color = OledPalette.TextPrimary) }
+                            Box(Modifier.clip(RoundedCornerShape(5.dp)).background(OledPalette.SurfaceActive).clickable { midiOutProgram = (midiOutProgram + 1).coerceAtMost(127) }.padding(7.dp)) { Text("+", color = OledPalette.TextPrimary) }
+                        }
+                        Button(
+                            onClick = { onSendMidiBankProgram(midiOutBank, midiOutProgram, midiOutChannel) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = OledPalette.AccentCyan),
+                            contentPadding = PaddingValues(vertical = 6.dp)
+                        ) { Text("ENVIAR BANK SELECT + PROGRAM CHANGE", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                        Text("PITCH BEND • ${midiOutPitch - 8192}", color = OledPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = { midiOutPitch = 0; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("− MÁX", fontSize = 9.sp) }
+                            Button(onClick = { midiOutPitch = 8192; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("CENTRO", fontSize = 9.sp) }
+                            Button(onClick = { midiOutPitch = 16383; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("+ MÁX", fontSize = 9.sp) }
+                        }
                     Spacer(modifier = Modifier.height(6.dp))
                     Box(
                         modifier = Modifier
@@ -1544,7 +1587,9 @@ fun TMTeclasStageScreen(
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
-    onRescanMidi: () -> Unit
+    onRescanMidi: () -> Unit,
+    onSendMidiBankProgram: (Int, Int, Int) -> Unit,
+    onSendMidiPitchBend: (Int, Int) -> Unit
 ) {
     var showChordSheet by remember { mutableStateOf(false) }
     var showModulesAndFaders by remember { mutableStateOf(true) }
@@ -1735,6 +1780,8 @@ fun TMTeclasStageScreen(
                 onCancelMidiLearn = onCancelMidiLearn,
                 onDeleteMidiRule = onDeleteMidiRule,
                 onRescanMidi = onRescanMidi,
+                onSendMidiBankProgram = onSendMidiBankProgram,
+                onSendMidiPitchBend = onSendMidiPitchBend,
                 onClose = { tmTimbresExpanded = false }
             )
         }
