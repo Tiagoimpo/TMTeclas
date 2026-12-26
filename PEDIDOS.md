@@ -195,3 +195,16 @@ Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0
 
 **Arquivo de interface alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 **Arquivos do motor/JNI:** ver a seção “Isolamento de Sustain e Pitch Bend por canal” acima.
+
+
+## Responsividade — tela Módulos/Faders — 26/12/2026
+
+- [x] Ajustada a largura dos cartões conforme a orientação e a largura real da tela: até cinco cartões visíveis em paisagem e aproximadamente três em retrato, mantendo rolagem horizontal para os demais canais.
+- [x] Limitada a largura máxima dos cartões em paisagem para evitar módulos excessivamente largos em telas grandes.
+- [x] Reduzidos os espaçamentos externos em paisagem para aproveitar melhor a altura útil; mantido espaçamento maior em retrato.
+- [x] Adicionado título da seção ao cabeçalho, preservando o botão VOLTAR.
+- [ ] Aguardar build verde e conferir visualmente em retrato e paisagem no aparelho.
+- [ ] Testar no aparelho os faders, seleção de timbre, botões ON/OFF e knob MASTER após a mudança de layout.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+**Commit de código:** `57b7bd5c0edd4b27ca795ef39a28479f89ad03d9`.
