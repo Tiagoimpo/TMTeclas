@@ -381,7 +381,7 @@ Status geral: 🟡 Pendente de implementação.
 
 1. [x] **Acesso direto na tela PALCO:** botão “SEGUNDO TECLADO — ABRIR” adicionado diretamente à tela PALCO, abrindo o teclado independente sem exigir abrir o Menu Bar. Build 657 aprovado (run `51987583008`, commit `e09c3d74b3e6eae317288191538a5d6733f96fe0`).
 2. [ ] **Controle RELEASE em tempo real:** incluir controle de release do envelope do layer 8, ajustável enquanto toca, com faixa/escala adequada e persistência da configuração. Investigar e implementar no motor de áudio (não simular apenas na interface); preservar Sustain e Pitch Bend independentes.
-3. [ ] **Posicionamento ajustável:** permitir deslocar a área visual do Segundo Teclado nos eixos horizontal e vertical (esquerda/direita e cima/baixo), com ajuste fino e persistência da posição; manter limites para que as teclas continuem acessíveis em diferentes orientações/tamanhos de tela.
+3. [x] **Posicionamento ajustável:** deslocamento horizontal e vertical por arraste na faixa “SEGURE E ARRASTE PARA MOVER”, com limites adaptados à tela e persistência da posição. Build 662 aprovado; teste visual/funcional no aparelho ainda pendente.
 4. [ ] **Arrastar para tocar:** adicionar modo opcional de glide/legato por toque contínuo: ao deslizar o dedo pelas teclas, disparar Note On ao entrar em cada nova tecla e Note Off da nota anterior, inclusive ao cruzar teclas pretas/brancas; ao levantar/cancelar o gesto, liberar todas as notas ativas para evitar notas presas. Preservar o modo atual de toque individual e a independência do layer 8.
 
 **Critérios de validação:** compilação GitHub Actions verde; testar no aparelho o acesso direto, RELEASE audível em tempo real, posicionamento fino em retrato/paisagem e arraste contínuo por teclas brancas/pretas, incluindo interrupção do gesto e ausência de notas presas. Não marcar testes físicos como concluídos sem confirmação do usuário. Não distribuir APK intermediário.
@@ -440,3 +440,14 @@ Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
 - [x] Build 657 aprovado no GitHub Actions (run `51987583008`, commit `e09c3d74b3e6eae317288191538a5d6733f96fe0`); APK `TMTeclas-debug-apk` publicado como artifact `17927567516`.
 - [ ] Validar no aparelho se o botão aparece corretamente e abre o Segundo Teclado.
 - [ ] Continuam pendentes: RELEASE exclusivo do layer 8, posição ajustável e glide/legato por arraste.
+
+
+### Posicionamento ajustável — build 662 — 26/12/2026
+
+- [x] Corrigida a ordem de declaração dos limites de movimento horizontal e vertical, eliminando referências não resolvidas encontradas no build 661.
+- [x] O piano do Segundo Teclado pode ser deslocado horizontal e verticalmente pela faixa dedicada de arraste; os gestos das teclas permanecem separados do gesto de posicionamento.
+- [x] Posição salva nas preferências do Segundo Teclado (`position_x_dp` e `position_y_dp`) e limitada para manter as teclas acessíveis.
+- [x] Build 662 aprovado no GitHub Actions: run `51994889897`, commit `9fd9c788f0ec283929f35e7ac8a22510df361351`.
+- [x] Artefato `TMTeclas-debug-apk`, ID `17930705719`, SHA-256 `20020cee1d2d25b21624357c2ac8f82437becc9345efdff0d65d2bbfe48fef0a`.
+- [ ] Validar no aparelho o arraste, os limites e a restauração da posição após fechar/reabrir, em retrato e paisagem.
+- [ ] Glide/Legato por arraste continua pendente; implementar de forma opcional somente no Segundo Teclado, preservando o teclado principal.
