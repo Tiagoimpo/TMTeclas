@@ -342,3 +342,8 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [ ] Aguardar build verde; validar visualmente os 10 temas no aparelho.
 
 **Arquivo:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+
+### Correção de sintaxe da tematização compartilhada — 26/12/2026
+- [ ] Corrigir separadores Kotlin ausentes identificados no Build 642 em `LiveStageUi.kt` (Canvas, Brush e teclado preto).
+- [ ] Aguardar compilação verde; não considerar os testes visuais físicos concluídos.

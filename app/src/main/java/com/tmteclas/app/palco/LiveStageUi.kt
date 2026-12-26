@@ -188,7 +188,7 @@ private fun ConsoleKnob(
                 val topLeft = Offset(pad, pad)
 
                 drawArc(
-                    color = palette.border
+                    color = palette.border,
                     startAngle = 135f,
                     sweepAngle = 270f,
                     useCenter = false,
@@ -211,7 +211,7 @@ private fun ConsoleKnob(
                 val center = Offset(this.size.width / 2f, this.size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(palette.surfaceElevated, palette.background)
+                        colors = listOf(palette.surfaceElevated, palette.background),
                         center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
                         radius = radius * 1.4f
                     ),
@@ -219,7 +219,7 @@ private fun ConsoleKnob(
                     center = center
                 )
                 drawCircle(
-                    color = palette.border
+                    color = palette.border,
                     radius = radius,
                     center = center,
                     style = Stroke(width = 1.2f)
@@ -248,7 +248,7 @@ private fun ConsoleKnob(
         }
         Text(
             text = label,
-            color = palette.textSecondary
+            color = palette.textSecondary,
             fontSize = 8.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
@@ -297,13 +297,13 @@ private fun VerticalConsoleFader(
             for (i in 0..4) {
                 val y = padY + (usableH * i / 4f)
                 drawLine(
-                    color = palette.border
+                    color = palette.border,
                     start = Offset(2.dp.toPx(), y),
                     end = Offset(trackX - 4.dp.toPx(), y),
                     strokeWidth = 1.2f
                 )
                 drawLine(
-                    color = palette.textSecondary
+                    color = palette.textSecondary,
                     start = Offset(trackX + trackW + 4.dp.toPx(), y),
                     end = Offset(w - 2.dp.toPx(), y),
                     strokeWidth = 1.2f
@@ -311,7 +311,7 @@ private fun VerticalConsoleFader(
             }
 
             drawRoundRect(
-                color = palette.background
+                color = palette.background,
                 topLeft = Offset(trackX, padY),
                 size = Size(trackW, usableH),
                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -464,7 +464,7 @@ private fun CustomizablePianoKeyboard(
                                 )
                                 .border(
                                     1.dp,
-                                    if (keyFormat == KeyFormat.STAGE_LED) accentColor.copy(alpha = 0.65f) else palette.border
+                                    if (keyFormat == KeyFormat.STAGE_LED) accentColor.copy(alpha = 0.65f) else palette.border,
                                     blackShape
                                 )
                                 .pointerInput(midiNote) {
