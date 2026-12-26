@@ -161,10 +161,10 @@ private fun ChannelInstrumentDial(
     enabled: Boolean,
     noteActive: Boolean,
     accent: Color,
-    size: androidx.compose.ui.unit.Dp = 124.dp
+    dialSize: androidx.compose.ui.unit.Dp = 124.dp
 ) {
     Box(
-        Modifier.size(size).clip(CircleShape)
+        Modifier.size(dialSize).clip(CircleShape)
             .background(Color(0xFF070D15))
             .border(1.dp, Color(0xFF64748B), CircleShape)
             .padding(5.dp)
@@ -172,7 +172,7 @@ private fun ChannelInstrumentDial(
             .padding(5.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.size(size - 20.dp)) {
+        Canvas(Modifier.size(dialSize - 20.dp)) {
             val stroke = 5.dp.toPx()
             val inset = stroke / 2f
             drawArc(Color(0xFF263341), -225f, 270f, false,
