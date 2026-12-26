@@ -1602,7 +1602,7 @@ private fun MacMenuButton(
         modifier = modifier
             .clip(RoundedCornerShape(7.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = 7.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -1627,7 +1627,7 @@ private fun MacStyleMenuBar(
     val vertical = position == MenuBarPosition.LEFT || position == MenuBarPosition.RIGHT
     val shell = modifier
         .clip(RoundedCornerShape(12.dp))
-        .background(Color(0xF21A222D))
+        .background(Color(0xD91A222D))
         .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(12.dp))
         .padding(5.dp)
 
@@ -1645,7 +1645,7 @@ private fun MacStyleMenuBar(
         }
     } else {
         Row(
-            modifier = shell.fillMaxWidth().height(48.dp).horizontalScroll(rememberScrollState()),
+            modifier = shell.fillMaxWidth().height(40.dp).horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -1909,7 +1909,7 @@ fun TMTeclasStageScreen(
     ) {
     val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
     val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
-    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) 54.dp else 6.dp
+    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) { if (showMenuBar) 96.dp else 54.dp } else 6.dp
     val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 6.dp
 
     Column(
@@ -2334,7 +2334,9 @@ fun TMTeclasStageScreen(
     if (showMenuBar) MacStyleMenuBar(
         position = menuBarPosition,
         accent = palette.accentPrimary,
-        modifier = Modifier.align(menuAlignment),
+        modifier = Modifier
+            .align(menuAlignment)
+            .then(if (menuBarPosition == MenuBarPosition.TOP) Modifier.padding(top = 46.dp) else Modifier),
         onMenu = { item ->
             showMenuBar = false
             when (item) {
