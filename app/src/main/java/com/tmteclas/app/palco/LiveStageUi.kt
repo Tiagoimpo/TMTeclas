@@ -1654,7 +1654,7 @@ private fun TmTimbresConfigSheet(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(if (active) palette.accentPrimary else palette.surfaceElevated)
                                         .clickable { selectedAction = act }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .padding(horizontal = if (isLandscape) 5.dp else 8.dp, vertical = 3.dp)
                                 ) {
                                     Text(act, color = if (active) palette.background else palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -1969,7 +1969,7 @@ fun TMTeclasStageScreen(
     // Controles completos do teclado dentro do PALCO
     var keyboardWhiteKeys by remember { mutableIntStateOf(14) }
     var keyboardOctaveShift by remember { mutableIntStateOf(0) }
-    var keyboardHeightDp by remember { mutableIntStateOf(96) }
+    var keyboardHeightDp by remember { mutableIntStateOf(120) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
     var showSecondKeyboard by remember { mutableStateOf(false) }
     var showFadersFullScreen by remember { mutableStateOf(false) }
@@ -2053,58 +2053,68 @@ fun TMTeclasStageScreen(
     val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
     val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
     val menuTop = if (menuBarPosition == MenuBarPosition.TOP) { if (showMenuBar) 96.dp else 54.dp } else 6.dp
-    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 6.dp
+    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 4.dp
+    val landscapeChannelWidth = ((configuration.screenWidthDp.dp - menuStart - menuEnd - 16.dp - 64.dp - 32.dp) / layers.size.coerceAtLeast(1)).coerceAtLeast(46.dp)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(start = menuStart, end = menuEnd, top = menuTop, bottom = menuBottom)
             .background(palette.background)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = if (isLandscape) 4.dp else 8.dp, vertical = if (isLandscape) 3.dp else 6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
     ) {
-        // Cabeçalho do palco: marca, seção atual, tema e status MIDI
+        // Faixa superior compacta: tema, MIDI e pausa na mesma linha.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .height(if (isLandscape) 30.dp else 42.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .background(palette.surface)
-                .border(1.dp, palette.border, RoundedCornerShape(10.dp))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                .padding(horizontal = 6.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(palette.surfaceElevated)
-                            .clickable {
-                                val themes = StageThemeType.entries
-                                val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
-                                selectedTheme = next
-                                prefs.edit().putString("theme_type", next.name).apply()
-                            }
-                            .padding(horizontal = 5.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/10",
-                            color = palette.accentPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 8.sp
-                        )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(palette.surfaceElevated)
+                    .clickable {
+                        val themes = StageThemeType.entries
+                        val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
+                        selectedTheme = next
+                        prefs.edit().putString("theme_type", next.name).apply()
                     }
-                }
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+            ) {
                 Text(
-                    text = "$midiStatus • $lastMidiSummary",
-                    color = palette.textSecondary,
-                    fontSize = 9.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = "TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/10",
+                    color = palette.accentPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 8.sp,
+                    maxLines = 1
                 )
             }
-
+            Text(
+                text = "$midiStatus • $lastMidiSummary",
+                modifier = Modifier.weight(1f),
+                color = palette.textSecondary,
+                fontSize = 8.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(palette.accentPrimary.copy(alpha = 0.16f))
+                    .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(5.dp))
+                    .clickable { onPanic() }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("PAUSA", color = palette.accentPrimary, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
         }
 
         if (importProgress.isImporting) {
@@ -2164,17 +2174,16 @@ fun TMTeclasStageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 190.dp else 270.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .height(if (isLandscape) 205.dp else 270.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
             ) {
-                LazyRow(
+                Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .clipToBounds(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .fillMaxHeight(),
+                    horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
                 ) {
-                    items(layers, key = { it.index }) { layer ->
+                    layers.forEach { layer ->
                         val isSelected = layer.index == selectedSlotIndex
                         val channelColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
                         val borderColor = if (isSelected) palette.accentPrimary else palette.border
@@ -2185,7 +2194,7 @@ fun TMTeclasStageScreen(
 
                         Column(
                             modifier = Modifier
-                                .width(if (isLandscape) 88.dp else 82.dp)
+                                .width(if (isLandscape) landscapeChannelWidth else 82.dp)
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) palette.surfaceElevated else palette.surface)
@@ -2195,7 +2204,7 @@ fun TMTeclasStageScreen(
                                     activeConfigSection = ConfigSection.TIMBRES
                                     tmTimbresExpanded = true
                                 }
-                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                                .padding(vertical = if (isLandscape) 4.dp else 6.dp, horizontal = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -2227,26 +2236,26 @@ fun TMTeclasStageScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth(0.86f)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .fillMaxWidth(if (layer.isEnabled) 0.86f else 0.68f)
+                                    .clip(RoundedCornerShape(5.dp))
                                     .background(
                                         if (layer.isEnabled) palette.accentActive.copy(alpha = 0.22f)
-                                        else palette.danger.copy(alpha = 0.18f)
+                                        else palette.surfaceElevated
                                     )
                                     .border(
                                         1.dp,
-                                        if (layer.isEnabled) palette.accentActive else palette.danger,
-                                        RoundedCornerShape(6.dp)
+                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.9f) else palette.border,
+                                        RoundedCornerShape(5.dp)
                                     )
                                     .clickable { onToggleSlot(layer.index) }
-                                    .padding(vertical = 3.dp),
+                                    .padding(vertical = if (layer.isEnabled) 3.dp else 2.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = if (layer.isEnabled) "ON" else "MUTE",
-                                    color = if (layer.isEnabled) palette.accentActive else palette.danger,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    color = if (layer.isEnabled) palette.accentActive else palette.textSecondary,
+                                    fontSize = if (layer.isEnabled) 9.sp else 7.sp,
+                                    fontWeight = if (layer.isEnabled) FontWeight.ExtraBold else FontWeight.Medium
                                 )
                             }
                         }
@@ -2255,7 +2264,7 @@ fun TMTeclasStageScreen(
 
                 Column(
                     modifier = Modifier
-                        .width(if (isLandscape) 78.dp else 72.dp)
+                        .width(if (isLandscape) 64.dp else 72.dp)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.surfaceElevated)
@@ -2327,15 +2336,13 @@ fun TMTeclasStageScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.padding(if (isLandscape) 4.dp else 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 6.dp)
                 ) {
 
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         KeyFormat.entries.forEach { fmt ->
@@ -2361,7 +2368,7 @@ fun TMTeclasStageScreen(
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(palette.surfaceElevated)
                                 .clickable { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
+                                .padding(horizontal = if (isLandscape) 4.dp else 7.dp, vertical = 3.dp)
                         ) {
                             Text("Teclas -", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
@@ -2426,7 +2433,8 @@ fun TMTeclasStageScreen(
                 palette = palette
             )
 
-            // Pads rápidos dentro do PALCO
+            // Separador visual e pads rápidos abaixo do teclado.
+            HorizontalDivider(color = palette.border, thickness = 1.dp)
             val pads = listOf("C3" to 48, "E3" to 52, "G3" to 55, "C4" to 60)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2436,7 +2444,7 @@ fun TMTeclasStageScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp)
+                            .height(if (isLandscape) 34.dp else 38.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(palette.surfaceElevated)
                             .border(1.dp, palette.accentPrimary.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
