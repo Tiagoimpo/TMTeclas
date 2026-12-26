@@ -1070,106 +1070,78 @@ private fun TmTimbresConfigSheet(
 
     val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val normalizedCurrentFolder = currentToneFolder.trim('/')
+    val folderPrefix = if (normalizedCurrentFolder.isBlank()) "" else "$normalizedCurrentFolder/"
+    fun normalizedToneFolder(item: ImportedToneItem): String =
+        item.folderPath.takeUnless { it == "Raiz" }.orEmpty().trim('/')
+    val folderOptions = toneLibrary.mapNotNull { item ->
+        val path = normalizedToneFolder(item)
+        if (!path.startsWith(folderPrefix) || path == normalizedCurrentFolder) null
+        else path.removePrefix(folderPrefix).substringBefore('/').takeIf { it.isNotBlank() }
+    }.distinct().sortedBy { it.lowercase() }
+    val visibleTones = toneLibrary.filter { normalizedToneFolder(it) == normalizedCurrentFolder }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .fillMaxHeight(0.78f)
             .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp))
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "TM TIMBRES",
-                        color = palette.accentPrimary,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp
-                    )
-                    ConfigSection.entries.forEach { sec ->
-                        val active = activeSection == sec
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(if (active) palette.accentPrimary else palette.surfaceElevated)
-                                .clickable { onSelectSection(sec) }
-                                .padding(horizontal = 9.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = sec.label,
-                                color = if (active) palette.background else palette.textPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp
-                            )
-                        }
+                Text(
+                    text = "TM TIMBRES",
+                    color = palette.accentPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = "SLOT ${activeSlot.index + 1} • ${activeSlot.soundName}",
+                    color = palette.textSecondary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                ConfigSection.entries.forEach { sec ->
+                    val active = activeSection == sec
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (active) palette.accentPrimary else palette.surfaceElevated)
+                            .clickable { onSelectSection(sec) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = sec.label,
+                            color = if (active) palette.background else palette.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 8.sp,
+                            maxLines = 1
+                        )
                     }
                 }
-
-                IconButton(onClick = onClose, modifier = Modifier.size(28.dp).expandOnPress()) {
+                IconButton(onClick = onClose, modifier = Modifier.size(26.dp).expandOnPress()) {
                     Icon(Icons.Default.Close, contentDescription = "Fechar TM Timbres", tint = palette.textPrimary)
                 }
             }
 
             when (activeSection) {
                 ConfigSection.TIMBRES -> {
-                    Text(
-                        text = "Pasta de Timbres • ${activeSlot.title} (${activeSlot.soundName})",
-                        color = palette.textPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = onImportSingleFile,
-                            modifier = Modifier.weight(1f).expandOnPress(),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Default.UploadFile, contentDescription = null, tint = palette.background, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Arquivo", color = palette.background, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                        }
-                        Button(
-                            onClick = onImportFolder,
-                            modifier = Modifier.weight(1f).expandOnPress(),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.accentActive),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.background, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Pasta", color = palette.background, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                        }
-                    }
-
-                    val normalizedCurrentFolder = currentToneFolder.trim('/')
-                    val folderPrefix = if (normalizedCurrentFolder.isBlank()) "" else "$normalizedCurrentFolder/"
-                    fun normalizedToneFolder(item: ImportedToneItem): String =
-                        item.folderPath.takeUnless { it == "Raiz" }.orEmpty().trim('/')
-                    val folderOptions = toneLibrary.mapNotNull { item ->
-                        val path = normalizedToneFolder(item)
-                        if (!path.startsWith(folderPrefix) || path == normalizedCurrentFolder) null
-                        else path.removePrefix(folderPrefix).substringBefore('/').takeIf { it.isNotBlank() }
-                    }.distinct().sortedBy { it.lowercase() }
-                    val visibleTones = toneLibrary.filter { normalizedToneFolder(it) == normalizedCurrentFolder }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -1182,43 +1154,63 @@ private fun TmTimbresConfigSheet(
                             modifier = Modifier.weight(1f)
                         )
                         if (normalizedCurrentFolder.isNotBlank()) {
-                            Text(
-                                "VOLTAR",
-                                color = palette.textPrimary,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(6.dp))
                                     .background(palette.surfaceElevated)
                                     .clickable { currentToneFolder = normalizedCurrentFolder.substringBeforeLast('/', "") }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                                    .padding(horizontal = 7.dp, vertical = 5.dp)
+                            ) {
+                                Text("VOLTAR", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                                .background(palette.accentPrimary)
+                                .clickable(onClick = onImportSingleFile)
+                                .padding(horizontal = 7.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.UploadFile, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("ARQUIVO", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Row(
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                                .background(palette.accentActive)
+                                .clickable(onClick = onImportFolder)
+                                .padding(horizontal = 7.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("PASTA", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
 
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().height(160.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(if (isLandscape) 2 else 1),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(bottom = 3.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        items(folderOptions, key = { "folder:$it" }) { folder ->
+                        androidx.compose.foundation.lazy.grid.items(folderOptions, key = { "folder:$it" }) { folder ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(7.dp))
                                     .background(palette.surfaceElevated)
-                                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                                    .border(1.dp, palette.border, RoundedCornerShape(7.dp))
                                     .clickable {
                                         currentToneFolder = listOf(normalizedCurrentFolder, folder).filter { it.isNotBlank() }.joinToString("/")
                                         pendingTonePath = null
                                     }
-                                    .padding(9.dp),
+                                    .padding(horizontal = 7.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(folder, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Spacer(modifier = Modifier.weight(1f))
-                                Text("ABRIR", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(folder, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Text("ABRIR", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 8.sp)
                             }
                         }
 
@@ -1226,11 +1218,10 @@ private fun TmTimbresConfigSheet(
                             val path = ""
                             val waiting = pendingTonePath == path
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(7.dp))
                                     .background(if (activeSlot.soundPath.isEmpty()) palette.surfaceElevated else palette.background)
-                                    .border(1.dp, if (waiting) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
+                                    .border(1.dp, if (waiting) palette.accentPrimary else palette.border, RoundedCornerShape(7.dp))
                                     .clickable {
                                         if (waiting) {
                                             onSelectToneForSlot(activeSlot.index, null)
@@ -1248,24 +1239,23 @@ private fun TmTimbresConfigSheet(
                                             previewToken++
                                         }
                                     }
-                                    .padding(8.dp),
+                                    .padding(horizontal = 7.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Sinus / Base (Interno)", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text(if (waiting) "CONFIRMAR" else "OUVIR", color = if (waiting) palette.accentPrimary else palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Text("Sinus / Base (Interno)", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(if (waiting) "CONFIRMAR" else "OUVIR", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 8.sp)
                             }
                         }
 
-                        items(visibleTones, key = { it.internalPath }) { item ->
+                        androidx.compose.foundation.lazy.grid.items(visibleTones, key = { it.internalPath }) { item ->
                             val selected = activeSlot.soundPath == item.internalPath
                             val waiting = pendingTonePath == item.internalPath
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(7.dp))
                                     .background(if (selected) palette.surfaceElevated else palette.background)
-                                    .border(1.dp, if (waiting) palette.accentPrimary else if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
+                                    .border(1.dp, if (waiting || selected) palette.accentPrimary else palette.border, RoundedCornerShape(7.dp))
                                     .clickable {
                                         if (waiting) {
                                             onSelectToneForSlot(activeSlot.index, item)
@@ -1283,38 +1273,30 @@ private fun TmTimbresConfigSheet(
                                             previewToken++
                                         }
                                     }
-                                    .padding(8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                    .padding(horizontal = 7.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Column {
-                                        Text(
-                                            text = "${item.displayName} [${item.format}]",
-                                            color = palette.textPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = item.folderPath,
-                                            color = palette.textSecondary,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                Icon(Icons.Default.MusicNote, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = "${item.displayName} [${item.format}]",
+                                        color = palette.textPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = item.folderPath,
+                                        color = palette.textSecondary,
+                                        fontSize = 7.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                Text(
-                                    if (waiting) "CONFIRMAR" else "OUVIR",
-                                    color = if (waiting) palette.accentPrimary else palette.accentActive,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
-                                )
+                                Text(if (waiting) "OK" else "OUVIR", color = if (waiting) palette.accentPrimary else palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 8.sp)
                             }
                         }
                     }
