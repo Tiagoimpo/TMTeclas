@@ -361,3 +361,15 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [ ] Aguardar build verde desta alteração.
 - [ ] Continuar a auditoria de cores fixas em componentes compartilhados, principalmente `StageChromeBundle.kt`, sem alterar gestos, áudio ou MIDI.
 - [ ] Validar os 10 temas em aparelho; compilação não comprova teste visual.
+
+
+### Continuação da auditoria visual — pós-build 645 — 26/12/2026
+
+- [x] Build 645 aprovado no GitHub Actions (run 51955072582), commit `6f1568dda0e0b5786ecd29b74770729da6b94728`.
+- [x] Revisados os componentes compartilhados de teclado e overlays: controles de oitava, estados pressionados, indicadores, painel de inspeção e botões do overlay de faders passam a usar a paleta recebida.
+- [x] Mantido o contraste físico das teclas brancas e pretas do piano; apenas o estado pressionado e os elementos de interface acompanham os acentos/superfícies do tema.
+- [ ] Compilar as alterações desta etapa.
+- [ ] Validar visualmente os 10 temas no aparelho, em retrato e paisagem.
+- [ ] Continuar a revisão de responsividade e de cores residuais nas telas efetivamente utilizadas.
+
+**Arquivos:** `app/src/main/java/com/tmteclas/app/components/StageChromeBundle.kt` e `app/src/main/java/com/tmteclas/app/overlays/StageOverlaysBundle.kt`.

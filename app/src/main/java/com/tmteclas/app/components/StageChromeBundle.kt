@@ -281,7 +281,7 @@ private fun AlignedChannelFaderCard(
                 modifier = Modifier
                     .size(12.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFF22C55E))
+                    .background(palette.accentActive)
             )
         } else {
             Box(
@@ -423,7 +423,7 @@ fun KeyboardPadUi(
                 }
 
                 Surface(
-                    color = Color(0xFF1C212B),
+                    color = palette.textPrimary,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -434,7 +434,7 @@ fun KeyboardPadUi(
                 ) {
                     Text(
                         text = "+1 OIT",
-                        color = Color(0xFFCFD6E2),
+                        color = palette.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -460,7 +460,7 @@ fun KeyboardPadUi(
                             .fillMaxHeight()
                             .padding(horizontal = 1.dp)
                             .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
-                            .background(if (isPressed) Color(0xFF7CC4FA) else Color(0xFFF4F6F9))
+                            .background(if (isPressed) palette.accentPrimary else Color(0xFFF4F6F9))
                             .border(
                                 width = 1.dp,
                                 color = Color(0xFF1A1D24),
@@ -495,7 +495,7 @@ fun KeyboardPadUi(
                         .width(blackKeyWidth)
                         .height(keyboardHeight * 0.62f)
                         .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
-                        .background(if (isPressed) Color(0xFF3B82F6) else Color(0xFF1B1F27))
+                        .background(if (isPressed) palette.accentPrimary else palette.background)
                         .border(
                             width = 1.dp,
                             color = Color(0xFF0A0C0F),
@@ -512,7 +512,7 @@ fun KeyboardPadUi(
                 ) {
                     Text(
                         text = key.label,
-                        color = Color(0xFFE5E7EB),
+                        color = palette.textPrimary,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(bottom = 6.dp)

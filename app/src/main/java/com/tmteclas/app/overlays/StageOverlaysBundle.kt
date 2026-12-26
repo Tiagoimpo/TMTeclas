@@ -90,6 +90,7 @@ import kotlinx.coroutines.launch
 fun ControlInspectOverlay(
     state: InspectedControlState?,
     autoDismissMidiMs: Long = 1200L,
+    palette: com.tmteclas.app.stage.StageThemePalette = com.tmteclas.app.stage.StageThemes.consoleDark,
     onDismiss: () -> Unit
 ) {
     LaunchedEffect(state?.id, state?.pulseTick, state?.source) {
@@ -117,7 +118,7 @@ fun ControlInspectOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xB805080D))
+                .background(palette.background.copy(alpha = 0.78f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -130,10 +131,10 @@ fun ControlInspectOverlay(
                     .widthIn(min = 280.dp, max = 380.dp)
                     .scale(targetScale)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF101722))
+                    .background(palette.surface)
                     .border(
                         width = 1.5.dp,
-                        color = if (current.source == ControlInspectSource.MIDI) Color(0xFF22D3EE) else Color(0xFF38BDF8),
+                        color = if (current.source == ControlInspectSource.MIDI) palette.accentPrimary else palette.accentActive,
                         shape = RoundedCornerShape(24.dp)
                     )
                     .clickable(
@@ -151,7 +152,7 @@ fun ControlInspectOverlay(
                 ) {
                     Text(
                         text = current.scopeLabel.uppercase(),
-                        color = Color(0xFF94A3B8),
+                        color = palette.textSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -159,13 +160,13 @@ fun ControlInspectOverlay(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .background(
-                                if (current.source == ControlInspectSource.MIDI) Color(0xFF0E7490) else Color(0xFF1E293B)
+                                palette.surfaceElevated
                             )
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = if (current.source == ControlInspectSource.MIDI) "MIDI LIVE" else "TOQUE",
-                            color = Color.White,
+                            color = palette.textPrimary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -178,8 +179,8 @@ fun ControlInspectOverlay(
                     modifier = Modifier
                         .size(124.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF090D14))
-                        .border(3.dp, Color(0xFF22C55E), CircleShape),
+                        .background(palette.background)
+                        .border(3.dp, palette.accentActive, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -206,9 +207,9 @@ fun ControlInspectOverlay(
                     onValueChange = current.onChange,
                     valueRange = current.valueRange,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFF22C55E),
-                        activeTrackColor = Color(0xFF22C55E),
-                        inactiveTrackColor = Color(0xFF1E293B)
+                        thumbColor = palette.accentActive,
+                        activeTrackColor = palette.accentActive,
+                        inactiveTrackColor = palette.border
                     )
                 )
 
@@ -217,7 +218,7 @@ fun ControlInspectOverlay(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1E293B))
+                        .background(palette.surfaceElevated)
                         .clickable(onClick = onDismiss)
                         .padding(horizontal = 24.dp, vertical = 10.dp)
                 ) {
@@ -320,7 +321,7 @@ fun ExpandedFadersOverlay(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF7F1D1D))
+                            .background(palette.danger)
                             .clickable(onClick = onPanic)
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
