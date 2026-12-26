@@ -24,7 +24,7 @@ class VoiceManager {
 public:
     void noteOn(int midiNote, float velocity, int layer = 0, int soundingNote = -1);
     void noteOff(int midiNote, bool sustainDown, int layer = -1);
-    void releaseSustainedNotes();
+    void releaseSustainedNotes(int layer = -1);
     void allNotesOff();
     int activeVoiceCount();
 
