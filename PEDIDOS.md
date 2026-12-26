@@ -604,3 +604,15 @@ Pedido e implementação:
 - [ ] Confirmar compilação Android e testar fisicamente alto-falante, fone, interface USB, desconexão durante reprodução e reconexão; verificar que SF2 e notas continuam após a troca.
 
 **Status:** integração Android/JNI implementada; aguardando build verde e teste físico em dispositivos de áudio.
+
+## Refinamento visual do painel Segundo Teclado independente — 26/12/2026
+
+- [x] Cartão do modal centralizado com margens uniformes, fundo externo escurecido e cartão interno opaco; botão X permanece no cabeçalho.
+- [x] Faixa de cabeçalho e ações preservada em linhas compactas sem quebra de botões, com rolagem horizontal quando necessário.
+- [x] Rótulos curtos VOLUME e RELEASE adicionados abaixo dos knobs superiores.
+- [x] SUSTAIN e BEND (- / 0 / +) mantidos em uma única barra, com altura/padding reduzidos.
+- [x] Altura visual das teclas reduzida em 10 dp, sem alterar os valores de preferência persistidos, os rótulos das oitavas ou os callbacks de toque.
+- [x] Nenhuma alteração realizada em Oboe, TinySoundFont, JNI de áudio ou roteamento MIDI; estados independentes e bloqueio de MIDI externo preservados.
+- [ ] Confirmar build verde e testar no aparelho: enquadramento, X, escolha/importação de timbre, botões de formato/LED, knobs, Sustain, Bend, rótulos C3–B3 e toque responsivo.
+
+**Status:** interface alterada no commit `fbba40c`; build 698 em fila. Ainda não marcar como concluído até build verde e validação física.
