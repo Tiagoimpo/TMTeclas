@@ -403,9 +403,9 @@ Status geral: 🟡 Pendente de implementação.
 ## Implementação — Segundo Teclado (26/12/2026)
 
 - [x] Build 648 aprovado no GitHub Actions (run 51964055544, commit 58eb522e456e80e4c6e8fce562c989e44d0da690).
-- [ ] Corrigir persistência do timbre do layer 8: salvar caminho, nome e formato; restaurar o instrumento escolhido sem herdar os canais 0–7 e sem selecionar o primeiro item da biblioteca.
-- [ ] Validar fallback quando o arquivo salvo não existir mais ou a biblioteca for alterada.
-- [ ] Implementar seleção automática prioritária da interface de áudio externa e troca manual persistente de saída, com fallback/reconexão segura.
+- [x] Implementada a persistência do timbre do layer 8: salvar caminho, nome e formato; restaurar o instrumento escolhido sem herdar os canais 0–7 e sem selecionar o primeiro item da biblioteca. Build 649 aprovado (run 51964407765, commit `90adb435874e94771dbfa4884e47c2b168504c56`).
+- [ ] Validar no aparelho a restauração após encerramento forçado/reabertura e o fallback quando o arquivo salvo não existir mais ou a biblioteca for alterada.
+- [ ] Implementar seleção automática prioritária da interface de áudio externa e troca manual persistente de saída, com fallback/reconexão segura. Diagnóstico confirmado: Oboe aceita `setDeviceId()` com IDs de `AudioManager.getDevices(GET_DEVICES_OUTPUTS)`; o app ainda não seleciona deviceId nem observa `AudioDeviceCallback`. Antes da troca dinâmica, preservar SoundFonts: o `stop()` atual descarrega todos os loaders, então a reabertura do stream deve ser separada do descarregamento dos instrumentos.
 - [ ] Implementar controle RELEASE em tempo real no motor de áudio.
 - [ ] Implementar posição ajustável e modo glide/legato por arraste no Segundo Teclado.
 - [ ] Testes físicos dos recursos acima continuam pendentes; build verde não equivale a teste em dispositivo.
