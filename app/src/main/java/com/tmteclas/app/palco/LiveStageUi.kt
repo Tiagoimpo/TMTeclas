@@ -675,13 +675,7 @@ private fun SecondIndependentKeyboardModal(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            palette.background, palette.surface, palette.surfaceElevated, palette.background
-                        )
-                    )
-                )
+                .background(Color.Black.copy(alpha = 0.84f))
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
@@ -718,10 +712,21 @@ private fun SecondIndependentKeyboardModal(
 
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth(0.98f)
+                    .fillMaxHeight(0.96f)
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                palette.background, palette.surface, palette.surfaceElevated, palette.background
+                            )
+                        )
+                    )
+                    .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -915,32 +920,38 @@ private fun SecondIndependentKeyboardModal(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ConsoleKnob(
-                            label = "VOL",
-                            value = vol,
-                            accentColor = palette.accentPrimary,
-                            palette = palette,
-                            size = 38.dp,
-                            valueText = "${(vol * 100).roundToInt()}%",
-                            onValueChange = { vol = it }
-                        )
-                        ConsoleKnob(
-                            label = "REL",
-                            value = (releaseSeconds / 5f).coerceIn(0f, 1f),
-                            accentColor = palette.accentPrimary,
-                            palette = palette,
-                            size = 38.dp,
-                            valueText = if (releaseSeconds <= 0.001f) "AUTO" else String.format(java.util.Locale.US, "%.2fs", releaseSeconds),
-                            onValueChange = { releaseSeconds = if (it <= 0.01f) 0f else (it * 5f).coerceIn(0.05f, 5f) }
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            ConsoleKnob(
+                                label = "VOL",
+                                value = vol,
+                                accentColor = palette.accentPrimary,
+                                palette = palette,
+                                size = 38.dp,
+                                valueText = "${(vol * 100).roundToInt()}%",
+                                onValueChange = { vol = it }
+                            )
+                            Text("VOLUME", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            ConsoleKnob(
+                                label = "REL",
+                                value = (releaseSeconds / 5f).coerceIn(0f, 1f),
+                                accentColor = palette.accentPrimary,
+                                palette = palette,
+                                size = 38.dp,
+                                valueText = if (releaseSeconds <= 0.001f) "AUTO" else String.format(java.util.Locale.US, "%.2fs", releaseSeconds),
+                                onValueChange = { releaseSeconds = if (it <= 0.01f) 0f else (it * 5f).coerceIn(0.05f, 5f) }
+                            )
+                            Text("RELEASE", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(if (sustainDown) palette.accentActive else palette.surface)
                                 .clickable { sustainDown = !sustainDown }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
                         ) {
-                            Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN OFF", color = if (sustainDown) Color.Black else palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN OFF", color = if (sustainDown) Color.Black else palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                         listOf(-2f, 0f, 2f).forEach { bend ->
                             Box(
@@ -948,9 +959,9 @@ private fun SecondIndependentKeyboardModal(
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (pitchBend == bend) palette.accentPrimary else palette.surface)
                                     .clickable { pitchBend = bend }
-                                    .padding(horizontal = 9.dp, vertical = 8.dp)
+                                    .padding(horizontal = 7.dp, vertical = 5.dp)
                             ) {
-                                Text(when (bend) { -2f -> "BEND -"; 0f -> "BEND 0"; else -> "BEND +" }, color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(when (bend) { -2f -> "BEND -"; 0f -> "BEND 0"; else -> "BEND +" }, color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1060,7 +1071,7 @@ private fun SecondIndependentKeyboardModal(
                         )
                     }
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(keyHeightDp.dp + 12.dp),
+                        modifier = Modifier.fillMaxWidth().height((keyHeightDp - 10).coerceAtLeast(70).dp + 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CustomizablePianoKeyboard(
@@ -1069,7 +1080,7 @@ private fun SecondIndependentKeyboardModal(
                                 onTriggerIndependentNote(note, scaledVel, selectedToneName)
                             },
                             onNoteOff = { note -> onReleaseIndependentNote(note) },
-                            height = keyHeightDp.dp,
+                            height = (keyHeightDp - 10).coerceAtLeast(70).dp,
                             startNote = startNote,
                             whiteKeyCount = whiteKeyCount,
                             keyFormat = keyFormat,
