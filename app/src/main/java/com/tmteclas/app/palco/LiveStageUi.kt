@@ -1921,6 +1921,7 @@ fun TMTeclasStageScreen(
         )
     }
     var showMenuSettings by remember { mutableStateOf(false) }
+    var showKeyboardSettings by remember { mutableStateOf(false) }
     var showMenuBar by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -2102,7 +2103,7 @@ fun TMTeclasStageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 226.dp else 300.dp),
+                    .height(if (isLandscape) 146.dp else 300.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 LazyRow(
@@ -2217,119 +2218,39 @@ fun TMTeclasStageScreen(
                         )
                     }
 
-                    VerticalConsoleFader(
+                    ConsoleKnob(
+                        label = "MASTER",
                         value = masterVolume,
                         onValueChange = onChangeMasterVolume,
                         accentColor = OledPalette.AccentCyan,
-                        modifier = Modifier.weight(1f).padding(vertical = 2.dp)
+                        size = if (isLandscape) 48.dp else 54.dp,
+                        valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
 
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(7.dp)
                             .clip(CircleShape)
                             .background(if (masterVolume > 0.02f) OledPalette.AccentGreen else OledPalette.AccentRed)
                     )
                 }
             }
 
-            // Controles de configuração do teclado dentro do PALCO
-            Card(
-                colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
+            // Ajustes ficam fora da área de toque do piano.
+            Row(
+                modifier = Modifier.fillMaxWidth().height(28.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(OledPalette.SurfaceCard)
+                        .border(1.dp, OledPalette.BorderSubtle, RoundedCornerShape(7.dp))
+                        .clickable { showKeyboardSettings = true }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        KeyFormat.entries.forEach { fmt ->
-                            val isFmtSelected = keyboardFormat == fmt
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isFmtSelected) OledPalette.AccentCyan else OledPalette.SurfaceActive)
-                                    .clickable { keyboardFormat = fmt }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = fmt.label,
-                                    color = if (isFmtSelected) Color.Black else OledPalette.TextPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Teclas -", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Teclas +", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(68) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Altura -", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(210) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Altura +", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("-1 OIT", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OledPalette.SurfaceActive)
-                                .clickable { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("+1 OIT", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    Text("AJUSTES DO TECLADO  ⚙", color = OledPalette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -2337,14 +2258,15 @@ fun TMTeclasStageScreen(
             CustomizablePianoKeyboard(
                 onNoteOn = onTriggerQuickPad,
                 onNoteOff = onReleaseQuickPad,
-                height = keyboardHeightDp.dp,
+                height = if (isLandscape) 112.dp else keyboardHeightDp.dp,
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
                 keyFormat = keyboardFormat,
                 accentColor = OledPalette.AccentCyan
             )
 
-            // Pads rápidos dentro do PALCO
+            if (!isLandscape) {
+                // Pads rápidos dentro do PALCO
             val pads = listOf("C3" to 48, "E3" to 52, "G3" to 55, "C4" to 60)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2384,6 +2306,8 @@ fun TMTeclasStageScreen(
                     }
                 }
             }
+
+            }
         }
     }
 
@@ -2410,19 +2334,27 @@ fun TMTeclasStageScreen(
 
     // HOME discreto: abre o Menu Bar a partir de qualquer área/tela principal.
     IconButton(
-        onClick = { showMenuBar = true },
+        onClick = {
+            if (showMenuBar || showMenuSettings) {
+                showMenuBar = false
+                showMenuSettings = false
+                switchActiveScreen("PALCO")
+            } else {
+                showMenuBar = true
+            }
+        },
         modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(10.dp)
+            .align(Alignment.TopCenter)
+            .padding(top = 8.dp)
             .size(34.dp)
             .clip(CircleShape)
-            .background(OledPalette.SurfaceCard.copy(alpha = 0.88f))
-            .border(1.dp, OledPalette.BorderSubtle, CircleShape)
+            .background(OledPalette.SurfaceCard.copy(alpha = 0.92f))
+            .border(1.dp, OledPalette.AccentCyan.copy(alpha = 0.55f), CircleShape)
     ) {
         Icon(
             imageVector = Icons.Default.Home,
-            contentDescription = "Abrir Menu Bar",
-            tint = OledPalette.TextSecondary,
+            contentDescription = if (showMenuBar || showMenuSettings) "Fechar menu e voltar ao palco" else "Abrir Menu Bar",
+            tint = OledPalette.AccentCyan,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -2447,6 +2379,55 @@ fun TMTeclasStageScreen(
         },
         onSettings = { showMenuSettings = true }
     )
+
+    if (showKeyboardSettings) {
+        Dialog(onDismissRequest = { showKeyboardSettings = false }) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF101923)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.border(1.dp, OledPalette.AccentCyan, RoundedCornerShape(16.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("AJUSTES DO TECLADO", color = OledPalette.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Estilo das teclas", color = OledPalette.TextSecondary, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        KeyFormat.entries.forEach { fmt ->
+                            val selected = keyboardFormat == fmt
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(7.dp))
+                                    .background(if (selected) OledPalette.AccentCyan else OledPalette.SurfaceActive)
+                                    .clickable { keyboardFormat = fmt }
+                                    .padding(horizontal = 9.dp, vertical = 7.dp)
+                            ) {
+                                Text(fmt.label, color = if (selected) Color.Black else OledPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Teclas: $keyboardWhiteKeys", color = OledPalette.TextPrimary, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                        Button(onClick = { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }) { Text("−") }
+                        Button(onClick = { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28) }) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Altura: ${keyboardHeightDp} dp", color = OledPalette.TextPrimary, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                        Button(onClick = { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(68) }) { Text("−") }
+                        Button(onClick = { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(210) }) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Oitava: ${keyboardOctaveShift}", color = OledPalette.TextPrimary, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                        Button(onClick = { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2) }) { Text("−1") }
+                        Button(onClick = { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2) }) { Text("+1") }
+                    }
+                    Button(onClick = { showKeyboardSettings = false }, modifier = Modifier.fillMaxWidth()) {
+                        Text("FECHAR")
+                    }
+                }
+            }
+        }
+    }
 
     if (showMenuSettings) {
         Dialog(onDismissRequest = { showMenuSettings = false }) {
