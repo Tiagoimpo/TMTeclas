@@ -1927,6 +1927,7 @@ private fun ModulesAndFadersScreen(
 fun TMTeclasStageScreen(
     midiStatus: String,
     availableMidiDevices: List<MidiDeviceOption>,
+    activeNoteSlot: Int,
     lastMidiSummary: String,
     masterVolume: Float,
     layers: List<LayerUiState>,

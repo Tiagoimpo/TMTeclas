@@ -466,7 +466,6 @@ class MainActivity : ComponentActivity() {
                         TMTeclasStageScreen(
                                 midiStatus = midiStatus,
                                 availableMidiDevices = availableMidiDevices,
-                                activeNoteSlot = activeNoteSlot,
                                 lastMidiSummary = lastMidiSummary,
                                 masterVolume = masterVolume,
                                 layers = layers.toList(),
