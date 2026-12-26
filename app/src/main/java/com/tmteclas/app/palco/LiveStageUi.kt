@@ -514,7 +514,7 @@ private fun SecondIndependentKeyboardModal(
     independentTonePath: String,
     independentVolume: Float,
     independentOctave: Int,
-    onSelectIndependentTone: (ImportedToneItem) -> Unit,
+    onSelectIndependentTone: (ImportedToneItem?) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
     onVolumeChange: (Float) -> Unit,
@@ -526,7 +526,7 @@ private fun SecondIndependentKeyboardModal(
     var selectedToneName by remember(independentToneName) { mutableStateOf(independentToneName) }
     var selectedTonePath by remember(independentTonePath) { mutableStateOf(independentTonePath) }
     var selectedToneFormat by remember {
-        mutableStateOf(toneLibrary.firstOrNull()?.format ?: "INT")
+        mutableStateOf("SF2")
     }
     var showTonePicker by remember { mutableStateOf(false) }
 
@@ -728,7 +728,7 @@ private fun SecondIndependentKeyboardModal(
                                         .padding(8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Synth Lead Independente", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("Sem timbre", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -860,7 +860,7 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.weight(1f, fill = true).heightIn(min = 4.dp))
 
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
