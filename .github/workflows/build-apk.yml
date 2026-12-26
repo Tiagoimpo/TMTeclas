@@ -48,6 +48,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: tmteclas-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: TM Teclas build ${{ github.run_number }}
           body: APK gerado automaticamente pelo GitHub Actions na branch de desenvolvimento.
           files: TMTeclas.apk
