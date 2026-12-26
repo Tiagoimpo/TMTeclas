@@ -295,9 +295,20 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 
 ### Correção de compilação da tematização do Segundo Teclado — 26/12/2026
 
-- [ ] Build 635 falhou por ausência do import de `StageThemePalette` em `LiveStageUi.kt`; os erros seguintes de propriedades da paleta e inferência de gradiente são consequências da referência de tipo não resolvida.
-- [ ] Adicionado o import explícito de `com.tmteclas.app.stage.StageThemePalette`.
-- [ ] Aguardar build de correção verde antes de considerar a tematização compilada.
+- [x] Build 635 falhou por ausência do import de `StageThemePalette` em `LiveStageUi.kt`; os erros seguintes eram consequências da referência de tipo não resolvida.
+- [x] Adicionado o import explícito de `com.tmteclas.app.stage.StageThemePalette`.
+- [x] Build 636 aprovado (run 51945846172), commit `4b10a9f4ead29fd61dadfcbe08cba66ce7c034c9`.
 - [ ] Teste visual e funcional no aparelho continua pendente.
 
-**Build com falha:** 635 — run 51945520870. **Commit de correção:** em preparação.
+**Build com falha:** 635 — run 51945520870. **Correção compilada:** build 636.
+
+
+### Tematização da tela Módulos / Faders — 26/12/2026
+
+- [ ] A tela Módulos / Faders passa a receber a mesma `StageThemePalette` ativa da tela PALCO, em vez de usar a paleta fixa `OledPalette`.
+- [ ] Cartões dos canais, cabeçalho OLED, MASTER e seletor de timbres usam cores derivadas do tema selecionado; removidos dois fundos fixos nessa tela.
+- [ ] Botão FECHAR do seletor de timbres recebe cores compatíveis com o tema.
+- [ ] Preservados callbacks, seleção de canal/timbre, volume, MASTER e controles dos faders.
+- [ ] Aguardar build verde e validar os 10 temas no aparelho.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
