@@ -506,6 +506,8 @@ private fun SecondIndependentKeyboardModal(
     onImportFolder: () -> Unit,
     onTriggerIndependentNote: (Int, Int, String) -> Unit,
     onReleaseIndependentNote: (Int) -> Unit,
+    onSelectIndependentTone: (ImportedToneItem?) -> Unit,
+    onChangeIndependentVolume: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
     var selectedToneName by remember {
@@ -529,6 +531,11 @@ private fun SecondIndependentKeyboardModal(
     var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
+
+    LaunchedEffect(toneLibrary.firstOrNull()?.internalPath) {
+        onSelectIndependentTone(toneLibrary.firstOrNull())
+    }
+    LaunchedEffect(vol) { onChangeIndependentVolume(vol) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -715,6 +722,7 @@ private fun SecondIndependentKeyboardModal(
                                         .clickable {
                                             selectedToneName = "Synth Lead Independente"
                                             selectedToneFormat = "INT"
+                                            onSelectIndependentTone(null)
                                             showTonePicker = false
                                         }
                                         .padding(8.dp),
@@ -733,6 +741,7 @@ private fun SecondIndependentKeyboardModal(
                                         .clickable {
                                             selectedToneName = tone.displayName
                                             selectedToneFormat = tone.format
+                                            onSelectIndependentTone(tone)
                                             showTonePicker = false
                                         }
                                         .padding(8.dp),
@@ -1656,8 +1665,10 @@ fun TMTeclasStageScreen(
             toneLibrary = toneLibrary,
             onImportSingleFile = onImportSingleFile,
             onImportFolder = onImportFolder,
-            onTriggerIndependentNote = { note, vel, _ -> onTriggerQuickPad(note, vel) },
-            onReleaseIndependentNote = { note -> onReleaseQuickPad(note) },
+            onTriggerIndependentNote = { note, vel, _ -> runCatching { AudioBridge.nativeNoteOn(8, note, vel) } },
+            onReleaseIndependentNote = { note -> runCatching { AudioBridge.nativeNoteOff(8, note) } },
+            onSelectIndependentTone = { tone -> runCatching { AudioBridge.nativeSetLayerSoundPath(8, tone?.internalPath ?: "") } },
+            onChangeIndependentVolume = { volume -> runCatching { AudioBridge.nativeSetLayerEnabled(8, true); AudioBridge.nativeSetLayerVolume(8, volume) } },
             onDismiss = { showSecondKeyboard = false }
         )
     }
