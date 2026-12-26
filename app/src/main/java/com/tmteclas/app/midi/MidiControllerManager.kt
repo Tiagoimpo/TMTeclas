@@ -248,6 +248,10 @@ class MidiControllerManager(
         launchkeyDisplay.update(slot, toneName, enabled, volume)
     }
 
+    fun updateLaunchkeyArranger(style: String, chord: String, octave: String) {
+        launchkeyDisplay.updateArranger(style, chord, octave)
+    }
+
     fun sendNoteOn(note: Int, velocity: Int, channel: Int = 0) {
         sendMessage(byteArrayOf((0x90 or (channel and 0x0F)).toByte(), (note and 0x7F).toByte(), velocity.coerceIn(1, 127).toByte()))
     }
