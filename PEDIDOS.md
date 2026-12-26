@@ -728,3 +728,14 @@ Pedido e implementação:
 - [x] Renomeado o parâmetro para `dialSize` e atualizada a chamada do dial compacto.
 - [ ] Reexecutar build e confirmar compilação verde.
 - [ ] Após build verde, validar visualmente o layout e o controlador físico.
+
+
+### Validação do redesign Palco OLED — build 720 — 26/12/2026
+
+- [x] Build Debug APK aprovado no GitHub Actions: run `52025698449` (run 720), commit-base `915551812e09ecb71831c3a2eed7829c72822b75`.
+- [x] Configuração Android SDK/NDK, Java 17 e Gradle 8.9 concluídas; compilação Debug APK, preparação da atualização pública, publicação da release e upload do artefato concluídos com sucesso.
+- [x] Correção do dial compacto OLED (`size` para `dialSize`) validada pela compilação.
+- [ ] Adicionar a família tipográfica Inter como asset local e aplicar pesos adequados à interface; a tentativa de localizar o binário oficial ainda não foi concluída, portanto o app permanece com sans-serif do sistema.
+- [ ] Teste físico em retrato/paisagem, 8 canais + MASTER, teclado, mini-visores, faders, MUTE/SOLO, legibilidade, Launchkey MK4 e estabilidade de áudio.
+
+**Status:** redesign Palco OLED compilado e publicado no build 720. A fonte Inter e os testes físicos continuam pendentes; build verde não substitui validação no aparelho/controlador.
