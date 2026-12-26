@@ -181,3 +181,17 @@ Não marcar testes físicos, de desempenho ou de instalação como concluídos s
 Arquivos alterados: app/src/main/cpp/audio/OboeAudioStream.h, app/src/main/cpp/audio/OboeAudioStream.cpp, app/src/main/cpp/voices/VoiceManager.h, app/src/main/cpp/voices/VoiceManager.cpp, app/src/main/cpp/jni/jni_bridge.cpp e app/src/main/java/com/tmteclas/app/MainActivity.kt.
 
 Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0b. Aguardar build verde antes de marcar a compilação/publicação como concluída.
+
+
+## Continuação — controles independentes do Segundo Teclado — 26/12/2026
+
+- [x] Adicionados controles próprios de Sustain (ON/OFF) e Pitch Bend (-2, 0, +2 semitons) na interface do Segundo Teclado.
+- [x] Os controles chamam as funções JNI específicas da layer 8 (canal interno 09), sem usar os controles gerais dos SOM 01–08.
+- [x] Ao fechar a tela, o Sustain do Segundo Teclado é desligado e o Pitch Bend retorna ao centro.
+- [x] Compilação e publicação: build 622 aprovado no GitHub Actions (run 51891787798), commit `aebf77b53cdf8480be123ca8953378db2fdc6604`; release `tmteclas-build-622`, asset `TMTeclas.apk`.
+- [ ] Testar no aparelho o Sustain do Segundo Teclado enquanto os SOM 01–08 tocam; confirmar que os estados não interferem entre si.
+- [ ] Testar Pitch Bend do Segundo Teclado e dos canais principais simultaneamente, confirmando isolamento de afinação.
+- [ ] Validar com SoundFonts, sintetizador interno e equipamento MIDI físico.
+
+**Arquivo de interface alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+**Arquivos do motor/JNI:** ver a seção “Isolamento de Sustain e Pitch Bend por canal” acima.
