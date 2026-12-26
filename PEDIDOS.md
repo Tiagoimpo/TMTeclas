@@ -242,3 +242,18 @@ Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0
 - Alteração em andamento: substituir o tratamento manual por gestos individuais com `awaitEachGesture`, `awaitFirstDown` e `waitForUpOrCancellation`; emitir Note On no início do toque e garantir Note Off no encerramento ou cancelamento. Aplicado às teclas brancas e pretas do componente compartilhado.
 - Separação preservada: teclado principal continua nos slots 0–7; Segundo Teclado continua na layer 8. Sustain por layer permanece inalterado.
 - Status: implementação enviada para compilação; build e teste físico pendentes. Não considerar corrigido até build verde e validação do usuário.
+
+
+## Verificação automática e robustez do atualizador — 26/12/2026
+
+- [x] Confirmado que a release mais recente segue a convenção `tmteclas-build-N` e publica o asset `TMTeclas.apk`; a release atual consultada é a build 631.
+- [x] Implementada consulta à API oficial de Releases do GitHub ao abrir o aplicativo, comparando o número da tag com `BuildConfig.VERSION_CODE`.
+- [x] O app informa se existe nova versão ou se já está atualizado; a instalação continua manual pelo botão, sem iniciar instalador automaticamente.
+- [x] Melhorado o download: receiver registrado antes de iniciar o download, consulta ao estado real do DownloadManager e verificação de arquivo concluído/tamanho mínimo antes de abrir o instalador.
+- [x] Mantidos URL de release, FileProvider, permissões, applicationId e assinatura existentes.
+- [ ] Aguardar build verde.
+- [ ] Testar no aparelho: checagem ao abrir, mensagem de versão atual, aviso de atualização disponível, download, falhas HTTP/rede e instalação por cima.
+- [ ] Confirmar que a assinatura permite atualizar a instalação existente sem desinstalar.
+
+**Arquivos alterados:** `app/src/main/java/com/tmteclas/app/ApkUpdater.kt` e `app/src/main/java/com/tmteclas/app/core/CoreGuardsBundle.kt`.
+**Build de referência:** 631. A nova implementação ainda não foi compilada; não distribuir APK até o build desta alteração ficar verde.

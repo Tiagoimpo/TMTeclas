@@ -11,16 +11,54 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
 object ApkUpdater {
+    data class LatestVersion(val versionCode: Int, val tagName: String)
+
+    suspend fun checkLatestVersion(): LatestVersion? = withContext(Dispatchers.IO) {
+        val connection = (URL("https://api.github.com/repos/Tiagoimpo/TMTeclas/releases/latest")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "TMTeclas-Android-Updater")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        }
+        try {
+            val responseCode = connection.responseCode
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw IOException("GitHub respondeu HTTP $responseCode")
+            }
+            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            val tag = json.optString("tag_name")
+            val versionCode = Regex("tmteclas-build-(\\d+)", RegexOption.IGNORE_CASE)
+                .matchEntire(tag)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                ?: throw IOException("A versão publicada não possui uma tag reconhecida.")
+            val assets = json.optJSONArray("assets") ?: throw IOException("A release não possui APK.")
+            val hasApk = (0 until assets.length()).any { index ->
+                val asset = assets.optJSONObject(index)
+                asset?.optString("name") == "TMTeclas.apk" &&
+                    asset.optString("state") == "uploaded"
+            }
+            if (!hasApk) throw IOException("O APK da última versão ainda não está publicado.")
+            if (versionCode > BuildConfig.VERSION_CODE) LatestVersion(versionCode, tag) else null
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     fun hasInstallPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
+        } else true
     }
 
     fun openUnknownSourcesSettings(context: Context) {
@@ -39,6 +77,7 @@ object ApkUpdater {
         fileName: String = "TMTeclas-update.apk",
         onStatus: (String) -> Unit = {}
     ) {
+        var receiver: BroadcastReceiver? = null
         try {
             if (!hasInstallPermission(context)) {
                 onStatus("Ative 'Instalar apps desconhecidos' para atualizar.")
@@ -46,13 +85,10 @@ object ApkUpdater {
                 return
             }
 
-            val outFile = File(
-                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-                fileName
-            )
-            if (outFile.exists()) {
-                outFile.delete()
-            }
+            val downloadDirectory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                ?: context.filesDir
+            val outFile = File(downloadDirectory, fileName)
+            if (outFile.exists()) outFile.delete()
 
             onStatus("Baixando atualização...")
             val request = DownloadManager.Request(Uri.parse(apkUrl))
@@ -64,22 +100,39 @@ object ApkUpdater {
                 .setAllowedOverRoaming(true)
 
             val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            val downloadId = dm.enqueue(request)
-
-            val receiver = object : BroadcastReceiver() {
+            var downloadId = -1L
+            receiver = object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context?, intent: Intent?) {
                     val finishedId = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) ?: -1L
-                    if (finishedId == downloadId) {
-                        try {
-                            ctx?.unregisterReceiver(this)
-                        } catch (_: Throwable) {}
+                    if (finishedId != downloadId || downloadId < 0L) return
+                    try {
+                        ctx?.unregisterReceiver(this)
+                    } catch (_: Throwable) {}
 
-                        if (outFile.exists() && outFile.length() > 0L) {
-                            onStatus("Abrindo instalador...")
-                            installApkFile(context, outFile)
-                        } else {
-                            onStatus("Falha ao baixar o arquivo APK.")
+                    val query = DownloadManager.Query().setFilterById(downloadId)
+                    val cursor = dm.query(query)
+                    var status = -1
+                    var reason = 0
+                    cursor?.use {
+                        if (it.moveToFirst()) {
+                            status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                            reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
                         }
+                    }
+                    if (status == DownloadManager.STATUS_SUCCESSFUL &&
+                        outFile.exists() && outFile.length() > 100_000L
+                    ) {
+                        onStatus("Download concluído. Abrindo instalador...")
+                        installApkFile(context, outFile)
+                    } else {
+                        val detail = when (status) {
+                            DownloadManager.STATUS_FAILED -> "falha (código $reason)"
+                            DownloadManager.STATUS_PAUSED -> "pausado (código $reason)"
+                            DownloadManager.STATUS_PENDING,
+                            DownloadManager.STATUS_RUNNING -> "não concluído"
+                            else -> "arquivo inválido ou incompleto (código $reason)"
+                        }
+                        onStatus("Não foi possível baixar a atualização: $detail.")
                     }
                 }
             }
@@ -89,13 +142,17 @@ object ApkUpdater {
                 context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 ContextCompat.registerReceiver(
-                    context,
-                    receiver,
-                    filter,
-                    ContextCompat.RECEIVER_NOT_EXPORTED
+                    context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED
                 )
             }
+            try {
+                downloadId = dm.enqueue(request)
+            } catch (t: Throwable) {
+                try { context.unregisterReceiver(receiver) } catch (_: Throwable) {}
+                throw t
+            }
         } catch (t: Throwable) {
+            try { receiver?.let { context.unregisterReceiver(it) } } catch (_: Throwable) {}
             onStatus("Erro na atualização: ${t.message ?: "desconhecido"}")
         }
     }

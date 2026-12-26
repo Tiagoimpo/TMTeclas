@@ -153,17 +153,29 @@ fun DirectApkUpdateButton(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var status by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Verificando atualizações...") }
+
+    androidx.compose.runtime.LaunchedEffect(apkUrl) {
+        status = try {
+            val latest = ApkUpdater.checkLatestVersion()
+            if (latest != null) {
+                "Nova versão disponível: build ${latest.versionCode}."
+            } else {
+                "TMTeclas atualizado (build ${BuildConfig.VERSION_CODE})."
+            }
+        } catch (t: Throwable) {
+            "Não foi possível verificar atualizações. Você pode tentar manualmente."
+        }
+    }
 
     Column(modifier = modifier) {
         Button(modifier = Modifier.expandOnPress(), onClick = {
-                ApkUpdater.downloadAndInstall(
-                    context = context,
-                    apkUrl = apkUrl,
-                    onStatus = { msg -> status = msg }
-                )
-            }
-        ) {
+            ApkUpdater.downloadAndInstall(
+                context = context,
+                apkUrl = apkUrl,
+                onStatus = { msg -> status = msg }
+            )
+        }) {
             Text("Atualizar APK")
         }
         if (status.isNotEmpty()) {
