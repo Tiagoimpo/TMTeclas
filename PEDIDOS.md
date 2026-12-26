@@ -11,6 +11,7 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 005 | 26/12/2026 | Adicionar controles de saída MIDI para selecionar canal 1–16, enviar Bank Select/Program Change e controlar Pitch Bend. | Concluído — build Debug APK aprovado no run 51879226116 (run 578), SHA 80bda6b; artefato TMTeclas-debug-apk ID 17884862911. |
 | 006 | 26/12/2026 | Reforçar a reconexão MIDI: impedir callbacks assíncronos antigos de reabrirem dispositivos removidos, evitar registros duplicados e fechar portas/dispositivos ao desconectar. | Concluído — build Debug APK aprovado no run 51879404100 (run 581), SHA 203415d; artefato TMTeclas-debug-apk ID 17885575811. |
 | 007 | 26/12/2026 | Permitir escolher explicitamente qual equipamento MIDI usar quando houver vários dispositivos conectados, mantendo a opção automática. | Build Debug APK aprovado no run 51879724315 (run 587), SHA 03b44557; artefato TMTeclas-debug-apk ID 17885645241. Implementação e compilação concluídas; falta validação física com múltiplos equipamentos. |
+| 008 | 26/12/2026 | Corrigir regressão visual do PALCO: retirar bloco SLOT/Timbre/transpose intermediário, compactar MASTER em knob, ampliar faders e evitar corte lateral; remover timbres fictícios nos slots vazios; persistir sessão; centralizar Home com toggle; corrigir URL de atualização HTTP 404. | Correções aplicadas nos commits `03f10d4`, `9a8aa40`, `6f1cbb7`, `c048171`, `8fc0d29`, `c7ac12e` e `a90f662`. Build do commit final em andamento (run 595); não marcar concluído até build verde. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -38,3 +39,23 @@ Os pedidos 004, 005, 006 e 007 foram compilados com sucesso, respectivamente nos
 - Robustez de reconexão: commit `203415d`, compilado no run 581.
 - Seletor de múltiplos dispositivos: commits `f6bb8ab`, `d2418ad`, `84d7b16` e wiring final `61aa4b9`; build verde no run 587.
 - Não declarar validação física concluída até testar com equipamento MIDI real.
+
+
+## Auditoria da regressão visual e correções — 26/12/2026
+
+A comparação do histórico de `LiveStageUi.kt` mostrou que os commits recentes de MIDI (`84d7b16` e `61aa4b9`) adicionaram o seletor de equipamento, mas não introduziram o layout compacto solicitado. Não foi localizado merge recente que tenha sobrescrito essas mudanças: o código da branch já continha o bloco intermediário SLOT, o MASTER em fader vertical e o comportamento antigo. Portanto, a evidência aponta para ajustes de layout que não estavam reaplicados na branch/APK usada, e não para um commit de merge identificado como causador.
+
+| Item | Status | Correção / evidência |
+|---|---|---|
+| Áudio/MIDI, Oboe e TinySoundFont | ✅ Preservado | Correções focadas na interface e persistência Kotlin; nenhum arquivo C/C++, Oboe, TinySoundFont ou gerenciador MIDI foi alterado. |
+| Assinatura, keystore e applicationId | ✅ Preservados no código | `app/tmteclas-fixed.jks` não foi alterado; `app/build.gradle.kts` mantém o signing config `tmFixed` e applicationId `com.tmteclas.app`. |
+| Bloco intermediário SLOT/Timbre/transpose | ⚠️ Regressão encontrada e removida | `LiveStageUi.kt`, commit `03f10d4`: removido o card intermediário antes dos canais/faders. |
+| MASTER em fader vertical | ⚠️ Regressão encontrada e corrigida | `LiveStageUi.kt`, commit `03f10d4`: MASTER substituído por `ConsoleKnob` compacto. |
+| Altura e corte lateral dos faders | ⚠️ Ajustado | `LiveStageUi.kt`, commit `03f10d4`: altura útil aumentada e faixa dos canais recortada com `clipToBounds()`. A conferência visual em aparelho ainda é necessária. |
+| Slots vazios com “Sinus / Base” | ⚠️ Corrigido | `MainActivity.kt`, commits `9a8aa40` e `6f1cbb7`: removido rótulo fictício e mantido estado inicial dos slots sem timbre atribuído. |
+| Restaurar última sessão | ⚠️ Implementado, aguardando validação | `MainActivity.kt`, commit `9a8aa40`: persistência local de timbre/caminho, habilitação, volume, pan, transpose, SLOT selecionado e MASTER. `LiveStageUi.kt`: persistência do estado Módulos/Faders. |
+| Home centralizado com abrir/fechar | ⚠️ Corrigido no código | `LiveStageUi.kt`, commit `03f10d4`: botão centralizado e toggle de abrir/fechar. |
+| Atualizar app / HTTP 404 | ⚠️ URL corrigida e publicação automática configurada | `CoreGuardsBundle.kt`, commit `c048171`: aponta para o APK da release mais recente. `.github/workflows/build-apk.yml`, commits `8fc0d29`, `c7ac12e` e `a90f662`: publica APK e fixa a release ao SHA compilado. |
+| Teste visual, restauração de sessão e atualização no aparelho | ⬜ Pendente | Exige instalar o APK gerado e validar em aparelho; build verde não comprova comportamento físico. |
+
+**Próximo APK:** build do commit `a90f662744221bebc70af08bbafc4e0592de4c14`, run 595. O pedido 008 permanece pendente até a compilação verde desse commit e a verificação do artefato.
