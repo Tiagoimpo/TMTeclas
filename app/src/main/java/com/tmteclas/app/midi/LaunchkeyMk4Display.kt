@@ -10,7 +10,9 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
         val slot: Int,
         val toneName: String,
         val enabled: Boolean,
-        val volume: Float
+        val volume: Float,
+        val firstLineOverride: String? = null,
+        val secondLineOverride: String? = null
     )
 
     private val handler = Handler(Looper.getMainLooper())
@@ -38,6 +40,20 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
         scheduleUpdate()
     }
 
+    /** Atualiza o OLED com o contexto musical do arranger sem tocar no fluxo de notas/CC. */
+    fun updateArranger(style: String, chord: String, octave: String) {
+        pendingState = DisplayState(
+            slot = 0,
+            toneName = "",
+            enabled = true,
+            volume = 0f,
+            firstLineOverride = ascii("$style • $chord"),
+            secondLineOverride = ascii(octave)
+        )
+        stateVersion++
+        scheduleUpdate()
+    }
+
     private fun scheduleUpdate() {
         if (!available || pendingState == null) return
         // Throttle de 80 ms: durante o arraste não reinicia o timer a cada frame.
@@ -59,9 +75,9 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
         if (!available) return
         val name = if (state.enabled) ascii(state.toneName.substringBefore(" (").ifBlank { "SEM TIMBRE" }) else "MUTE"
         // 1Ch é o glifo "Filled Box" definido no mapa de caracteres do guia Novation.
-        val firstLine = "F${state.slot + 1} \u001C ${name}".take(16).padEnd(16, ' ')
+        val firstLine = (state.firstLineOverride ?: "F${state.slot + 1} \u001C ${name}").take(16).padEnd(16, ' ')
         val percent = (state.volume * 100f).toInt().coerceIn(0, 100)
-        val secondLine = (if (state.enabled) "VOL ${percent}% ON" else "MUTE ${percent}% OFF")
+        val secondLine = (state.secondLineOverride ?: (if (state.enabled) "VOL ${percent}% ON" else "MUTE ${percent}% OFF"))
             .take(16).padEnd(16, ' ')
 
         // Arrangement 1: Field 0 = nome; Field 1 = valor textual.
