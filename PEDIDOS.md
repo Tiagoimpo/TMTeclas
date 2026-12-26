@@ -630,3 +630,47 @@ Pedido e implementação:
 - [ ] O componente recebe callback de SOLO, mas não recebe o estado atual de SOLO; manter o chip neutro até existir estado confiável disponível, sem simular indicação ativa.
 
 **Status:** interface atualizada no commit `50abec8`; aguardando build verde e validação física.
+
+
+## Pacote UI de palco, Arranger Gospel e Launchkey MK4 — 26/12/2026
+
+### Preservação obrigatória
+- [x] Trabalho mantido na branch `melhorias/audio-midi-completo`.
+- [x] Não alterar callback de áudio Oboe/TinySoundFont, JNI de áudio, roteamento de notas/CC nem estabilidade do Launchkey MK4.
+- [x] Reutilizar a porta DAW/SysEx e o atual FileProvider/ApkUpdater em vez de criar rotas duplicadas.
+
+### UI de palco e mixer
+- [ ] Consolidar visual escuro premium com compatibilidade Clássico, Arredondado e LED Palco.
+- [ ] Barra superior compacta de uma linha com temas, status MIDI, busca manual de atualização e PAUSA.
+- [ ] Ajustar a ordem e o encaixe horizontal do palco: teclado C3–C6, controles, Segundo Teclado, mixer 8 canais + MASTER.
+- [ ] Finalizar modal Segundo Teclado compacto com X, knobs legendados e SUSTAIN/BEND em linha.
+- [ ] Mini-OLEDs em cada fader/módulo com canal, timbre, ON/MUTE, volume e atividade; adicionar assets locais leves por família de instrumento.
+- [x] Pop-up de canal compacto com barras finas VOLUME/PAN, centro de PAN e chips de ação (commit `50abec8`).
+- [ ] Integrar estado real de SOLO ao chip e manter fechamento rápido após ação.
+
+### Arranger Gospel Atual
+- [x] Criado núcleo Kotlin isolado com detector de acordes, zona/canal configurável, grace period de notas soltas, tríades/tétrades, suspensões e identificação de inversões comuns.
+- [x] Criados modelos de estilos Gospel, seções Intro/Main A/Main B/Fill/Break/Ending, relógio BPM/compasso e geração de eventos de bateria/baixo/pad fora do callback Oboe.
+- [ ] Integrar ChordDetector à entrada MIDI da zona de acordes sem interferir no roteamento existente.
+- [ ] Criar UI de BPM/tap tempo, fórmula 4/4 e 6/8, contador e controles de seção.
+- [ ] Implementar scheduler de eventos em dispatcher/thread de controle com cancelamento seguro, look-ahead e entrega à engine sem trabalho no callback de áudio.
+- [ ] Integrar bateria, baixo e pad a canais SF2 independentes do mixer, com mute/volume e fallback seguro.
+- [ ] Adicionar patterns musicais completos por estilo, fills automáticos de 4/8 compassos, humanização e testes de timing.
+
+### Launchkey MK4 OLED
+- [x] Base existente usa porta DAW separada e cabeçalho SysEx 02 14h/02 13h com debounce de 80 ms.
+- [ ] Completar ciclo DAW ao ativar/desativar palco, desconexão e limpeza de display.
+- [ ] Adicionar resumos de arranger/acorde/oitava e garantir falha silenciosa quando SysEx não for aceito.
+- [ ] Validar modelos Regular e Mini fisicamente.
+
+### Atualização direta
+- [x] Manifesto FileProvider e infraestrutura ApkUpdater já existem.
+- [ ] Validar progresso real, erros/timeout/cancelamento e abertura automática do instalador com atalho de permissão.
+- [ ] Garantir que nenhum erro deixe diálogo preso em “Baixando...”.
+
+### Validação
+- [ ] Compilação Android verde no GitHub Actions.
+- [ ] Teste físico de áudio, SF2, MIDI/CC, Launchkey MK4, orientação horizontal, atualização e arranger por tempo prolongado.
+- [ ] Só marcar o pacote como concluído após todos os itens integrados, build verde e teste físico.
+
+**Status:** base do núcleo do Arranger criada nos commits `a858d69` e `637ae62`; integração com UI/MIDI/engine e validação ainda pendentes.
