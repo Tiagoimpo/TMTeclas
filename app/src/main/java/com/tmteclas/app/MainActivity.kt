@@ -313,12 +313,19 @@ class MainActivity : ComponentActivity() {
                         onMidiDevicesChange = { devices -> availableMidiDevices = devices },
                         onMidiControlChange = { cc, channel, value ->
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
-                            if (midiLearnArmed && value > 10) {
+                            // CC64 é o pedal Sustain físico: deve atuar mesmo durante o MIDI Learn.
+                            // O pedal controla os 8 canais principais, sem afetar o Segundo Teclado (layer 8)
+                            // nem o preview de timbres (layer 9).
+                            if (cc == 64) {
+                                safeAudio {
+                                    (0..7).forEach { slot ->
+                                        AudioBridge.nativeSetLayerSustain(slot, value >= 64)
+                                    }
+                                }
+                            }
+                            if (midiLearnArmed && value > 10 && cc != 64) {
                                 handleMidiLearnCapture("CC", cc, channel)
                                 return@MidiControllerManager
-                            }
-                            if (cc == 64) {
-                                safeAudio { (0..7).forEach { slot -> AudioBridge.nativeSetLayerSustain(slot, value >= 64) } }
                             }
                             midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
                                 executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)

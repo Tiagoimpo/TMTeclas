@@ -322,3 +322,10 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [ ] Aguardar build verde; validar visualmente todos os temas no aparelho.
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+## Correção do Sustain físico MIDI CC64 — 26/12/2026
+- [ ] Garantir que o pedal Sustain físico (CC64) seja processado mesmo quando o modo MIDI Learn estiver armado.
+- [ ] Aplicar CC64 aos oito canais principais (layers 0–7), sem alterar o Sustain independente do Segundo Teclado (layer 8) ou o preview (layer 9).
+- [ ] Confirmar compilação verde no GitHub Actions.
+- [ ] Testar no aparelho com pedal físico: pressionar (CC64 ≥ 64), soltar (CC64 < 64), acordes e notas sustentadas; verificar que o Segundo Teclado permanece independente.
+
