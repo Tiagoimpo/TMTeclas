@@ -305,27 +305,29 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 
 ### Tematização da tela Módulos / Faders — 26/12/2026
 
-- [ ] A tela Módulos / Faders passa a receber a mesma `StageThemePalette` ativa da tela PALCO, em vez de usar a paleta fixa `OledPalette`.
-- [ ] Cartões dos canais, cabeçalho OLED, MASTER e seletor de timbres usam cores derivadas do tema selecionado; removidos dois fundos fixos nessa tela.
-- [ ] Botão FECHAR do seletor de timbres recebe cores compatíveis com o tema.
-- [ ] Preservados callbacks, seleção de canal/timbre, volume, MASTER e controles dos faders.
-- [ ] Aguardar build verde e validar os 10 temas no aparelho.
+- [x] A tela Módulos / Faders recebe a mesma `StageThemePalette` ativa da tela PALCO, em vez de usar a paleta fixa `OledPalette`.
+- [x] Cartões dos canais, cabeçalho OLED, MASTER e seletor de timbres usam cores derivadas do tema selecionado; removidos dois fundos fixos nessa tela.
+- [x] Botão FECHAR do seletor de timbres recebe cores compatíveis com o tema.
+- [x] Preservados callbacks, seleção de canal/timbre, volume, MASTER e controles dos faders.
+- [x] Build 637 aprovado no run `51947063560`.
+- [ ] Validar os 10 temas no aparelho.
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 
 
 ### Tematização do painel TM Timbres — 26/12/2026
 
-- [ ] O painel TM Timbres recebe a paleta ativa dos 10 temas.
-- [ ] Cores fixas de fundo, cartões, botões, textos e estados de MIDI Learn são substituídas por cores da paleta.
-- [ ] Preservadas importação de arquivos/pastas, biblioteca e pastas de timbres, seleção de timbres, MIDI IN/OUT, Bank Select, Program Change, Pitch Bend, áudio e MIDI Learn.
-- [ ] Aguardar build verde; validar visualmente todos os temas no aparelho.
+- [x] O painel TM Timbres recebe a paleta ativa dos 10 temas.
+- [x] Cores fixas de fundo, cartões, botões, textos e estados de MIDI Learn são substituídas por cores da paleta.
+- [x] Preservadas importação de arquivos/pastas, biblioteca e pastas de timbres, seleção de timbres, MIDI IN/OUT, Bank Select, Program Change, Pitch Bend, áudio e MIDI Learn.
+- [x] Build 638 aprovado no run `51948547195`.
+- [ ] Validar visualmente todos os temas no aparelho.
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 
 ## Correção do Sustain físico MIDI CC64 — 26/12/2026
-- [ ] Garantir que o pedal Sustain físico (CC64) seja processado mesmo quando o modo MIDI Learn estiver armado.
-- [ ] Aplicar CC64 aos oito canais principais (layers 0–7), sem alterar o Sustain independente do Segundo Teclado (layer 8) ou o preview (layer 9).
-- [ ] Confirmar compilação verde no GitHub Actions.
+- [x] Garantir que o pedal Sustain físico (CC64) seja processado mesmo quando o modo MIDI Learn estiver armado.
+- [x] Aplicar CC64 aos oito canais principais (layers 0–7), sem alterar o Sustain independente do Segundo Teclado (layer 8) ou o preview (layer 9).
+- [x] Build 639 aprovado no GitHub Actions: run `51949551179`, commit `1c4b5ec3e40951d34832f583371ea490eda089e2`.
 - [ ] Testar no aparelho com pedal físico: pressionar (CC64 ≥ 64), soltar (CC64 < 64), acordes e notas sustentadas; verificar que o Segundo Teclado permanece independente.
 
