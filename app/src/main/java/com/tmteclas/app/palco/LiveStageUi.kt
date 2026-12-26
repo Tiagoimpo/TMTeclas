@@ -49,6 +49,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1984,6 +1986,7 @@ fun TMTeclasStageScreen(
     var keyboardOctaveShift by remember { mutableIntStateOf(0) }
     var keyboardHeightDp by remember { mutableIntStateOf(168) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
+    var showKeyboardControls by remember { mutableStateOf(false) }
     var showSecondKeyboard by remember { mutableStateOf(false) }
     var expandedChannel by remember { mutableIntStateOf(-1) }
     var showFadersFullScreen by remember { mutableStateOf(false) }
@@ -2093,20 +2096,48 @@ fun TMTeclasStageScreen(
                 modifier = Modifier
                     .clip(RoundedCornerShape(5.dp))
                     .background(palette.surfaceElevated)
-                    .clickable {
-                        val themes = StageThemeType.entries
-                        val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
-                        selectedTheme = next
-                        prefs.edit().putString("theme_type", next.name).apply()
-                    }
+                    .clickable { showKeyboardControls = true }
                     .padding(horizontal = 6.dp, vertical = 3.dp)
             ) {
                 Text(
-                    text = "TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/10",
+                    text = "TEMAS",
                     color = palette.accentPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 8.sp,
                     maxLines = 1
+                )
+            }
+            DropdownMenu(
+                expanded = showKeyboardControls,
+                onDismissRequest = { showKeyboardControls = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Tema: ${StageThemeType.entries.indexOf(selectedTheme) + 1}/10 • Próximo") },
+                    onClick = {
+                        val themes = StageThemeType.entries
+                        val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
+                        selectedTheme = next
+                        prefs.edit().putString("theme_type", next.name).apply()
+                        showKeyboardControls = false
+                    }
+                )
+                KeyFormat.entries.forEach { format ->
+                    DropdownMenuItem(
+                        text = { Text("Teclado: ${format.label}") },
+                        onClick = { keyboardFormat = format; showKeyboardControls = false }
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Teclas: ${keyboardWhiteKeys}  (− / +)") },
+                    onClick = { keyboardWhiteKeys = if (keyboardWhiteKeys >= 28) 7 else (keyboardWhiteKeys + 2).coerceAtMost(28); showKeyboardControls = false }
+                )
+                DropdownMenuItem(
+                    text = { Text("Altura: ${keyboardHeightDp} dp  (− / +)") },
+                    onClick = { keyboardHeightDp = if (keyboardHeightDp >= 210) 120 else (keyboardHeightDp + 16).coerceAtMost(210); showKeyboardControls = false }
+                )
+                DropdownMenuItem(
+                    text = { Text("Oitava: ${keyboardOctaveShift}  (− / +)") },
+                    onClick = { keyboardOctaveShift = if (keyboardOctaveShift >= 2) -2 else keyboardOctaveShift + 1; showKeyboardControls = false }
                 )
             }
             Text(
@@ -2202,7 +2233,7 @@ fun TMTeclasStageScreen(
             CustomizablePianoKeyboard(
                 onNoteOn = onTriggerQuickPad,
                 onNoteOff = onReleaseQuickPad,
-                height = keyboardHeightDp.dp,
+                height = maxOf(keyboardHeightDp, if (isLandscape) 176 else 194).dp,
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
                 keyFormat = keyboardFormat,
@@ -2210,140 +2241,13 @@ fun TMTeclasStageScreen(
                 palette = palette
             )
 
-            // Controles de configuração do teclado dentro do PALCO
-            Card(
-                colors = CardDefaults.cardColors(containerColor = palette.surface),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(if (isLandscape) 4.dp else 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 6.dp)
-                ) {
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        KeyFormat.entries.forEach { fmt ->
-                            val isFmtSelected = keyboardFormat == fmt
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isFmtSelected) palette.accentPrimary else palette.surfaceElevated)
-                                    .clickable { keyboardFormat = fmt }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = fmt.label,
-                                    color = if (isFmtSelected) Color.Black else palette.textPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = if (isLandscape) 8.sp else 9.sp
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(palette.surfaceElevated)
-                                .clickable { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7) }
-                                .padding(horizontal = if (isLandscape) 4.dp else 7.dp, vertical = 3.dp)
-                        ) {
-                            Text("Teclas -", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(palette.surfaceElevated)
-                                .clickable { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28) }
-                                .padding(horizontal = if (isLandscape) 4.dp else 7.dp, vertical = 3.dp)
-                        ) {
-                            Text("Teclas +", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(palette.surfaceElevated)
-                                .clickable { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(68) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Altura -", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(palette.surfaceElevated)
-                                .clickable { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(210) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("Altura +", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(palette.surfaceElevated)
-                                .clickable { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("-1 OIT", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(palette.surfaceElevated)
-                                .clickable { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text("+1 OIT", color = palette.textPrimary, fontSize = if (isLandscape) 8.sp else 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-
-            // Acesso direto ao Segundo Teclado, sem abrir o Menu Bar.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (isLandscape) 28.dp else 34.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(palette.surfaceElevated)
-                    .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
-                    .clickable { showSecondKeyboard = true }
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = palette.accentPrimary,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = "SEGUNDO TECLADO",
-                        color = palette.textPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "ABRIR",
-                        color = palette.accentPrimary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            // Faixas intermediárias removidas: controles concentrados no menu TEMAS.
 
             // Canais + MASTER
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 205.dp else 270.dp),
+                    .height(if (isLandscape) 228.dp else 300.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 2.dp)
             ) {
                 Row(
@@ -2452,6 +2356,21 @@ fun TMTeclasStageScreen(
                             .clip(CircleShape)
                             .background(if (masterVolume > 0.02f) palette.accentActive else palette.danger)
                     )
+                    Box(
+                        modifier = Modifier
+                            .width(40.dp)
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(palette.surface)
+                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                            .clickable { showSecondKeyboard = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Icon(Icons.Default.MusicNote, contentDescription = "Abrir Segundo Teclado", tint = palette.accentPrimary, modifier = Modifier.size(12.dp))
+                            Text("2º", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
 
