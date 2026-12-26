@@ -277,12 +277,13 @@ private fun VerticalConsoleFader(
     onValueChange: (Float) -> Unit,
     accentColor: Color,
     palette: StageThemePalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trackWidth: Dp = 34.dp
 ) {
     val clamped = value.coerceIn(0f, 1f)
     Box(
         modifier = modifier
-            .width(34.dp)
+            .width(trackWidth)
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, dragAmount ->
                     val h = size.height.coerceAtLeast(1).toFloat()
@@ -332,7 +333,7 @@ private fun VerticalConsoleFader(
             )
 
             val knobH = 14.dp.toPx()
-            val knobW = 28.dp.toPx()
+            val knobW = minOf(28.dp, trackWidth - 2.dp).toPx()
             val knobY = (padY + (usableH - fillH) - knobH / 2f).coerceIn(0f, h - knobH)
             val knobX = (w - knobW) / 2f
             drawRoundRect(
@@ -1984,7 +1985,7 @@ fun TMTeclasStageScreen(
     // Controles completos do teclado dentro do PALCO
     var keyboardWhiteKeys by remember { mutableIntStateOf(14) }
     var keyboardOctaveShift by remember { mutableIntStateOf(0) }
-    var keyboardHeightDp by remember { mutableIntStateOf(120) }
+    var keyboardHeightDp by remember { mutableIntStateOf(168) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
     var showSecondKeyboard by remember { mutableStateOf(false) }
     var expandedChannel by remember { mutableIntStateOf(-1) }
@@ -2070,7 +2071,6 @@ fun TMTeclasStageScreen(
     val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
     val menuTop = if (menuBarPosition == MenuBarPosition.TOP) { if (showMenuBar) { if (isLandscape) 82.dp else 96.dp } else { if (isLandscape) 42.dp else 54.dp } } else 4.dp
     val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 4.dp
-    val landscapeChannelWidth = ((configuration.screenWidthDp.dp - menuStart - menuEnd - 16.dp - 64.dp - 32.dp) / layers.size.coerceAtLeast(1)).coerceAtLeast(46.dp)
 
     Column(
         modifier = Modifier
@@ -2188,7 +2188,7 @@ fun TMTeclasStageScreen(
             )
         }
 
-        // Conteúdo único do PALCO com mesa, efeitos, controles de teclado, pads e segundo teclado
+        // Conteúdo do PALCO: teclado, controles, Segundo Teclado e mixer.
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -2197,157 +2197,17 @@ fun TMTeclasStageScreen(
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
         ) {
             // Controles individuais de SLOT ficam nos próprios módulos.
-            // Canais + MASTER
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (isLandscape) 205.dp else 270.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .then(if (!isLandscape) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-                    horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
-                ) {
-                    layers.forEach { layer ->
-                        val isSelected = layer.index == selectedSlotIndex
-                        val channelColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
-                        val borderColor = if (isSelected) palette.accentPrimary else palette.border
-                        val shortName = layer.soundName
-                            .replace("(SF2)", "")
-                            .replace("(Pronto)", "")
-                            .trim()
-
-                        Column(
-                            modifier = Modifier
-                                .width(if (isLandscape) landscapeChannelWidth else 82.dp)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) palette.surfaceElevated else palette.surface)
-                                .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
-                                .padding(vertical = if (isLandscape) 4.dp else 6.dp, horizontal = 3.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            ChannelOledMini(
-                                slot = layer.index,
-                                toneName = shortName,
-                                volume = layer.volume,
-                                enabled = layer.isEnabled,
-                                selected = isSelected,
-                                noteActive = activeNoteSlot == layer.index,
-                                palette = palette,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    onSelectSlot(layer.index)
-                                    expandedChannel = layer.index
-                                }
-                            )
-
-                            VerticalConsoleFader(
-                                value = layer.volume,
-                                onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                accentColor = channelColor,
-                                palette = palette,
-                                modifier = Modifier.weight(1f).padding(vertical = 2.dp)
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(if (layer.isEnabled) 0.86f else 0.68f)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(
-                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.22f)
-                                        else palette.surfaceElevated
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.9f) else palette.border,
-                                        RoundedCornerShape(5.dp)
-                                    )
-                                    .clickable { onToggleSlot(layer.index) }
-                                    .padding(vertical = if (layer.isEnabled) 3.dp else 2.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (layer.isEnabled) "ON" else "MUTE",
-                                    color = if (layer.isEnabled) palette.accentActive else palette.textSecondary,
-                                    fontSize = if (layer.isEnabled) 9.sp else 7.sp,
-                                    fontWeight = if (layer.isEnabled) FontWeight.ExtraBold else FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .width(if (isLandscape) 64.dp else 72.dp)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.surfaceElevated)
-                        .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(10.dp))
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    ConsoleKnob(
-                        label = "MASTER",
-                        value = masterVolume,
-                        onValueChange = onChangeMasterVolume,
-                        accentColor = palette.accentPrimary,
-                        palette = palette,
-                        size = 42.dp,
-                        valueText = "${(masterVolume * 100).roundToInt()}%"
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(if (masterVolume > 0.02f) palette.accentActive else palette.danger)
-                    )
-                }
-            }
-
-            // Acesso direto ao Segundo Teclado, sem abrir o Menu Bar.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (isLandscape) 28.dp else 34.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(palette.surfaceElevated)
-                    .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
-                    .clickable { showSecondKeyboard = true }
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = palette.accentPrimary,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = "SEGUNDO TECLADO",
-                        color = palette.textPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "ABRIR",
-                        color = palette.accentPrimary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            // Piano / Teclado integrado no PALCO
+            CustomizablePianoKeyboard(
+                onNoteOn = onTriggerQuickPad,
+                onNoteOff = onReleaseQuickPad,
+                height = keyboardHeightDp.dp,
+                startNote = effectiveStartNote,
+                whiteKeyCount = keyboardWhiteKeys,
+                keyFormat = keyboardFormat,
+                accentColor = palette.accentPrimary,
+                palette = palette
+            )
 
             // Controles de configuração do teclado dentro do PALCO
             Card(
@@ -2441,59 +2301,160 @@ fun TMTeclasStageScreen(
                 }
             }
 
-            // Piano / Teclado integrado no PALCO
-            CustomizablePianoKeyboard(
-                onNoteOn = onTriggerQuickPad,
-                onNoteOff = onReleaseQuickPad,
-                height = keyboardHeightDp.dp,
-                startNote = effectiveStartNote,
-                whiteKeyCount = keyboardWhiteKeys,
-                keyFormat = keyboardFormat,
-                accentColor = palette.accentPrimary,
-                palette = palette
-            )
-
-            // Separador visual e pads rápidos abaixo do teclado.
-            HorizontalDivider(color = palette.border, thickness = 1.dp)
-            val pads = listOf("C3" to 48, "E3" to 52, "G3" to 55, "C4" to 60)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // Acesso direto ao Segundo Teclado, sem abrir o Menu Bar.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (isLandscape) 28.dp else 34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.surfaceElevated)
+                    .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
+                    .clickable { showSecondKeyboard = true }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
-                pads.forEach { (label, note) ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(if (isLandscape) 34.dp else 38.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.surfaceElevated)
-                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                            .pointerInput(note) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val ev = awaitPointerEvent()
-                                        when (ev.type) {
-                                            PointerEventType.Press -> onTriggerQuickPad(note, 110)
-                                            PointerEventType.Release,
-                                            PointerEventType.Exit -> onReleaseQuickPad(note)
-                                            else -> if (ev.changes.none { it.pressed }) {
-                                                onReleaseQuickPad(note)
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            color = palette.textPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = null,
+                        tint = palette.accentPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "SEGUNDO TECLADO",
+                        color = palette.textPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "ABRIR",
+                        color = palette.accentPrimary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
+
+            // Canais + MASTER
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (isLandscape) 205.dp else 270.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 2.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        
+                    horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
+                ) {
+                    layers.forEach { layer ->
+                        val isSelected = layer.index == selectedSlotIndex
+                        val channelColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
+                        val borderColor = if (isSelected) palette.accentPrimary else palette.border
+                        val shortName = layer.soundName
+                            .replace("(SF2)", "")
+                            .replace("(Pronto)", "")
+                            .trim()
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) palette.surfaceElevated else palette.surface)
+                                .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
+                                .padding(vertical = if (isLandscape) 4.dp else 6.dp, horizontal = 3.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            ChannelOledMini(
+                                slot = layer.index,
+                                toneName = shortName,
+                                volume = layer.volume,
+                                enabled = layer.isEnabled,
+                                selected = isSelected,
+                                noteActive = activeNoteSlot == layer.index,
+                                palette = palette,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    onSelectSlot(layer.index)
+                                    expandedChannel = layer.index
+                                }
+                            )
+
+                            VerticalConsoleFader(
+                                value = layer.volume,
+                                onValueChange = { onChangeSlotVolume(layer.index, it) },
+                                accentColor = channelColor,
+                                palette = palette,
+                                modifier = Modifier.weight(1f).padding(vertical = 2.dp),
+                                trackWidth = if (isLandscape) 30.dp else 24.dp
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(if (layer.isEnabled) 0.86f else 0.68f)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(
+                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.22f)
+                                        else palette.surfaceElevated
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.9f) else palette.border,
+                                        RoundedCornerShape(5.dp)
+                                    )
+                                    .clickable { onToggleSlot(layer.index) }
+                                    .padding(vertical = if (layer.isEnabled) 3.dp else 2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (layer.isEnabled) "ON" else "MUTE",
+                                    color = if (layer.isEnabled) palette.accentActive else palette.textSecondary,
+                                    fontSize = if (layer.isEnabled) 9.sp else 7.sp,
+                                    fontWeight = if (layer.isEnabled) FontWeight.ExtraBold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .width(if (isLandscape) 56.dp else 48.dp)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.surfaceElevated)
+                        .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(10.dp))
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    ConsoleKnob(
+                        label = "MASTER",
+                        value = masterVolume,
+                        onValueChange = onChangeMasterVolume,
+                        accentColor = palette.accentPrimary,
+                        palette = palette,
+                        size = 42.dp,
+                        valueText = "${(masterVolume * 100).roundToInt()}%"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(if (masterVolume > 0.02f) palette.accentActive else palette.danger)
+                    )
+                }
+            }
+
+
         }
     }
 

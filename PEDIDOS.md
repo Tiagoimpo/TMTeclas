@@ -578,3 +578,16 @@ Pedido e implementação:
 - [ ] Implementar e testar a enumeração/seleção de saída Android e os eventos de conexão/desconexão, preservando os SoundFonts e o áudio atual. Não alterar ganho, latência, timbres ou roteamento MIDI.
 
 **Status geral:** build 692 aprovado e publicado. Os itens que exigem aparelho, interface USB ou controlador MIDI físico continuam pendentes. Build verde comprova compilação/publicação, não validação em hardware.
+
+
+## Reorganização vertical do PALCO — teclado acima do mixer — 26/12/2026
+
+- [x] Ordem vertical ajustada: faixa superior; teclado principal C3–C6; controles de formato/oitavas/altura; faixa “SEGUNDO TECLADO — ABRIR”; mixer de canais e MASTER.
+- [x] Removidos por completo os pads rápidos C3, E3, G3 e C4 e o divisor/espaço reservado abaixo do teclado.
+- [x] Altura inicial do teclado principal ampliada para 168 dp; quantidade de teclas, alcance, rótulos de oitava e callbacks Note On/Off preservados.
+- [x] Mixer reorganizado para caber na largura disponível sem rolagem horizontal: cartões dos canais dividem o espaço igualmente e MASTER mantém largura compacta; faders usam trilha adaptada ao cartão.
+- [x] Mantidos estados ON/MUTE, volumes, mini-visores OLED, controles do Segundo Teclado, barra superior, MIDI/Launchkey MK4 e motor Oboe/TinySoundFont sem alterações de lógica.
+- [ ] Validar em aparelho, retrato e paisagem, que todos os canais e MASTER aparecem completos, teclado é confortável para tocar e controles/segundo teclado não se sobrepõem nem são cortados.
+- [ ] Confirmar fisicamente notas, volumes/ON/MUTE, MIDI Launchkey MK4 e áudio Oboe/TinySoundFont após a reorganização.
+
+**Status:** código reorganizado; aguardando compilação verde e validação física. Build verde não substitui teste no aparelho.
