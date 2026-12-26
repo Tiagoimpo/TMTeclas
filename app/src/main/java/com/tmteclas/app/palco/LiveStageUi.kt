@@ -2159,6 +2159,43 @@ fun TMTeclasStageScreen(
                 }
             }
 
+            // Acesso direto ao Segundo Teclado, sem abrir o Menu Bar.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.surfaceElevated)
+                    .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
+                    .clickable { showSecondKeyboard = true }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = null,
+                        tint = palette.accentPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "SEGUNDO TECLADO",
+                        color = palette.textPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "ABRIR",
+                        color = palette.accentPrimary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
             // Controles de configuração do teclado dentro do PALCO
             Card(
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
