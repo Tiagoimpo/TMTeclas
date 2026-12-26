@@ -93,6 +93,8 @@ class MidiControllerManager(
                         }
                     }
                     0xC0, 0xD0 -> {
+                        // Program Change/Channel Pressure são ignorados: não alteram timbres.
+                        // O Segundo Teclado não recebe eventos deste receptor MIDI.
                         i += 2
                     }
                     0xE0, 0xA0 -> {
