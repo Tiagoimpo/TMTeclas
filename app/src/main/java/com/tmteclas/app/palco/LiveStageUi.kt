@@ -54,6 +54,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -1094,6 +1096,7 @@ private fun TmTimbresConfigSheet(
     toneLibrary: List<ImportedToneItem>,
     midiStatus: String,
     availableMidiDevices: List<MidiDeviceOption>,
+    activeNoteSlot: Int,
     lastMidiSummary: String,
     midiLearnArmed: Boolean,
     learnTargetAction: String,
@@ -1807,16 +1810,21 @@ private fun ModulesAndFadersScreen(
     palette: StageThemePalette,
     layers: List<LayerUiState>,
     selectedSlotIndex: Int,
+    activeNoteSlot: Int,
     masterVolume: Float,
     toneLibrary: List<ImportedToneItem>,
     onSelectSlot: (Int) -> Unit,
     onToggleSlot: (Int) -> Unit,
+    onSoloSlot: (Int) -> Unit,
     onChangeSlotVolume: (Int, Float) -> Unit,
+    onChangeSlotPan: (Int, Float) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
+    onOpenFx: () -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onDismiss: () -> Unit
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
+    var expandedSlot by remember { mutableIntStateOf(-1) }
     val deviceConfiguration = LocalConfiguration.current
     val isLandscape = deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val moduleCardWidth = if (isLandscape) {
@@ -1839,36 +1847,17 @@ private fun ModulesAndFadersScreen(
                     val selected = layer.index == selectedSlotIndex
                     val activeColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
                     Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.surfaceElevated else palette.surface).border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(palette.surface)
-                                .border(1.dp, activeColor.copy(alpha = 0.65f), RoundedCornerShape(7.dp))
-                                .clickable { onSelectSlot(layer.index); pickerSlot = layer.index }
-                                .padding(horizontal = 5.dp, vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                                Box(Modifier.size(6.dp).clip(CircleShape).background(if (layer.isEnabled) palette.accentActive else palette.danger))
-                                Spacer(Modifier.width(4.dp))
-                                Text("CH ${String.format("%02d", layer.index + 1)}", color = palette.accentPrimary, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                            Text(
-                                layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim().ifBlank { "SEM TIMBRE" },
-                                color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
-                            )
-                            Text("MIDI ${layer.index + 1}", color = palette.textSecondary, fontSize = 7.sp)
-                            LinearProgressIndicator(
-                                progress = { layer.volume.coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth().height(3.dp),
-                                color = activeColor,
-                                trackColor = palette.border
-                            )
-                            Text("${(layer.volume * 100).roundToInt()}%", color = activeColor, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                            Text("ABRIR TIMBRE", color = palette.accentPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                        }
+                        ChannelOledMini(
+                            slot = layer.index,
+                            toneName = layer.soundName,
+                            volume = layer.volume,
+                            enabled = layer.isEnabled,
+                            selected = selected,
+                            noteActive = activeNoteSlot == layer.index,
+                            palette = palette,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onSelectSlot(layer.index); expandedSlot = layer.index }
+                        )
                         VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, palette = palette, modifier = Modifier.weight(1f).fillMaxWidth())
                         Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.accentActive.copy(alpha = 0.18f) else palette.danger.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.accentActive else palette.danger, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.accentActive else palette.danger, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
@@ -1890,6 +1879,21 @@ private fun ModulesAndFadersScreen(
                 }
             }
         }
+    }
+    if (expandedSlot in 0..7) {
+        val layer = layers.firstOrNull { it.index == expandedSlot }
+        if (layer != null) ChannelOledExpandedDialog(
+            slot = layer.index, toneName = layer.soundName, volume = layer.volume,
+            pan = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), enabled = layer.isEnabled,
+            palette = palette, noteActive = activeNoteSlot == layer.index,
+            onDismiss = { expandedSlot = -1 },
+            onSwapTone = { pickerSlot = layer.index; expandedSlot = -1 },
+            onMute = { onToggleSlot(layer.index); expandedSlot = -1 },
+            onSolo = { onSoloSlot(layer.index); expandedSlot = -1 },
+            onVolumeChange = { onChangeSlotVolume(layer.index, it) },
+            onPanChange = { onChangeSlotPan(layer.index, it) },
+            onFx = { expandedSlot = -1; onOpenFx() }
+        )
     }
     if (pickerSlot != null) {
         val slot = pickerSlot!!
@@ -1935,7 +1939,9 @@ fun TMTeclasStageScreen(
     midiRules: List<MidiMappingRule>,
     onSelectSlot: (Int) -> Unit,
     onToggleSlot: (Int) -> Unit,
+    onSoloSlot: (Int) -> Unit,
     onChangeSlotVolume: (Int, Float) -> Unit,
+    onChangeSlotPan: (Int, Float) -> Unit,
     onChangeSlotTranspose: (Int, Int) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
     onPanic: () -> Unit,
@@ -1972,6 +1978,7 @@ fun TMTeclasStageScreen(
     var keyboardHeightDp by remember { mutableIntStateOf(120) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
     var showSecondKeyboard by remember { mutableStateOf(false) }
+    var expandedChannel by remember { mutableIntStateOf(-1) }
     var showFadersFullScreen by remember { mutableStateOf(false) }
     var showVsExclusive by remember { mutableStateOf(false) }
 
@@ -2200,32 +2207,24 @@ fun TMTeclasStageScreen(
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) palette.surfaceElevated else palette.surface)
                                 .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
-                                .clickable {
-                                    onSelectSlot(layer.index)
-                                    activeConfigSection = ConfigSection.TIMBRES
-                                    tmTimbresExpanded = true
-                                }
                                 .padding(vertical = if (isLandscape) 4.dp else 6.dp, horizontal = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "SOM ${String.format("%02d", layer.index + 1)}",
-                                    color = if (isSelected) palette.accentPrimary else palette.textSecondary,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Text(
-                                    text = shortName.ifBlank { "Vazio" },
-                                    color = palette.textPrimary,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                            ChannelOledMini(
+                                slot = layer.index,
+                                toneName = shortName,
+                                volume = layer.volume,
+                                enabled = layer.isEnabled,
+                                selected = isSelected,
+                                noteActive = activeNoteSlot == layer.index,
+                                palette = palette,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    onSelectSlot(layer.index)
+                                    expandedChannel = layer.index
+                                }
+                            )
 
                             VerticalConsoleFader(
                                 value = layer.volume,
@@ -2489,14 +2488,39 @@ fun TMTeclasStageScreen(
             palette = palette,
             layers = layers,
             selectedSlotIndex = selectedSlotIndex,
+            activeNoteSlot = activeNoteSlot,
             masterVolume = masterVolume,
             toneLibrary = toneLibrary,
             onSelectSlot = onSelectSlot,
             onToggleSlot = onToggleSlot,
+            onSoloSlot = onSoloSlot,
             onChangeSlotVolume = onChangeSlotVolume,
+            onChangeSlotPan = onChangeSlotPan,
             onChangeMasterVolume = onChangeMasterVolume,
+            onOpenFx = { showFadersFullScreen = true },
             onSelectToneForSlot = onSelectToneForSlot,
             onDismiss = { showModulesAndFaders = false }
+        )
+    }
+
+    if (expandedChannel in 0..7) {
+        val layer = layers.firstOrNull { it.index == expandedChannel }
+        if (layer != null) ChannelOledExpandedDialog(
+            slot = layer.index, toneName = layer.soundName, volume = layer.volume,
+            pan = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), enabled = layer.isEnabled,
+            palette = palette, noteActive = activeNoteSlot == layer.index,
+            onDismiss = { expandedChannel = -1 },
+            onSwapTone = {
+                expandedChannel = -1
+                onSelectSlot(layer.index)
+                activeConfigSection = ConfigSection.TIMBRES
+                tmTimbresExpanded = true
+            },
+            onMute = { onToggleSlot(layer.index); expandedChannel = -1 },
+            onSolo = { onSoloSlot(layer.index); expandedChannel = -1 },
+            onVolumeChange = { onChangeSlotVolume(layer.index, it) },
+            onPanChange = { onChangeSlotPan(layer.index, it) },
+            onFx = { expandedChannel = -1; showFadersFullScreen = true }
         )
     }
 

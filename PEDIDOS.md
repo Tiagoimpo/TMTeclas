@@ -510,3 +510,13 @@ Pedido e implementação:
 **Arquivos:** `app/src/main/java/com/tmteclas/app/midi/MidiControllerManager.kt`, novo `app/src/main/java/com/tmteclas/app/midi/LaunchkeyMk4Display.kt`, `MainActivity.kt` e `PEDIDOS.md`.
 
 **Status:** implementação e build 681 concluídos; release publicada. Validação física continua pendente. Build verde confirma compilação, não comunicação real com o Launchkey.
+
+
+### Mini-visores OLED interativos por canal e expansão ao toque — 26/12/2026
+
+- [ ] Criar visores compactos nos cabeçalhos dos oito canais, com identificação CH/F, ícone leve por categoria/nome do timbre, volume e estado ON/MUTE.
+- [ ] Abrir painel ampliado ao tocar no visor, com troca de timbre, Mute, Solo, Volume, Pan, acesso aos FX e Fechar; fechar também ao tocar fora.
+- [ ] Reutilizar o mesmo visor na tela MÓDULOS/FADERS.
+- [ ] Exibir indicador de atividade de nota sem adicionar processamento ao caminho de áudio.
+- [ ] Atualizar o OLED externo do Launchkey ao mover qualquer fader, além da seleção de canal, mantendo debounce e porta DAW separada.
+- [ ] Preservar motor Oboe/TinySoundFont e roteamento MIDI; validar build e testes físicos.
