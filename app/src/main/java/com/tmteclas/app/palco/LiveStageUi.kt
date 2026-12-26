@@ -49,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1593,8 +1595,11 @@ fun TMTeclasStageScreen(
     onSendMidiBankProgram: (Int, Int, Int) -> Unit,
     onSendMidiPitchBend: (Int, Int) -> Unit
 ) {
+    val context = LocalContext.current
+    val uiSessionPrefs = remember(context) { context.getSharedPreferences("tmteclas_ui_session", Context.MODE_PRIVATE) }
     var showChordSheet by remember { mutableStateOf(false) }
-    var showModulesAndFaders by remember { mutableStateOf(true) }
+    var showModulesAndFaders by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("show_modules_and_faders", true)) }
+    LaunchedEffect(showModulesAndFaders) { uiSessionPrefs.edit().putBoolean("show_modules_and_faders", showModulesAndFaders).apply() }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
 
@@ -1613,7 +1618,6 @@ fun TMTeclasStageScreen(
     var showFadersFullScreen by remember { mutableStateOf(false) }
     var showVsExclusive by remember { mutableStateOf(false) }
 
-    val context = LocalContext.current
     val menuPrefs = remember(context) {
         context.getSharedPreferences("tmteclas_menu_bar", Context.MODE_PRIVATE)
     }
@@ -1798,94 +1802,19 @@ fun TMTeclasStageScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Knobs de Canal + Master FX
-            Card(
-                colors = CardDefaults.cardColors(containerColor = OledPalette.SurfaceCard),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.width(126.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = activeSlot.title,
-                            color = OledPalette.AccentCyan,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = activeSlot.soundName,
-                            color = palette.textPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable {
-                                        activeConfigSection = ConfigSection.TIMBRES
-                                        tmTimbresExpanded = true
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text("Timbre", color = OledPalette.AccentAmber, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones - 1) }
-                                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                            ) {
-                                Text("-1", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Text(
-                                text = "${activeSlot.transposeSemitones}",
-                                color = OledPalette.AccentAmber,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.CenterVertically)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(OledPalette.SurfaceActive)
-                                    .clickable { onChangeSlotTranspose(activeSlot.index, activeSlot.transposeSemitones + 1) }
-                                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                            ) {
-                                Text("+1", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-
-                }
-            }
-
+            // Controles individuais de SLOT ficam nos próprios módulos.
             // Canais + MASTER
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 156.dp else 230.dp),
+                    .height(if (isLandscape) 190.dp else 270.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 LazyRow(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .clipToBounds(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(layers, key = { it.index }) { layer ->
@@ -1977,26 +1906,13 @@ fun TMTeclasStageScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "MASTER",
-                            color = OledPalette.AccentCyan,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "${(masterVolume * 100).roundToInt()}%",
-                            color = palette.textPrimary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    VerticalConsoleFader(
+                    ConsoleKnob(
+                        label = "MASTER",
                         value = masterVolume,
                         onValueChange = onChangeMasterVolume,
                         accentColor = OledPalette.AccentCyan,
-                        modifier = Modifier.weight(1f).padding(vertical = 2.dp)
+                        size = 42.dp,
+                        valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
 
                     Box(
@@ -2185,10 +2101,10 @@ fun TMTeclasStageScreen(
 
     // HOME discreto: abre o Menu Bar a partir de qualquer área/tela principal.
     IconButton(
-        onClick = { showMenuBar = true },
+        onClick = { showMenuBar = !showMenuBar },
         modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(10.dp)
+            .align(Alignment.TopCenter)
+            .padding(top = 10.dp)
             .size(34.dp)
             .clip(CircleShape)
             .background(OledPalette.SurfaceCard.copy(alpha = 0.88f))
@@ -2196,7 +2112,7 @@ fun TMTeclasStageScreen(
     ) {
         Icon(
             imageVector = Icons.Default.Home,
-            contentDescription = "Abrir Menu Bar",
+            contentDescription = if (showMenuBar) "Fechar Menu Bar" else "Abrir Menu Bar",
             tint = OledPalette.TextSecondary,
             modifier = Modifier.size(18.dp)
         )
