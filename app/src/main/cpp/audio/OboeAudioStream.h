@@ -18,6 +18,13 @@ namespace tmt::audio {
 
 class OboeAudioStream : public oboe::AudioStreamDataCallback {
 public:
+    // Inicializa explicitamente os atomics por layer também em toolchains C++17,
+    // nas quais o construtor padrão de std::atomic não garante valor inicial.
+    OboeAudioStream() {
+        for (auto& value : layerPitchBend_) value.store(0.0f, std::memory_order_relaxed);
+        for (auto& value : layerSustainDown_) value.store(false, std::memory_order_relaxed);
+    }
+
     bool start();
     void stop();
     bool isRunning() const;
