@@ -70,6 +70,14 @@ object AudioBridge {
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeIsLayerSoundLoaded(slot: Int): Boolean
+    external fun nativeSetIndependentSoundPath(path: String)
+    external fun nativeIsIndependentSoundLoaded(): Boolean
+    external fun nativeSetIndependentPreset(presetIndex: Int)
+    external fun nativeSetIndependentVolume(volume: Float)
+    external fun nativeSetIndependentTranspose(semitones: Int)
+    external fun nativeIndependentNoteOn(note: Int, velocity: Int)
+    external fun nativeIndependentNoteOff(note: Int)
+    external fun nativeIndependentAllNotesOff()
     external fun nativeSetMasterVolume(volume: Float)
 }
 
