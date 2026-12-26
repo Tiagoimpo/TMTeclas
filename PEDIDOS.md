@@ -706,3 +706,17 @@ Pedido e implementação:
 - [ ] Confirmar build Debug APK verde após a correção.
 
 **Status:** correção enviada no commit `0bfc06f4ae261c4701dac4eb32de25be0881f04e`; aguardando GitHub Actions. A integração funcional do Arranger e a validação física continuam pendentes.
+
+
+## Redesign Palco OLED Faders na tela principal — 26/12/2026
+
+- [x] Paleta padrão Console Digital ajustada para grafite #14191E, cartões chumbo #1E242B, ciano #25B8E6 e verde #19C37D.
+- [x] Mini-visores de canal usam a paleta do palco, exibem instrumento, percentagem e estado ON/MUTE mesmo quando o canal está silenciado.
+- [x] Estado real de SOLO propagado da Activity até o cartão de controlo; chip SOLO destaca apenas o canal isolado.
+- [x] Cartão de controlo do canal reduzido, com dial compacto, fader vertical, PAN e ações, mantendo o teclado/mixer visíveis ao redor.
+- [x] Alterações limitadas à UI Compose e ao estado visual já existente; Oboe/TinySoundFont, JNI de áudio e roteamento MIDI/CC do Launchkey MK4 preservados.
+- [ ] Confirmar build verde no GitHub Actions.
+- [ ] Teste físico em retrato/paisagem: teclado largo, 8 canais + MASTER sem cortes, mini-visores, faders, cartão compacto, MUTE/SOLO e legibilidade sob iluminação de palco.
+- [ ] Teste prolongado com Launchkey MK4: notas, CC, OLED externo, faders e estabilidade de áudio sem interrupções.
+
+**Status:** implementação visual enviada para compilação; teste físico de palco e controlador ainda pendente. A fonte Inter deverá ser validada/disponibilizada como asset local; a interface mantém a tipografia sans-serif do sistema até essa inclusão.
