@@ -38,10 +38,16 @@ class LaunchkeyMk4Display(private val sendSysEx: (ByteArray) -> Boolean) {
 
     private fun scheduleUpdate() {
         if (!available || pendingState == null) return
-        pendingUpdate?.let(handler::removeCallbacks)
+        // Throttle de 80 ms: durante o arraste não reinicia o timer a cada frame.
+        // Cada disparo envia o estado mais recente, mantendo o OLED atualizado
+        // continuamente sem inundar a porta DAW com SysEx.
+        if (pendingUpdate != null) return
         val task = Runnable {
             pendingUpdate = null
             pendingState?.let(::sendDisplay)
+            // Se chegou outro valor enquanto o envio estava agendado, agenda
+            // o próximo ciclo somente após terminar este envio.
+            if (pendingState != null && available) scheduleUpdate()
         }
         pendingUpdate = task
         handler.postDelayed(task, 80L)
