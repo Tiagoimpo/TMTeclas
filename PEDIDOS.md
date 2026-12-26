@@ -4,4 +4,4 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 
 | Nº | Data | Pedido | Status |
 |---|---|---|---|
-| 001 | 25/12/2026 | Completar a integração de áudio e MIDI, incluindo sustain consistente entre o sintetizador nativo e as camadas SoundFont. | Em validação — implementação enviada; aguardando build |
+| 001 | 25/12/2026 | Completar a integração de áudio e MIDI, incluindo sustain consistente entre o sintetizador nativo e as camadas SoundFont. | Concluído — implementação enviada e build Debug APK aprovado no GitHub Actions (run 51876059419). |
