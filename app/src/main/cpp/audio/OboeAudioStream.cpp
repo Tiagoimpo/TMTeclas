@@ -116,6 +116,9 @@ float OboeAudioStream::getMasterVolume() const {
 
 void OboeAudioStream::setPitchBend(float semitones) {
     core_.setPitchBend(semitones);
+    const float normalized = std::max(-2.0f, std::min(2.0f, semitones));
+    const int wheel = static_cast<int>(std::lround(8192.0f + (normalized / 2.0f) * 8192.0f));
+    for (auto& loader : sfLoaders_) loader.setPitchBend(wheel);
 }
 
 void OboeAudioStream::setSustain(bool down) {
