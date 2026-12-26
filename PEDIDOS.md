@@ -528,3 +528,15 @@ Pedido e implementação:
 - [ ] Confirmar em uso real que nenhuma falha do display interrompe Oboe/TinySoundFont, notas, CC ou reprodução contínua.
 
 **Status:** implementação e build 687 concluídos; validação física ainda pendente. Build verde comprova compilação e publicação, não teste no aparelho/controlador.
+
+
+## Atualização manual e instalação direta do APK — 26/12/2026
+
+- [x] Adicionado ícone discreto de atualização na barra superior do PALCO, ao lado do status MIDI e PAUSA; reutiliza a mesma consulta de releases.
+- [x] Mantida a verificação automática ao abrir o app; a busca manual apresenta “Verificando...”, informa quando já está na build mais recente ou abre o diálogo com comparação build atual → nova build.
+- [x] Download com progresso real consultando DownloadManager, porcentagem e barra dentro do diálogo; a notificação permanece como apoio quando o app está em segundo plano.
+- [x] Download cancelável e repetível; falhas de rede, tamanho, SHA-256 (quando publicado pela release) ou validação interna do APK exibem erro e permitem tentar novamente.
+- [x] Ao concluir STATUS_SUCCESSFUL, validar pacote, versionCode, tamanho e digest disponível; abrir diretamente o instalador Android por FileProvider com FLAG_GRANT_READ_URI_PERMISSION.
+- [x] Se faltar permissão de fontes desconhecidas, manter APK baixado, mostrar “Permitir instalação”, abrir as configurações específicas do app e retomar automaticamente o instalador ao voltar com a permissão concedida.
+- [x] Preservados applicationId, assinatura, FileProvider, Oboe/TinySoundFont, MIDI, SF2, faders e demais recursos do palco.
+- [ ] Build e testes físicos pendentes. Validar manualmente build atual/nova, atualização inexistente, progresso, cancelamento, retry, hash inválido, permissão e abertura automática do instalador.

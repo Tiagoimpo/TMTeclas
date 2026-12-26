@@ -1944,6 +1944,7 @@ fun TMTeclasStageScreen(
     onChangeSlotPan: (Int, Float) -> Unit,
     onChangeSlotTranspose: (Int, Int) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
+    onCheckForUpdates: () -> Unit,
     onPanic: () -> Unit,
     onTriggerQuickPad: (Int, Int) -> Unit,
     onReleaseQuickPad: (Int) -> Unit,
@@ -2111,6 +2112,17 @@ fun TMTeclasStageScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            IconButton(
+                onClick = onCheckForUpdates,
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = "Buscar atualização",
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(5.dp))

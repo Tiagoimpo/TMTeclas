@@ -146,90 +146,210 @@ object SafeRun {
     }
 }
 
-// --- DirectApkUpdateButton.kt ---
+// --- In-app APK update controller ---
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
 const val TMTECLAS_DIRECT_APK_URL = "https://github.com/Tiagoimpo/TMTeclas/releases/latest/download/TMTeclas.apk"
 
 @Composable
 fun DirectApkUpdateButton(
-    apkUrl: String = TMTECLAS_DIRECT_APK_URL,
-    modifier: Modifier = Modifier
-) {
+    apkUrl: String = TMTECLAS_DIRECT_APK_URL
+): () -> Unit {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var latestVersion by remember { mutableStateOf<ApkUpdater.LatestVersion?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var updateStatus by remember { mutableStateOf("") }
+    var isChecking by remember { mutableStateOf(false) }
     var isDownloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var waitingForPermission by remember { mutableStateOf(false) }
 
-    // Consulta uma vez a cada abertura do app. Se estiver atualizado, não exibe nada.
-    LaunchedEffect(apkUrl) {
+    fun installDownloadedApk() {
+        val file = downloadedApk ?: return
+        if (!ApkUpdater.hasInstallPermission(context)) {
+            waitingForPermission = true
+            updateStatus = "Download concluído. Permita a instalação para continuar."
+            return
+        }
         try {
-            val latest = ApkUpdater.checkLatestVersion()
-            latestVersion = latest
-            if (latest != null) {
-                updateStatus = "Nova versão disponível: build ${latest.versionCode}."
-                showUpdateDialog = true
-            }
+            ApkUpdater.installApkFile(context, file)
+            waitingForPermission = false
+            showUpdateDialog = false
+            updateStatus = "Instalador do Android aberto."
         } catch (t: Throwable) {
-            Log.w("TMTECLAS_UPDATER", "Não foi possível consultar atualizações", t)
+            if (!ApkUpdater.hasInstallPermission(context)) {
+                waitingForPermission = true
+                updateStatus = "O Android bloqueou a instalação. Toque em Permitir instalação."
+            } else {
+                updateStatus = "Não foi possível abrir o instalador: ${t.message ?: "erro desconhecido"}"
+            }
         }
     }
 
+    val settingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (ApkUpdater.hasInstallPermission(context)) {
+            installDownloadedApk()
+        } else {
+            updateStatus = "A permissão não foi ativada. Você pode tentar novamente."
+            waitingForPermission = true
+        }
+    }
+
+    fun checkUpdates(manual: Boolean) {
+        if (isChecking) return
+        isChecking = true
+        if (manual) {
+            showUpdateDialog = true
+            updateStatus = "Verificando atualização..."
+        }
+        scope.launch {
+            try {
+                val latest = ApkUpdater.checkLatestVersion()
+                latestVersion = latest
+                if (latest != null) {
+                    updateStatus = "Nova versão disponível: build ${latest.versionCode} (atual: build ${BuildConfig.VERSION_CODE})."
+                    showUpdateDialog = true
+                } else if (manual) {
+                    updateStatus = "Já está na versão mais recente (build ${BuildConfig.VERSION_CODE})."
+                    showUpdateDialog = true
+                }
+            } catch (t: Throwable) {
+                Log.w("TMTECLAS_UPDATER", "Falha ao consultar atualização", t)
+                if (manual) {
+                    updateStatus = "Não foi possível verificar: ${t.message ?: "falha de rede"}"
+                    showUpdateDialog = true
+                }
+            } finally {
+                isChecking = false
+            }
+        }
+    }
+
+    fun startDownload() {
+        val version = latestVersion ?: run {
+            checkUpdates(true)
+            return
+        }
+        downloadJob?.cancel()
+        isDownloading = true
+        progress = 0f
+        downloadedApk = null
+        waitingForPermission = false
+        updateStatus = "Preparando download..."
+        downloadJob = scope.launch {
+            try {
+                val file = ApkUpdater.downloadApk(context, version) { state ->
+                    progress = state.fraction
+                    updateStatus = if (state.totalBytes > 0L) {
+                        "Baixando atualização... ${state.percent}%"
+                    } else {
+                        "Baixando atualização..."
+                    }
+                }
+                downloadedApk = file
+                progress = 1f
+                isDownloading = false
+                updateStatus = "Download concluído."
+                if (ApkUpdater.hasInstallPermission(context)) {
+                    installDownloadedApk()
+                } else {
+                    waitingForPermission = true
+                    updateStatus = "Download concluído. O Android precisa permitir a instalação deste app."
+                }
+            } catch (cancelled: CancellationException) {
+                isDownloading = false
+                updateStatus = "Download cancelado."
+            } catch (t: Throwable) {
+                Log.e("TMTECLAS_UPDATER", "Falha no download/validação do APK", t)
+                isDownloading = false
+                downloadedApk = null
+                updateStatus = "Falha no download: ${t.message ?: "erro desconhecido"}. Você pode tentar novamente."
+            }
+        }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        isDownloading = false
+        updateStatus = "Download cancelado."
+    }
+
+    LaunchedEffect(apkUrl) {
+        checkUpdates(manual = false)
+    }
+
     if (showUpdateDialog) {
-        val version = latestVersion
+        val currentBuild = BuildConfig.VERSION_CODE
         AlertDialog(
-            onDismissRequest = { if (!isDownloading) showUpdateDialog = false },
-            title = { Text("Atualização disponível") },
+            onDismissRequest = {
+                if (isDownloading) cancelDownload()
+                showUpdateDialog = false
+            },
+            title = { Text(if (latestVersion != null) "Atualização disponível" else "Atualização do TMTeclas") },
             text = {
                 Column {
-                    Text(
-                        if (version != null) {
-                            "Foi encontrada a versão build ${version.versionCode}. A versão atual é build ${BuildConfig.VERSION_CODE}. Deseja baixar e instalar agora?"
-                        } else {
-                            "Deseja continuar a atualização do TMTeclas?"
-                        }
-                    )
-                    if (updateStatus.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(updateStatus)
+                    if (latestVersion != null) {
+                        Text("Build atual: $currentBuild  →  nova build: ${latestVersion!!.versionCode}")
+                    } else {
+                        Text("Build instalada: $currentBuild")
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(updateStatus)
+                    if (isDownloading) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (waitingForPermission) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("O arquivo já está baixado. Ao voltar das configurações, o instalador será aberto automaticamente se a permissão estiver ativa.")
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    enabled = !isDownloading,
-                    onClick = {
-                        isDownloading = true
-                        updateStatus = "Preparando download..."
-                        ApkUpdater.downloadAndInstall(
-                            context = context,
-                            apkUrl = apkUrl,
-                            onStatus = { msg ->
-                                updateStatus = msg
-                                if (msg.contains("Abrindo instalador", ignoreCase = true)) {
-                                    showUpdateDialog = false
-                                    isDownloading = false
-                                } else if (
-                                    msg.startsWith("Erro", ignoreCase = true) ||
-                                    msg.startsWith("Não foi possível", ignoreCase = true) ||
-                                    msg.contains("Ative 'Instalar apps desconhecidos'", ignoreCase = true)
-                                ) {
-                                    isDownloading = false
-                                }
-                            }
-                        )
+                when {
+                    isChecking -> TextButton(onClick = {}, enabled = false) { Text("Verificando...") }
+                    isDownloading -> TextButton(onClick = { cancelDownload() }) { Text("Cancelar") }
+                    waitingForPermission -> TextButton(
+                        onClick = {
+                            if (ApkUpdater.hasInstallPermission(context)) installDownloadedApk()
+                            else settingsLauncher.launch(ApkUpdater.unknownSourcesSettingsIntent(context))
+                        }
+                    ) { Text("Permitir instalação") }
+                    downloadedApk != null -> TextButton(onClick = { installDownloadedApk() }) {
+                        Text("Abrir instalador")
                     }
-                ) {
-                    Text(if (isDownloading) "Baixando..." else "Instalar agora")
+                    latestVersion != null -> TextButton(onClick = { startDownload() }) {
+                        Text(if (updateStatus.startsWith("Falha no download")) "Tentar novamente" else "Baixar")
+                    }
+                    else -> TextButton(onClick = { checkUpdates(manual = true) }) { Text("Tentar novamente") }
                 }
             },
             dismissButton = {
-                TextButton(
-                    enabled = !isDownloading,
-                    onClick = { showUpdateDialog = false }
-                ) {
-                    Text("Depois")
+                TextButton(onClick = {
+                    if (isDownloading) cancelDownload()
+                    showUpdateDialog = false
+                }) {
+                    Text(if (isDownloading) "Cancelar download" else "Fechar")
                 }
             }
         )
     }
+
+    return { checkUpdates(manual = true) }
 }

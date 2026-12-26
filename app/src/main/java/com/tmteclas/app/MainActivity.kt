@@ -110,8 +110,8 @@ class MainActivity : ComponentActivity() {
         // TMTECLAS_SETCONTENT_GUARD
         try {
             setContent {
-                // TMTECLAS_DIRECT_UPDATE_BTN
-                DirectApkUpdateButton()
+                // Consulta automática ao abrir e callback da busca manual na barra superior.
+                val checkForUpdates = DirectApkUpdateButton()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
 
@@ -541,6 +541,7 @@ class MainActivity : ComponentActivity() {
                                         midiManager.sendControlChange(7, midiVolume, channel)
                                     }
                                 },
+                                onCheckForUpdates = checkForUpdates,
                                 onPanic = {
                                     activeKeyboardNoteSlots.clear()
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
