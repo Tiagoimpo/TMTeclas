@@ -152,7 +152,8 @@ private fun ConsoleKnob(
     label: String,
     value: Float,
     onValueChange: (Float) -> Unit,
-    accentColor: Color = OledPalette.AccentCyan,
+    accentColor: Color,
+    palette: StageThemePalette,
     size: Dp = 44.dp,
     valueText: String? = null
 ) {
@@ -187,7 +188,7 @@ private fun ConsoleKnob(
                 val topLeft = Offset(pad, pad)
 
                 drawArc(
-                    color = Color(0xFF1F2937),
+                    color = palette.border
                     startAngle = 135f,
                     sweepAngle = 270f,
                     useCenter = false,
@@ -210,7 +211,7 @@ private fun ConsoleKnob(
                 val center = Offset(this.size.width / 2f, this.size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF334155), Color(0xFF0F172A)),
+                        colors = listOf(palette.surfaceElevated, palette.background)
                         center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
                         radius = radius * 1.4f
                     ),
@@ -218,7 +219,7 @@ private fun ConsoleKnob(
                     center = center
                 )
                 drawCircle(
-                    color = Color(0xFF475569),
+                    color = palette.border
                     radius = radius,
                     center = center,
                     style = Stroke(width = 1.2f)
@@ -247,7 +248,7 @@ private fun ConsoleKnob(
         }
         Text(
             text = label,
-            color = OledPalette.TextSecondary,
+            color = palette.textSecondary
             fontSize = 8.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
@@ -269,6 +270,7 @@ private fun VerticalConsoleFader(
     value: Float,
     onValueChange: (Float) -> Unit,
     accentColor: Color,
+    palette: StageThemePalette,
     modifier: Modifier = Modifier
 ) {
     val clamped = value.coerceIn(0f, 1f)
@@ -295,13 +297,13 @@ private fun VerticalConsoleFader(
             for (i in 0..4) {
                 val y = padY + (usableH * i / 4f)
                 drawLine(
-                    color = Color(0xFF334155),
+                    color = palette.border
                     start = Offset(2.dp.toPx(), y),
                     end = Offset(trackX - 4.dp.toPx(), y),
                     strokeWidth = 1.2f
                 )
                 drawLine(
-                    color = Color(0xFF334155),
+                    color = palette.textSecondary
                     start = Offset(trackX + trackW + 4.dp.toPx(), y),
                     end = Offset(w - 2.dp.toPx(), y),
                     strokeWidth = 1.2f
@@ -309,7 +311,7 @@ private fun VerticalConsoleFader(
             }
 
             drawRoundRect(
-                color = Color(0xFF090D14),
+                color = palette.background
                 topLeft = Offset(trackX, padY),
                 size = Size(trackW, usableH),
                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -329,7 +331,7 @@ private fun VerticalConsoleFader(
             val knobX = (w - knobW) / 2f
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFFE2E8F0), Color(0xFF64748B), Color(0xFFCBD5E1))
+                    colors = listOf(palette.textPrimary, palette.textSecondary, palette.surfaceElevated)
                 ),
                 topLeft = Offset(knobX, knobY),
                 size = Size(knobW, knobH),
@@ -353,7 +355,8 @@ private fun CustomizablePianoKeyboard(
     startNote: Int,
     whiteKeyCount: Int,
     keyFormat: KeyFormat,
-    accentColor: Color = OledPalette.AccentCyan,
+    accentColor: Color,
+    palette: StageThemePalette,
     showLabels: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -377,7 +380,7 @@ private fun CustomizablePianoKeyboard(
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF040609))
+            .background(palette.background)
             .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
             .padding(3.dp)
     ) {
@@ -457,11 +460,11 @@ private fun CustomizablePianoKeyboard(
                                 .clip(blackShape)
                                 .background(
                                     if (pressed) accentColor
-                                    else Color(0xFF0F172A)
+                                    else palette.surfaceElevated
                                 )
                                 .border(
                                     1.dp,
-                                    if (keyFormat == KeyFormat.STAGE_LED) accentColor.copy(alpha = 0.65f) else Color(0xFF334155),
+                                    if (keyFormat == KeyFormat.STAGE_LED) accentColor.copy(alpha = 0.65f) else palette.border
                                     blackShape
                                 )
                                 .pointerInput(midiNote) {
@@ -796,6 +799,7 @@ private fun SecondIndependentKeyboardModal(
                             label = "VOL",
                             value = vol,
                             accentColor = palette.accentPrimary,
+                            palette = palette,
                             size = 38.dp,
                             valueText = "${(vol * 100).roundToInt()}%",
                             onValueChange = { vol = it }
@@ -910,7 +914,8 @@ private fun SecondIndependentKeyboardModal(
                         startNote = startNote,
                         whiteKeyCount = whiteKeyCount,
                         keyFormat = keyFormat,
-                        accentColor = palette.accentPrimary
+                        accentColor = palette.accentPrimary,
+                        palette = palette
                     )
                 }
             }
@@ -1610,7 +1615,7 @@ private fun MacMenuButton(
 @Composable
 private fun MacStyleMenuBar(
     position: MenuBarPosition,
-    accent: Color,
+    palette: StageThemePalette,
     onMenu: (String) -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -1618,8 +1623,8 @@ private fun MacStyleMenuBar(
     val vertical = position == MenuBarPosition.LEFT || position == MenuBarPosition.RIGHT
     val shell = modifier
         .clip(RoundedCornerShape(12.dp))
-        .background(Color(0xD91A222D))
-        .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(12.dp))
+        .background(palette.surfaceElevated.copy(alpha = 0.92f))
+        .border(1.dp, palette.border, RoundedCornerShape(12.dp))
         .padding(5.dp)
 
     if (vertical) {
@@ -1629,10 +1634,10 @@ private fun MacStyleMenuBar(
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
-                MacMenuButton(item, accent, Modifier.fillMaxWidth()) { onMenu(item) }
+                MacMenuButton(item, palette.accentPrimary, Modifier.fillMaxWidth()) { onMenu(item) }
             }
-            HorizontalDivider(color = accent.copy(alpha = 0.25f))
-            MacMenuButton("AJUSTES", OledPalette.AccentAmber, Modifier.fillMaxWidth(), onSettings)
+            HorizontalDivider(color = palette.border)
+            MacMenuButton("AJUSTES", palette.accentActive, Modifier.fillMaxWidth(), onSettings)
         }
     } else {
         Row(
@@ -1641,14 +1646,14 @@ private fun MacStyleMenuBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
-                MacMenuButton(item, accent) { onMenu(item) }
+                MacMenuButton(item, palette.accentPrimary) { onMenu(item) }
             }
             Spacer(Modifier.width(3.dp))
             HorizontalDivider(
                 modifier = Modifier.width(1.dp).height(24.dp),
-                color = accent.copy(alpha = 0.25f)
+                color = palette.border
             )
-            MacMenuButton("AJUSTES", OledPalette.AccentAmber, onClick = onSettings)
+            MacMenuButton("AJUSTES", palette.accentActive, onClick = onSettings)
         }
     }
 }
@@ -1720,7 +1725,7 @@ private fun ModulesAndFadersScreen(
                             Text("${(layer.volume * 100).roundToInt()}%", color = activeColor, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                             Text("ABRIR TIMBRE", color = palette.accentPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                         }
-                        VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, modifier = Modifier.weight(1f).fillMaxWidth())
+                        VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, palette = palette, modifier = Modifier.weight(1f).fillMaxWidth())
                         Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.accentActive.copy(alpha = 0.18f) else palette.danger.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.accentActive else palette.danger, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.accentActive else palette.danger, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         }
@@ -1733,6 +1738,7 @@ private fun ModulesAndFadersScreen(
                         value = masterVolume,
                         onValueChange = onChangeMasterVolume,
                         accentColor = palette.accentPrimary,
+                        palette = palette,
                         size = 54.dp,
                         valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
@@ -2070,6 +2076,7 @@ fun TMTeclasStageScreen(
                                 value = layer.volume,
                                 onValueChange = { onChangeSlotVolume(layer.index, it) },
                                 accentColor = channelColor,
+                                palette = palette,
                                 modifier = Modifier.weight(1f).padding(vertical = 2.dp)
                             )
 
@@ -2117,6 +2124,7 @@ fun TMTeclasStageScreen(
                         value = masterVolume,
                         onValueChange = onChangeMasterVolume,
                         accentColor = palette.accentPrimary,
+                        palette = palette,
                         size = 42.dp,
                         valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
@@ -2232,7 +2240,8 @@ fun TMTeclasStageScreen(
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
                 keyFormat = keyboardFormat,
-                accentColor = palette.accentPrimary
+                accentColor = palette.accentPrimary,
+                palette = palette
             )
 
             // Pads rápidos dentro do PALCO
@@ -2321,7 +2330,7 @@ fun TMTeclasStageScreen(
 
     if (showMenuBar) MacStyleMenuBar(
         position = menuBarPosition,
-        accent = palette.accentPrimary,
+        palette = palette,
         modifier = Modifier
             .align(menuAlignment)
             .then(if (menuBarPosition == MenuBarPosition.TOP) Modifier.padding(top = 46.dp) else Modifier),
@@ -2357,7 +2366,7 @@ fun TMTeclasStageScreen(
     if (showMenuSettings) {
         Dialog(onDismissRequest = { showMenuSettings = false }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF101923)),
+                colors = CardDefaults.cardColors(containerColor = palette.surfaceElevated),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.border(1.dp, palette.accentPrimary, RoundedCornerShape(16.dp))
             ) {

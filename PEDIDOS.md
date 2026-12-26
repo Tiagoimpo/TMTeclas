@@ -331,3 +331,14 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [x] Build 639 aprovado no GitHub Actions: run `51949551179`, commit `1c4b5ec3e40951d34832f583371ea490eda089e2`.
 - [ ] Testar no aparelho com pedal físico: pressionar (CC64 ≥ 64), soltar (CC64 < 64), acordes e notas sustentadas; verificar que o Segundo Teclado permanece independente.
 
+
+
+### Tematização dos controles compartilhados — 26/12/2026
+
+- [ ] Knobs: arco, corpo, contorno e rótulos usam a paleta ativa; o acento de cada canal continua respeitando seu estado.
+- [ ] Faders verticais: trilho, marcas e puxador usam cores da paleta ativa; gestos e callback de volume preservados.
+- [ ] Teclado principal e Segundo Teclado: fundo, teclas pretas, contornos e rótulos acompanham o tema, mantendo as teclas brancas com contraste legível.
+- [ ] Menu Bar e painel de posição usam superfícies, bordas e acentos do tema ativo.
+- [ ] Aguardar build verde; validar visualmente os 10 temas no aparelho.
+
+**Arquivo:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
