@@ -483,7 +483,10 @@ Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
 - [x] Ao abrir o aplicativo, consultar atualizações automaticamente; se não houver versão nova, não exibir interrupção.
 - [x] Se houver versão nova, apresentar diálogo com build disponível e opções “Instalar agora” e “Depois”.
 - [x] Ao escolher instalar, baixar o APK e abrir o instalador oficial do Android; a instalação continua exigindo confirmação do usuário.
-- [ ] Compilar e validar o fluxo completo: sem atualização, atualização disponível, adiar, baixar, permissão para instalar apps desconhecidos e substituição por cima mantendo dados.
+- [x] Build 679 aprovado no GitHub Actions (run 51999141422, commit `1fe62fe1861fde7eadf6e72c4b6264d9578d909e`); todas as etapas concluídas com sucesso, incluindo preparação e publicação da atualização pública.
+- [x] Confirmado no código que `DirectApkUpdateButton()` é chamado dentro do `setContent` da `MainActivity`, iniciando a consulta automática na abertura da interface.
+- [x] Artefato `TMTeclas-debug-apk`, ID `17931513742`, tamanho 17.501.541 bytes, SHA-256 `cc120e3a00aa03cba2f2f562aae26775c8e4b83849289714d512f3e550360cd2`.
+- [ ] Validar no aparelho o fluxo completo: sem atualização, atualização disponível, adiar, baixar, permissão para instalar apps desconhecidos e substituição por cima mantendo dados.
 - [ ] Tratar e validar erros de rede/download e retorno das configurações de instalação sem travar a abertura do sintetizador.
 
-**Status:** código do diálogo de atualização integrado; aguardando build e validação no aparelho. A instalação silenciosa não é permitida pelo fluxo normal de APK do Android.
+**Status:** implementação, compilação e publicação concluídas no build 679; teste físico e validação do fluxo de instalação ainda pendentes. A instalação silenciosa não é permitida pelo fluxo normal de APK do Android.
