@@ -62,10 +62,10 @@ void VoiceManager::noteOff(int midiNote, bool sustainDown, int layer) {
     }
 }
 
-void VoiceManager::releaseSustainedNotes() {
+void VoiceManager::releaseSustainedNotes(int layer) {
     std::lock_guard<std::mutex> lock(mutex_);
     for (auto& v : voices_) {
-        if (v.active && v.sustained) {
+        if (v.active && v.sustained && (layer < 0 || v.layer == layer)) {
             v.sustained = false;
             v.releasing = true;
         }
