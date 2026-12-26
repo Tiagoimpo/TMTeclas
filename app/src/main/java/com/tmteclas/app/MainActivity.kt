@@ -61,6 +61,8 @@ object AudioBridge {
     external fun nativeNoteOff(slot: Int, note: Int)
     external fun nativeAllNotesOff()
     external fun nativeSetSustain(down: Boolean)
+    external fun nativeSetLayerSustain(slot: Int, down: Boolean)
+    external fun nativeSetLayerPitchBend(slot: Int, semitones: Float)
     external fun nativeSetLayerEnabled(slot: Int, enabled: Boolean)
     external fun nativeSetLayerVolume(slot: Int, volume: Float)
     external fun nativeSetLayerPan(slot: Int, pan: Float)
@@ -229,7 +231,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "SUSTAIN" -> {
                             val down = if (rule.controlType == "CC") value0To127 >= 64 else isNoteOn
-                            safeAudio { AudioBridge.nativeSetSustain(down) }
+                            safeAudio { (0..7).forEach { slot -> AudioBridge.nativeSetLayerSustain(slot, down) } }
                         }
                         "PANIC" -> {
                             if (isNoteOn || value0To127 >= 64) {
@@ -316,7 +318,7 @@ class MainActivity : ComponentActivity() {
                                 return@MidiControllerManager
                             }
                             if (cc == 64) {
-                                safeAudio { AudioBridge.nativeSetSustain(value >= 64) }
+                                safeAudio { (0..7).forEach { slot -> AudioBridge.nativeSetLayerSustain(slot, value >= 64) } }
                             }
                             midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
                                 executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
@@ -359,7 +361,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onMidiPitchBend = { value14, channel ->
                             val semitones = ((value14 - 8192) / 8192f) * 2.0f
-                            safeAudio { AudioBridge.nativeSetPitchBend(semitones) }
+                            safeAudio { (0..7).forEach { slot -> AudioBridge.nativeSetLayerPitchBend(slot, semitones) } }
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
                     )
