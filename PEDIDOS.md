@@ -421,3 +421,14 @@ Status geral: 🟡 Pendente de implementação.
 - [ ] Testar em aparelho com alto-falante, fone e interface USB; build verde não substitui teste físico.
 
 Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
+
+## Diretriz confirmada pelo usuário — preservar áudio/MIDI e escopo do RELEASE (26/12/2026)
+
+- [x] O usuário confirmou que a qualidade do som atual está ótima e que a parte MIDI também está funcionando bem.
+- [x] Congelar como comportamento aprovado o áudio atual e o fluxo MIDI: não fazer refatorações, ajustes de ganho, latência, timbres, roteamento MIDI ou mudanças gerais no motor sem necessidade comprovada e autorização.
+- [x] O controle RELEASE é exclusivo do Segundo Teclado (layer 8 / canal interno 09). Não aplicar RELEASE aos SOM 01–08, à pré-escuta (layer 9) ou ao MIDI externo.
+- [ ] Ao implementar RELEASE, alterar somente o envelope/voz do layer 8, preservando a qualidade e o comportamento dos demais layers; validar que Sustain e Pitch Bend independentes continuam funcionando.
+- [ ] Continuar as funções pendentes do Segundo Teclado (posição ajustável e glide/legato) sem alterar o teclado principal.
+- [ ] O roteamento USB deve ser tratado como seleção de saída do dispositivo, preservando o processamento de áudio existente; qualquer falha de troca deve retornar com segurança à saída padrão.
+
+**Regra de segurança:** nenhuma alteração deve reverter a branch para uma versão antiga, substituir arquivos inteiros por cópias antigas ou remover funcionalidades já registradas. Trabalhar sempre sobre o estado atual da branch melhorias/audio-midi-completo; main permanece intocada.
