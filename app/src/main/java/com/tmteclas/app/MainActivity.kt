@@ -139,6 +139,28 @@ class MainActivity : ComponentActivity() {
                 var learnTargetSlot by remember { mutableIntStateOf(0) }
 
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
+                val independentPrefs = remember(context) {
+                    context.getSharedPreferences("tmteclas_second_keyboard", android.content.Context.MODE_PRIVATE)
+                }
+                var independentToneName by remember { mutableStateOf(independentPrefs.getString("tone_name", "Sem timbre") ?: "Sem timbre") }
+                var independentTonePath by remember { mutableStateOf(independentPrefs.getString("tone_path", "") ?: "") }
+                var independentVolume by remember { mutableFloatStateOf(independentPrefs.getFloat("volume", 0.85f)) }
+                var independentOctave by remember { mutableIntStateOf(independentPrefs.getInt("octave", 0)) }
+
+                fun applyIndependentTone(tone: ImportedToneItem?) {
+                    val path = tone?.internalPath.orEmpty()
+                    independentToneName = tone?.displayName ?: "Sem timbre"
+                    independentTonePath = path
+                    independentPrefs.edit().putString("tone_name", independentToneName).putString("tone_path", path).apply()
+                    scope.launch(Dispatchers.IO) {
+                        safeAudio {
+                            AudioBridge.nativeSetIndependentSoundPath(path)
+                            AudioBridge.nativeSetIndependentPreset(0)
+                            AudioBridge.nativeSetIndependentVolume(independentVolume)
+                            AudioBridge.nativeSetIndependentTranspose(independentOctave * 12)
+                        }
+                    }
+                }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
 
@@ -148,6 +170,19 @@ class MainActivity : ComponentActivity() {
                     }
                     toneLibrary.clear()
                     toneLibrary.addAll(libraryAndRules.first)
+                    val savedIndependentPath = independentTonePath
+                    if (savedIndependentPath.isNotBlank() && java.io.File(savedIndependentPath).isFile) {
+                        safeAudio {
+                            AudioBridge.nativeSetIndependentSoundPath(savedIndependentPath)
+                            AudioBridge.nativeSetIndependentPreset(0)
+                            AudioBridge.nativeSetIndependentVolume(independentVolume)
+                            AudioBridge.nativeSetIndependentTranspose(independentOctave * 12)
+                        }
+                    } else if (savedIndependentPath.isNotBlank()) {
+                        independentToneName = "SF2 do Segundo Teclado não encontrado"
+                        independentTonePath = ""
+                        independentPrefs.edit().remove("tone_path").apply()
+                    }
                     midiRules.clear()
                     midiRules.addAll(libraryAndRules.second)
 
@@ -340,6 +375,39 @@ class MainActivity : ComponentActivity() {
                             updated.lastOrNull()?.let { latest ->
                                 applyToneToSlot(selectedSlot, latest)
                             }
+                        }
+                    }
+                }
+
+                val independentSingleFilePicker = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+                        scope.launch {
+                            val updated = SoundBankLoader.importSingleFile(context, uri) { prog -> importProgress = prog }
+                            toneLibrary.clear()
+                            toneLibrary.addAll(updated)
+                            updated.lastOrNull()?.let { applyIndependentTone(it) }
+                        }
+                    }
+                }
+
+                val independentFolderPicker = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocumentTree()
+                ) { treeUri ->
+                    if (treeUri != null) {
+                        try {
+                            context.contentResolver.takePersistableUriPermission(
+                                treeUri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            )
+                        } catch (_: Exception) {}
+                        scope.launch {
+                            val updated = SoundBankLoader.importFolderTree(context, treeUri) { prog -> importProgress = prog }
+                            toneLibrary.clear()
+                            toneLibrary.addAll(updated)
+                            updated.lastOrNull()?.let { applyIndependentTone(it) }
                         }
                     }
                 }
@@ -539,6 +607,23 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onImportFolder = {
                                     folderTreePicker.launch(null)
+                                },
+                                independentToneName = independentToneName,
+                                independentTonePath = independentTonePath,
+                                independentVolume = independentVolume,
+                                independentOctave = independentOctave,
+                                onSelectIndependentTone = { tone -> applyIndependentTone(tone) },
+                                onImportIndependentSingleFile = { independentSingleFilePicker.launch(arrayOf("*/*")) },
+                                onImportIndependentFolder = { independentFolderPicker.launch(null) },
+                                onIndependentVolumeChange = { value ->
+                                    independentVolume = value.coerceIn(0f, 1f)
+                                    independentPrefs.edit().putFloat("volume", independentVolume).apply()
+                                    safeAudio { AudioBridge.nativeSetIndependentVolume(independentVolume) }
+                                },
+                                onIndependentOctaveChange = { value ->
+                                    independentOctave = value.coerceIn(-2, 2)
+                                    independentPrefs.edit().putInt("octave", independentOctave).apply()
+                                    safeAudio { AudioBridge.nativeSetIndependentTranspose(independentOctave * 12) }
                                 },
                                 onSelectToneForSlot = { slotIdx, tone ->
                                     applyToneToSlot(slotIdx, tone)
