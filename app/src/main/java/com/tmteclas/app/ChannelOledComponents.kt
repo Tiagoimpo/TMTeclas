@@ -264,7 +264,7 @@ fun ChannelOledExpandedDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, accent, size = 82.dp)
+                        ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, accent, dialSize = 82.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("VOLUME", color = Color(0xFFCBD5E1), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
