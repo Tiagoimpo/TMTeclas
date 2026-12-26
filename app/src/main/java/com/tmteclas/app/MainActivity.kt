@@ -112,30 +112,48 @@ class MainActivity : ComponentActivity() {
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
 
-                val layers = remember {
+                val sessionPrefs = remember(context) {
+                    context.getSharedPreferences("tmteclas_audio_session", android.content.Context.MODE_PRIVATE)
+                }
+                val layers = remember(sessionPrefs) {
                     mutableStateListOf<LayerUiState>().apply {
                         for (i in 0 until 8) {
                             add(
                                 LayerUiState(
                                     index = i,
                                     title = "SLOT ${i + 1}",
-                                    soundName = "Sinus / Base (Pronto)",
-                                    soundPath = "",
-                                    isEnabled = true,
-                                    volume = if (i == 0) 1.0f else 0.85f,
-                                    pan = 0.0f,
-                                    transposeSemitones = 0
+                                    soundName = sessionPrefs.getString("slot_${i}_name", "") ?: "",
+                                    soundPath = sessionPrefs.getString("slot_${i}_path", "") ?: "",
+                                    isEnabled = sessionPrefs.getBoolean("slot_${i}_enabled", false),
+                                    volume = sessionPrefs.getFloat("slot_${i}_volume", 0.85f),
+                                    pan = sessionPrefs.getFloat("slot_${i}_pan", 0.0f),
+                                    transposeSemitones = sessionPrefs.getInt("slot_${i}_transpose", 0)
                                 )
                             )
                         }
                     }
                 }
 
-                var selectedSlot by remember { mutableIntStateOf(0) }
+                var selectedSlot by remember(sessionPrefs) { mutableIntStateOf(sessionPrefs.getInt("selected_slot", 0).coerceIn(0, 7)) }
                 // Guarda o SLOT usado no Note On para que o Note Off não dependa
                 // do SLOT selecionado no momento em que a tecla for solta.
                 val activeKeyboardNoteSlots = remember { mutableMapOf<Int, Int>() }
-                var masterVolume by remember { mutableFloatStateOf(0.95f) }
+                var masterVolume by remember(sessionPrefs) { mutableFloatStateOf(sessionPrefs.getFloat("master_volume", 0.95f).coerceIn(0f, 1f)) }
+
+                LaunchedEffect(layers.toList(), selectedSlot, masterVolume) {
+                    val editor = sessionPrefs.edit()
+                        .putInt("selected_slot", selectedSlot)
+                        .putFloat("master_volume", masterVolume)
+                    layers.forEach { layer ->
+                        editor.putString("slot_${layer.index}_name", layer.soundName)
+                            .putString("slot_${layer.index}_path", layer.soundPath)
+                            .putBoolean("slot_${layer.index}_enabled", layer.isEnabled)
+                            .putFloat("slot_${layer.index}_volume", layer.volume)
+                            .putFloat("slot_${layer.index}_pan", layer.pan)
+                            .putInt("slot_${layer.index}_transpose", layer.transposeSemitones)
+                    }
+                    editor.apply()
+                }
                 var midiStatus by remember { mutableStateOf("Controlador MIDI desconectado") }
                 var availableMidiDevices by remember { mutableStateOf<List<MidiDeviceOption>>(emptyList()) }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
@@ -170,7 +188,7 @@ class MainActivity : ComponentActivity() {
                     if (slotIndex !in 0..7) return
                     if (tone == null) {
                         layers[slotIndex] = layers[slotIndex].copy(
-                            soundName = "Sinus / Base (Pronto)",
+                            soundName = "",
                             soundPath = ""
                         )
                         safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
