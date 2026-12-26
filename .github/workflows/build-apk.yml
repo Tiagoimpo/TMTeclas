@@ -1,5 +1,8 @@
 name: Build TMTeclas APK
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ "main", "melhorias/audio-midi-completo" ]
@@ -31,6 +34,22 @@ jobs:
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug -PversionCode=${{ github.run_number }} -PversionName="1.0.${{ github.run_number }}" --stacktrace
+
+      - name: Prepare public update APK
+        if: github.ref == 'refs/heads/melhorias/audio-midi-completo'
+        run: cp app/build/outputs/apk/debug/app-debug.apk TMTeclas.apk
+
+      - name: Publish latest update release
+        if: github.ref == 'refs/heads/melhorias/audio-midi-completo'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tmteclas-build-${{ github.run_number }}
+          name: TM Teclas build ${{ github.run_number }}
+          body: APK gerado automaticamente pelo GitHub Actions na branch de desenvolvimento.
+          files: TMTeclas.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
