@@ -148,7 +148,7 @@ data class ChannelFxState(
 )
 
 @Composable
-private fun ConsoleKnob(
+fun ConsoleKnob(
     label: String,
     value: Float,
     onValueChange: (Float) -> Unit,
@@ -1689,14 +1689,19 @@ private fun ModulesAndFadersScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    ChannelOledMiniDisplay("MASTER", "---", "SAÍDA GERAL", masterVolume, true, false)
-                    VerticalConsoleFader(
-                        masterVolume,
-                        onChangeMasterVolume,
-                        palette.AccentCyan,
-                        Modifier.weight(1f).fillMaxWidth()
+                    Text("MASTER", color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                    ConsoleKnob(
+                        label = "SAÍDA",
+                        value = masterVolume,
+                        onValueChange = onChangeMasterVolume,
+                        accentColor = palette.AccentCyan,
+                        size = 50.dp,
+                        valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
-                    Text("GERAL", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Box(
+                        modifier = Modifier.size(7.dp).clip(CircleShape)
+                            .background(if (masterVolume > 0.02f) palette.AccentGreen else palette.AccentRed)
+                    )
                 }
             }
         }
