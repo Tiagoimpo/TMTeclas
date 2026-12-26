@@ -159,6 +159,16 @@ class MainActivity : ComponentActivity() {
                             AudioBridge.nativeSetIndependentVolume(independentVolume)
                             AudioBridge.nativeSetIndependentTranspose(independentOctave * 12)
                         }
+                        val loaded = path.isBlank() || runCatching {
+                            AudioBridge.nativeIsIndependentSoundLoaded()
+                        }.getOrDefault(false)
+                        if (path.isNotBlank() && !loaded) {
+                            withContext(Dispatchers.Main) {
+                                independentToneName = "Falha ao carregar SF2"
+                                independentTonePath = ""
+                                independentPrefs.edit().remove("tone_path").apply()
+                            }
+                        }
                     }
                 }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
