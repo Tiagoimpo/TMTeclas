@@ -385,10 +385,14 @@ class MainActivity : ComponentActivity() {
                     if (uri != null) {
                         try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
                         scope.launch {
+                            val previousPaths = toneLibrary.map { it.internalPath }.toSet()
                             val updated = SoundBankLoader.importSingleFile(context, uri) { prog -> importProgress = prog }
                             toneLibrary.clear()
                             toneLibrary.addAll(updated)
-                            updated.lastOrNull { it.format.equals("SF2", ignoreCase = true) }?.let { applyIndependentTone(it) }
+                            val importedSf2 = updated.firstOrNull {
+                                it.internalPath !in previousPaths && it.format.equals("SF2", ignoreCase = true)
+                            } ?: updated.lastOrNull { it.format.equals("SF2", ignoreCase = true) }
+                            importedSf2?.let { applyIndependentTone(it) }
                         }
                     }
                 }
