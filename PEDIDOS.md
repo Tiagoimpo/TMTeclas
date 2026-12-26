@@ -291,3 +291,13 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 - [x] Build 634 aprovado: primeira aplicação da paleta temática na tela principal PALCO.
 - [x] Segundo Teclado passa a receber a paleta ativa do tema; fundo, cartões, bordas, destaques, indicadores e botões usam as cores do tema selecionado.
 - [ ] Validar todos os temas em execução no aparelho e revisar eventuais cores fixas remanescentes em outras telas/modais.
+
+
+### Correção de compilação da tematização do Segundo Teclado — 26/12/2026
+
+- [ ] Build 635 falhou por ausência do import de `StageThemePalette` em `LiveStageUi.kt`; os erros seguintes de propriedades da paleta e inferência de gradiente são consequências da referência de tipo não resolvida.
+- [ ] Adicionado o import explícito de `com.tmteclas.app.stage.StageThemePalette`.
+- [ ] Aguardar build de correção verde antes de considerar a tematização compilada.
+- [ ] Teste visual e funcional no aparelho continua pendente.
+
+**Build com falha:** 635 — run 51945520870. **Commit de correção:** em preparação.
