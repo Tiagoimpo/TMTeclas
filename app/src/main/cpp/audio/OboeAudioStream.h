@@ -47,6 +47,16 @@ public:
     void setPreset(int slotIndex, int bank, int preset);
     bool isSoundFontLoaded() const;
 
+    // Canal dedicado do Segundo Teclado: não compartilha índices nem estado dos 8 módulos.
+    bool loadIndependentSoundFont(const std::string& path);
+    bool isIndependentSoundFontLoaded() const;
+    void setIndependentPreset(int bank, int preset);
+    void setIndependentVolume(float volume);
+    void setIndependentTranspose(int semitones);
+    void independentNoteOn(int midiNote, float velocity);
+    void independentNoteOff(int midiNote);
+    void independentAllNotesOff();
+
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream* audioStream,
         void* audioData,
@@ -77,6 +87,11 @@ private:
     tmt::dsp::StereoReverb reverb_;
     tmt::sf::SoundFontRegistry registry_;
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> sfLoaders_;
+    tmt::sf::SoundFontLoader independentLoader_;
+    std::vector<float> independentScratch_;
+    std::atomic<float> independentVolume_{0.85f};
+    std::atomic<int> independentTranspose_{0};
+    std::array<std::atomic<int>, 128> independentTransposedNotes_{};
 
     std::atomic<float> eqBass_{0.0f};
     std::atomic<float> eqMid_{0.0f};
