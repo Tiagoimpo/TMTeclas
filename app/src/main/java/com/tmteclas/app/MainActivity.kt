@@ -62,6 +62,7 @@ object AudioBridge {
     external fun nativeAllNotesOff()
     external fun nativeSetSustain(down: Boolean)
     external fun nativeSetLayerSustain(slot: Int, down: Boolean)
+    external fun nativeSetSecondKeyboardRelease(seconds: Float)
     external fun nativeSetLayerPitchBend(slot: Int, semitones: Float)
     external fun nativeSetLayerEnabled(slot: Int, enabled: Boolean)
     external fun nativeSetLayerVolume(slot: Int, volume: Float)
