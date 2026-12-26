@@ -120,6 +120,9 @@ void OboeAudioStream::setPitchBend(float semitones) {
 
 void OboeAudioStream::setSustain(bool down) {
     core_.setSustain(down);
+    for (auto& loader : sfLoaders_) {
+        loader.setSustain(down);
+    }
     if (!down) {
         voices_.releaseSustainedNotes();
     }
