@@ -178,6 +178,8 @@ TSFDEF int tsf_bank_note_on(tsf* f, int bank, int preset_number, int key, float 
 // Stop playing a note
 //   (bank_note_off returns 0 if preset does not exist, otherwise 1)
 TSFDEF void tsf_note_off(tsf* f, int preset_index, int key);
+// Override amplitude-envelope release; 0 keeps the SF2 preset value.
+TSFDEF void tsf_set_release_time(tsf* f, float seconds);
 TSFDEF int  tsf_bank_note_off(tsf* f, int bank, int preset_number, int key);
 
 // Stop playing all notes (end with sustain and release)
@@ -343,6 +345,7 @@ struct tsf
 	float outSampleRate;
 	float globalGainDB;
 	int* refCount;
+	float releaseOverrideSeconds;
 };
 
 #ifndef TSF_NO_STDIO
@@ -1187,6 +1190,8 @@ static void tsf_voice_end(tsf* f, struct tsf_voice* v)
 	{
 		tsf_voice_envelope_nextsegment(&v->ampenv, TSF_SEGMENT_SUSTAIN, f->outSampleRate);
 		tsf_voice_envelope_nextsegment(&v->modenv, TSF_SEGMENT_SUSTAIN, f->outSampleRate);
+		if (f->releaseOverrideSeconds > 0.0f)
+			v->ampenv.parameters.release = f->releaseOverrideSeconds;
 		if (v->region->loop_mode == TSF_LOOPMODE_SUSTAIN)
 		{
 			// Continue playing, but stop looping.
@@ -1682,6 +1687,12 @@ TSFDEF void tsf_note_off(tsf* f, int preset_index, int key)
 			(v->playIndex != vMatchFirst->playIndex || v->playingPreset != preset_index || v->playingKey != key || v->ampenv.segment >= TSF_SEGMENT_RELEASE)) continue;
 		tsf_voice_end(f, v);
 	}
+}
+
+TSFDEF void tsf_set_release_time(tsf* f, float seconds)
+{
+	if (!f) return;
+	f->releaseOverrideSeconds = (seconds <= 0.0f ? 0.0f : (seconds < 0.05f ? 0.05f : (seconds > 5.0f ? 5.0f : seconds)));
 }
 
 TSFDEF int tsf_bank_note_off(tsf* f, int bank, int preset_number, int key)
