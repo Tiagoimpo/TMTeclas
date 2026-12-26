@@ -139,8 +139,10 @@ class ChordDetector(
 
 /** Clock math shared by the arranger UI and its worker-thread pattern scheduler. */
 class GospelArrangerEngine(
-    var style: GospelStyle = GospelStyle.WORSHIP_44
+    initialStyle: GospelStyle = GospelStyle.WORSHIP_44
 ) {
+    private var currentStyle: GospelStyle = initialStyle
+    val style: GospelStyle get() = currentStyle
     var bpm: Int = style.defaultBpm
         private set
     var section: ArrangementSection = ArrangementSection.MAIN_A
@@ -152,7 +154,7 @@ class GospelArrangerEngine(
 
     fun setTempo(value: Int) { bpm = value.coerceIn(40, 220) }
     fun setStyle(value: GospelStyle) {
-        style = value
+        currentStyle = value
         setTempo(value.defaultBpm)
     }
     fun setSection(value: ArrangementSection) { section = value }
