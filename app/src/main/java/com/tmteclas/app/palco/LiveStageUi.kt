@@ -510,6 +510,8 @@ private fun SecondIndependentKeyboardModal(
     onReleaseIndependentNote: (Int) -> Unit,
     onSelectIndependentTone: (ImportedToneItem?) -> Unit,
     onChangeIndependentVolume: (Float) -> Unit,
+    onChangeIndependentSustain: (Boolean) -> Unit,
+    onChangeIndependentPitchBend: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
     var selectedToneName by remember {
@@ -521,6 +523,8 @@ private fun SecondIndependentKeyboardModal(
     var showTonePicker by remember { mutableStateOf(false) }
 
     var vol by remember { mutableFloatStateOf(0.85f) }
+    var sustainDown by remember { mutableStateOf(false) }
+    var pitchBend by remember { mutableFloatStateOf(0f) }
     var pan by remember { mutableFloatStateOf(0.50f) }
     var cutoff by remember { mutableFloatStateOf(0.80f) }
     var reverb by remember { mutableFloatStateOf(0.35f) }
@@ -538,6 +542,14 @@ private fun SecondIndependentKeyboardModal(
         onSelectIndependentTone(toneLibrary.firstOrNull())
     }
     LaunchedEffect(vol) { onChangeIndependentVolume(vol) }
+    LaunchedEffect(sustainDown) { onChangeIndependentSustain(sustainDown) }
+    LaunchedEffect(pitchBend) { onChangeIndependentPitchBend(pitchBend) }
+    DisposableEffect(Unit) {
+        onDispose {
+            onChangeIndependentSustain(false)
+            onChangeIndependentPitchBend(0f)
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -786,7 +798,26 @@ private fun SecondIndependentKeyboardModal(
                             valueText = "${(vol * 100).roundToInt()}%",
                             onValueChange = { vol = it }
                         )
-
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (sustainDown) OledPalette.AccentGreen else OledPalette.SurfaceCard)
+                                .clickable { sustainDown = !sustainDown }
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
+                            Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN OFF", color = if (sustainDown) Color.Black else OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        listOf(-2f, 0f, 2f).forEach { bend ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (pitchBend == bend) OledPalette.AccentPurple else OledPalette.SurfaceCard)
+                                    .clickable { pitchBend = bend }
+                                    .padding(horizontal = 9.dp, vertical = 8.dp)
+                            ) {
+                                Text(when (bend) { -2f -> "BEND -"; 0f -> "BEND 0"; else -> "BEND +" }, color = OledPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
 
@@ -1824,6 +1855,8 @@ fun TMTeclasStageScreen(
             onReleaseIndependentNote = { note -> runCatching { AudioBridge.nativeNoteOff(8, note) } },
             onSelectIndependentTone = { tone -> runCatching { AudioBridge.nativeSetLayerSoundPath(8, tone?.internalPath ?: "") } },
             onChangeIndependentVolume = { volume -> runCatching { AudioBridge.nativeSetLayerEnabled(8, true); AudioBridge.nativeSetLayerVolume(8, volume) } },
+            onChangeIndependentSustain = { down -> runCatching { AudioBridge.nativeSetLayerSustain(8, down) } },
+            onChangeIndependentPitchBend = { semitones -> runCatching { AudioBridge.nativeSetLayerPitchBend(8, semitones) } },
             onDismiss = { showSecondKeyboard = false }
         )
     }
