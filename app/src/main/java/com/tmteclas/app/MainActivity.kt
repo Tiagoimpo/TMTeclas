@@ -602,6 +602,12 @@ class MainActivity : ComponentActivity() {
                                 onReleaseQuickPad = { note ->
                                     safeAudio { AudioBridge.nativeNoteOff(selectedSlot, note) }
                                 },
+                                onTriggerIndependentNote = { note, vel ->
+                                    safeAudio { AudioBridge.nativeIndependentNoteOn(note, vel) }
+                                },
+                                onReleaseIndependentNote = { note ->
+                                    safeAudio { AudioBridge.nativeIndependentNoteOff(note) }
+                                },
                                 onImportSingleFile = {
                                     singleFilePicker.launch(arrayOf("*/*"))
                                 },
