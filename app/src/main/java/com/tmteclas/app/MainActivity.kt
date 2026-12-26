@@ -65,6 +65,8 @@ object AudioBridge {
     external fun nativeSetLayerPan(slot: Int, pan: Float)
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
+    external fun nativeSetLayerBankPreset(slot: Int, bank: Int, program: Int)
+    external fun nativeSetPitchBend(semitones: Float)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeSetMasterVolume(volume: Float)
 }
@@ -322,6 +324,18 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeNoteOff(layer.index, note) }
                                 }
                             }
+                        },
+                        onMidiProgramChange = { program, bank, channel ->
+                            lastMidiSummary = "Timbre MIDI: Programa ${program + 1} • Banco $bank (Ch ${channel + 1})"
+                            for (layer in layers) {
+                                if (layer.isEnabled && layer.soundPath.isNotBlank()) {
+                                    safeAudio { AudioBridge.nativeSetLayerBankPreset(layer.index, bank, program) }
+                                }
+                            }
+                        },
+                        onMidiPitchBend = { value14, channel ->
+                            val semitones = ((value14 - 8192) / 8192f) * 2.0f
+                            safeAudio { AudioBridge.nativeSetPitchBend(semitones) }
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
                     )
