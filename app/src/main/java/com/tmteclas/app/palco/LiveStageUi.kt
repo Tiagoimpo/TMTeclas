@@ -1096,7 +1096,6 @@ private fun TmTimbresConfigSheet(
     toneLibrary: List<ImportedToneItem>,
     midiStatus: String,
     availableMidiDevices: List<MidiDeviceOption>,
-    activeNoteSlot: Int,
     lastMidiSummary: String,
     midiLearnArmed: Boolean,
     learnTargetAction: String,
