@@ -2,6 +2,7 @@ package com.tmteclas.app
 
 import android.content.Context
 import android.media.midi.MidiDeviceInfo
+import android.media.midi.MidiInputPort
 import android.media.midi.MidiManager
 import android.media.midi.MidiReceiver
 import android.os.Build
@@ -30,6 +31,7 @@ class MidiControllerManager(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val midiManager: MidiManager? = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     private var openDevice: android.media.midi.MidiDevice? = null
+    private val midiInputPorts = mutableListOf<MidiInputPort>()
 
     // O Android pode dividir o fluxo MIDI em vários onSend(). Mantemos o estado
     // entre pacotes para suportar running status e mensagens incompletas.
@@ -162,6 +164,50 @@ class MidiControllerManager(
         }
     }
 
+    private fun sendMessage(bytes: ByteArray) {
+        synchronized(this) {
+            midiInputPorts.toList().forEach { port ->
+                try {
+                    port.send(bytes, 0, bytes.size, System.nanoTime())
+                } catch (ex: Exception) {
+                    Log.w("TMTeclasMidi", "Falha ao enviar MIDI OUT", ex)
+                }
+            }
+        }
+    }
+
+    fun sendNoteOn(note: Int, velocity: Int, channel: Int = 0) {
+        sendMessage(byteArrayOf((0x90 or (channel and 0x0F)).toByte(), (note and 0x7F).toByte(), velocity.coerceIn(1, 127).toByte()))
+    }
+
+    fun sendNoteOff(note: Int, channel: Int = 0) {
+        sendMessage(byteArrayOf((0x80 or (channel and 0x0F)).toByte(), (note and 0x7F).toByte(), 0))
+    }
+
+    fun sendControlChange(controller: Int, value: Int, channel: Int = 0) {
+        sendMessage(byteArrayOf((0xB0 or (channel and 0x0F)).toByte(), (controller and 0x7F).toByte(), (value and 0x7F).toByte()))
+    }
+
+    fun sendProgramChange(program: Int, channel: Int = 0) {
+        sendMessage(byteArrayOf((0xC0 or (channel and 0x0F)).toByte(), (program and 0x7F).toByte()))
+    }
+
+    fun sendBankSelect(bank: Int, program: Int, channel: Int = 0) {
+        val safeBank = bank.coerceIn(0, 16383)
+        sendControlChange(0, (safeBank shr 7) and 0x7F, channel)
+        sendControlChange(32, safeBank and 0x7F, channel)
+        sendProgramChange(program, channel)
+    }
+
+    fun sendPitchBend(value14: Int, channel: Int = 0) {
+        val value = value14.coerceIn(0, 16383)
+        sendMessage(byteArrayOf((0xE0 or (channel and 0x0F)).toByte(), (value and 0x7F).toByte(), ((value shr 7) and 0x7F).toByte()))
+    }
+
+    fun sendAllNotesOff(channel: Int = 0) {
+        sendControlChange(123, 0, channel)
+    }
+
     private val deviceCallback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(device: MidiDeviceInfo) {
             mainHandler.post { scanAndConnect() }
@@ -203,8 +249,9 @@ class MidiControllerManager(
             mgr.devices?.toList() ?: emptyList()
         }
 
-        val target = devices.firstOrNull { it.outputPortCount > 0 } ?: devices.firstOrNull()
+        val target = devices.firstOrNull { it.outputPortCount > 0 || it.inputPortCount > 0 }
         if (target == null) {
+            synchronized(this) { midiInputPorts.clear() }
             openDevice?.close()
             openDevice = null
             onControllerStatusChange("Controlador MIDI desconectado")
@@ -216,8 +263,8 @@ class MidiControllerManager(
             ?: props.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
             ?: "Controlador MIDI"
 
-        if (target.outputPortCount <= 0) {
-            onControllerStatusChange("$label detectado (sem portas de saída)")
+        if (target.outputPortCount <= 0 && target.inputPortCount <= 0) {
+            onControllerStatusChange("$label detectado (sem portas MIDI)")
             return
         }
 
@@ -226,6 +273,7 @@ class MidiControllerManager(
                 mainHandler.post { onControllerStatusChange("Falha ao abrir $label") }
                 return@openDevice
             }
+            synchronized(this@MidiControllerManager) { midiInputPorts.clear() }
             openDevice?.close()
             openDevice = device
 
@@ -238,12 +286,17 @@ class MidiControllerManager(
                 }
             }
 
-            mainHandler.post {
-                if (boundPorts > 0) {
-                    onControllerStatusChange("Auto-MIDI: $label ($boundPorts porta(s))")
-                } else {
-                    onControllerStatusChange("$label conectado (sem porta aberta)")
+            var midiOutPorts = 0
+            for (portIndex in 0 until target.inputPortCount) {
+                val inPort = device.openInputPort(portIndex)
+                if (inPort != null) {
+                    synchronized(this@MidiControllerManager) { midiInputPorts.add(inPort) }
+                    midiOutPorts++
                 }
+            }
+
+            mainHandler.post {
+                onControllerStatusChange("MIDI: $label • Entrada $boundPorts • Saída $midiOutPorts")
             }
         }, mainHandler)
     }
@@ -251,6 +304,7 @@ class MidiControllerManager(
     fun stop() {
         try {
             midiManager?.unregisterDeviceCallback(deviceCallback)
+            synchronized(this) { midiInputPorts.clear() }
             openDevice?.close()
             openDevice = null
         } catch (ex: Exception) {
