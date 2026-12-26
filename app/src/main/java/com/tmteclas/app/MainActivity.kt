@@ -124,8 +124,8 @@ class MainActivity : ComponentActivity() {
                                     title = "SLOT ${i + 1}",
                                     soundName = sessionPrefs.getString("slot_${i}_name", "") ?: "",
                                     soundPath = sessionPrefs.getString("slot_${i}_path", "") ?: "",
-                                    isEnabled = sessionPrefs.getBoolean("slot_${i}_enabled", false),
-                                    volume = sessionPrefs.getFloat("slot_${i}_volume", 0.85f),
+                                    isEnabled = sessionPrefs.getBoolean("slot_${i}_enabled", true),
+                                    volume = sessionPrefs.getFloat("slot_${i}_volume", if (i == 0) 1.0f else 0.85f),
                                     pan = sessionPrefs.getFloat("slot_${i}_pan", 0.0f),
                                     transposeSemitones = sessionPrefs.getInt("slot_${i}_transpose", 0)
                                 )
