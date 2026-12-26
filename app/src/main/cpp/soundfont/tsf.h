@@ -1188,10 +1188,10 @@ static void tsf_voice_end(tsf* f, struct tsf_voice* v)
 	int repeats = (f->maxVoiceNum ? 2 : 1);
 	while (repeats--)
 	{
-		tsf_voice_envelope_nextsegment(&v->ampenv, TSF_SEGMENT_SUSTAIN, f->outSampleRate);
-		tsf_voice_envelope_nextsegment(&v->modenv, TSF_SEGMENT_SUSTAIN, f->outSampleRate);
 		if (f->releaseOverrideSeconds > 0.0f)
 			v->ampenv.parameters.release = f->releaseOverrideSeconds;
+		tsf_voice_envelope_nextsegment(&v->ampenv, TSF_SEGMENT_SUSTAIN, f->outSampleRate);
+		tsf_voice_envelope_nextsegment(&v->modenv, TSF_SEGMENT_SUSTAIN, f->outSampleRate);
 		if (v->region->loop_mode == TSF_LOOPMODE_SUSTAIN)
 		{
 			// Continue playing, but stop looping.
