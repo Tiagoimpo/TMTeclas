@@ -362,8 +362,10 @@ private fun CustomizablePianoKeyboard(
     accentColor: Color,
     palette: StageThemePalette,
     showLabels: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    glideEnabled: Boolean = false
 ) {
+    var glidePressedNote by remember { mutableIntStateOf(-1) }
     val whiteOffsets = listOf(0, 2, 4, 5, 7, 9, 11)
     val blackAfter = setOf(0, 1, 3, 4, 5)
     val noteLabels = listOf("C", "D", "E", "F", "G", "A", "B")
@@ -386,6 +388,51 @@ private fun CustomizablePianoKeyboard(
             .clip(RoundedCornerShape(10.dp))
             .background(palette.background)
             .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+            .then(
+                if (glideEnabled) {
+                    Modifier.pointerInput(startNote, whiteKeyCount, glideEnabled, onNoteOn, onNoteOff) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var activeNote: Int? = null
+                            try {
+                                do {
+                                    val position = down.position
+                                    val keyWidth = size.width.toFloat() / whiteKeyCount.coerceAtLeast(1)
+                                    val x = position.x.coerceIn(0f, size.width.toFloat() - 1f)
+                                    val y = position.y.coerceIn(0f, size.height.toFloat() - 1f)
+                                    val whiteIndex = (x / keyWidth).toInt().coerceIn(0, whiteKeyCount - 1)
+                                    val degree = whiteIndex % 7
+                                    val octave = whiteIndex / 7
+                                    val blackStart = whiteIndex * keyWidth + keyWidth * 0.42f
+                                    val hitBlack = y <= size.height * 0.58f &&
+                                        degree in blackAfter &&
+                                        whiteIndex < whiteKeyCount - 1 &&
+                                        x >= blackStart
+                                    val nextNote = if (hitBlack) {
+                                        startNote + octave * 12 + whiteOffsets[degree] + 1
+                                    } else {
+                                        startNote + octave * 12 + whiteOffsets[degree]
+                                    }
+                                    if (nextNote != activeNote) {
+                                        activeNote?.let(onNoteOff)
+                                        activeNote = nextNote
+                                        glidePressedNote = nextNote
+                                        onNoteOn(nextNote, if (hitBlack) 114 else 112)
+                                    }
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    change.consume()
+                                    if (!change.pressed) break
+                                    down.position = change.position
+                                } while (true)
+                            } finally {
+                                activeNote?.let(onNoteOff)
+                                glidePressedNote = -1
+                            }
+                        }
+                    }
+                } else Modifier
+            )
             .padding(3.dp)
     ) {
         Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -401,24 +448,26 @@ private fun CustomizablePianoKeyboard(
                         .fillMaxHeight()
                         .clip(whiteShape)
                         .background(
-                            if (pressed) accentColor.copy(alpha = 0.55f)
+                            if (pressed || glidePressedNote == midiNote) accentColor.copy(alpha = 0.55f)
                             else Color(0xFFF1F5F9)
                         )
-                        .pointerInput(midiNote) {
-                            awaitEachGesture {
-                                awaitFirstDown(requireUnconsumed = false)
-                                pressed = true
-                                onNoteOn(midiNote, 112)
-                                try {
-                                    waitForUpOrCancellation()
-                                } finally {
-                                    if (pressed) {
-                                        pressed = false
-                                        onNoteOff(midiNote)
+                        .then(
+                            if (!glideEnabled) Modifier.pointerInput(midiNote) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    pressed = true
+                                    onNoteOn(midiNote, 112)
+                                    try {
+                                        waitForUpOrCancellation()
+                                    } finally {
+                                        if (pressed) {
+                                            pressed = false
+                                            onNoteOff(midiNote)
+                                        }
                                     }
                                 }
-                            }
-                        },
+                            } else Modifier
+                        ),
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     Column(
@@ -463,7 +512,7 @@ private fun CustomizablePianoKeyboard(
                                 .fillMaxHeight()
                                 .clip(blackShape)
                                 .background(
-                                    if (pressed) accentColor
+                                    if (pressed || glidePressedNote == midiNote) accentColor
                                     else palette.surfaceElevated
                                 )
                                 .border(
@@ -471,21 +520,23 @@ private fun CustomizablePianoKeyboard(
                                     if (keyFormat == KeyFormat.STAGE_LED) accentColor.copy(alpha = 0.65f) else palette.border,
                                     blackShape
                                 )
-                                .pointerInput(midiNote) {
-                                    awaitEachGesture {
-                                        awaitFirstDown(requireUnconsumed = false)
-                                        pressed = true
-                                        onNoteOn(midiNote, 114)
-                                        try {
-                                            waitForUpOrCancellation()
-                                        } finally {
-                                            if (pressed) {
-                                                pressed = false
-                                                onNoteOff(midiNote)
+                                .then(
+                                    if (!glideEnabled) Modifier.pointerInput(midiNote) {
+                                        awaitEachGesture {
+                                            awaitFirstDown(requireUnconsumed = false)
+                                            pressed = true
+                                            onNoteOn(midiNote, 114)
+                                            try {
+                                                waitForUpOrCancellation()
+                                            } finally {
+                                                if (pressed) {
+                                                    pressed = false
+                                                    onNoteOff(midiNote)
+                                                }
                                             }
                                         }
-                                    }
-                                }
+                                    } else Modifier
+                                )
                         )
                     }
                 }
@@ -1008,6 +1059,7 @@ private fun SecondIndependentKeyboardModal(
                             keyFormat = keyFormat,
                             accentColor = palette.accentPrimary,
                             palette = palette,
+                            glideEnabled = true,
                             modifier = Modifier
                                 .fillMaxWidth(0.90f)
                                 .offset(x = keyboardOffsetX.dp, y = keyboardOffsetY.dp)
