@@ -393,10 +393,11 @@ private fun CustomizablePianoKeyboard(
                     Modifier.pointerInput(startNote, whiteKeyCount, glideEnabled, onNoteOn, onNoteOff) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            var pointerPosition = down.position
                             var activeNote: Int? = null
                             try {
                                 do {
-                                    val position = down.position
+                                    val position = pointerPosition
                                     val keyWidth = size.width.toFloat() / whiteKeyCount.coerceAtLeast(1)
                                     val x = position.x.coerceIn(0f, size.width.toFloat() - 1f)
                                     val y = position.y.coerceIn(0f, size.height.toFloat() - 1f)
@@ -423,7 +424,7 @@ private fun CustomizablePianoKeyboard(
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                     change.consume()
                                     if (!change.pressed) break
-                                    down.position = change.position
+                                    pointerPosition = change.position
                                 } while (true)
                             } finally {
                                 activeNote?.let(onNoteOff)
