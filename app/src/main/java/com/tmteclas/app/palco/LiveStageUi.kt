@@ -2009,7 +2009,7 @@ fun TMTeclasStageScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 40.dp).horizontalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.fillMaxWidth(0.44f).horizontalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
