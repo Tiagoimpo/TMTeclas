@@ -25,6 +25,7 @@ public:
 
     void setPreset(int bank, int preset);
     void setSustain(bool down);
+    void setPitchBend(int value14);
     void noteOn(int midiNote, float velocity);
     void noteOff(int midiNote);
     void renderSamples(float* stereoBuffer, int numFrames);
@@ -35,6 +36,7 @@ private:
     tsf* tsf_ = nullptr;
     std::string loadedPath_;
     bool sustainDown_ = false;
+    int pitchBend_ = 8192;
 };
 
 } // namespace tmt::sf
