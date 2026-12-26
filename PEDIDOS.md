@@ -688,3 +688,12 @@ Pedido e implementação:
 - [ ] Confirmar build verde e testar visual, fader, PAN, ações, abertura/fechamento e desempenho em palco no aparelho.
 
 **Status:** interface salva no commit `8a97bf7`; aguardando build verde e validação física.
+
+
+## Correção de compilação do pop-up circular de canal — 26/12/2026
+
+- [x] Diagnóstico do build 708 (run `52022744778`): falha Kotlin em `ChannelOledComponents.kt:21`, causada pela importação direta de `RowColumnParentData?.weight`, que é interna no Compose.
+- [x] Removida somente a importação inválida; chamadas `weight()` permanecem dentro dos escopos Row/Column, sem alterar o layout ou o comportamento do pop-up.
+- [ ] Aguardar build Debug APK verde da correção e validar visual/interações do pop-up no aparelho.
+
+**Status:** correção enviada no commit `151cc700567915aa6583251ae0f3b5a13cad9118`; build disparado automaticamente. Não considerar concluído até build verde e validação física.
