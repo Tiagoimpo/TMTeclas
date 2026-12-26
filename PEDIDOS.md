@@ -558,3 +558,23 @@ Pedido e implementação:
 - [ ] Validar no aparelho: ativar MOVER, arrastar o teclado em diferentes direções, tocar CONCLUIR e confirmar que as teclas voltam a disparar notas normalmente; confirmar persistência após fechar/abrir o app.
 
 **Status:** alteração de interface e gesto implementada; aguardando build verde e teste físico.
+
+
+## Auditoria de continuidade — build 692 — 26/12/2026
+
+- [x] Branch confirmada: `melhorias/audio-midi-completo`; HEAD `7256d5cb7b68ecc4886d4991dae989a07873b732`.
+- [x] Botão MOVER integrado aos controles do Segundo Teclado; modo de arraste ativado/desativado pelo próprio botão e posição persistida.
+- [x] Build 692 aprovado no GitHub Actions: run `52013434414`, conclusão `success`.
+- [x] Release pública `tmteclas-build-692`; APK `TMTeclas.apk`, SHA-256 `15e786b2d861e0a73f9b67763213e0e0e854472abb8db720d9cbd43fe53be874`.
+- [ ] Teste físico do MOVER: arrastar em diferentes direções, concluir o modo, tocar notas e confirmar restauração da posição após reabrir.
+
+### Conferência das pendências de áudio do Segundo Teclado
+
+- [x] RELEASE já está ligado ao controle REL na interface, à chamada JNI `nativeSetSecondKeyboardRelease` e ao setter nativo `OboeAudioStream::setSecondKeyboardRelease`.
+- [x] O setter aplica o tempo customizado somente ao SoundFont do layer 8 (`sfLoaders_[8]`) e a envoltória do sintetizador interno usa o tempo customizado somente quando `v.layer == 8`; demais layers mantêm o release padrão.
+- [x] Sustain e Pitch Bend do Segundo Teclado continuam usando estado por layer; não foi necessária alteração no motor para esta auditoria.
+- [ ] Teste físico do REL com Synth Lead interno e SoundFont, verificando valores AUTO e 0,05–5,00 s, Sustain e Pitch Bend; confirmar que SOM 01–08 e pré-escuta não mudam.
+- [ ] Troca de saída de áudio: o backend Oboe já contém `setOutputDevice(deviceId)`, reabertura do stream e fallback para saída padrão; ainda não foi localizada integração Android completa para enumerar dispositivos, observar conexão/desconexão e oferecer seleção manual persistente na interface.
+- [ ] Implementar e testar a enumeração/seleção de saída Android e os eventos de conexão/desconexão, preservando os SoundFonts e o áudio atual. Não alterar ganho, latência, timbres ou roteamento MIDI.
+
+**Status geral:** build 692 aprovado e publicado. Os itens que exigem aparelho, interface USB ou controlador MIDI físico continuam pendentes. Build verde comprova compilação/publicação, não validação em hardware.
