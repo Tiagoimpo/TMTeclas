@@ -151,6 +151,52 @@ Java_com_tmteclas_app_AudioBridge_nativeIsLayerSoundLoaded(
 }
 
 JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetIndependentSoundPath(JNIEnv* env, jobject /*thiz*/, jstring path) {
+    if (!gAudio.isRunning()) gAudio.start();
+    if (path == nullptr) { gAudio.loadIndependentSoundFont(""); return; }
+    const char* chars = env->GetStringUTFChars(path, nullptr);
+    const std::string value = chars != nullptr ? std::string(chars) : std::string();
+    if (chars != nullptr) env->ReleaseStringUTFChars(path, chars);
+    gAudio.loadIndependentSoundFont(value);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeIsIndependentSoundLoaded(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return gAudio.isIndependentSoundFontLoaded() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetIndependentPreset(JNIEnv* /*env*/, jobject /*thiz*/, jint preset) {
+    gAudio.setIndependentPreset(0, static_cast<int>(preset));
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetIndependentVolume(JNIEnv* /*env*/, jobject /*thiz*/, jfloat volume) {
+    gAudio.setIndependentVolume(clamp01(static_cast<float>(volume)));
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetIndependentTranspose(JNIEnv* /*env*/, jobject /*thiz*/, jint semitones) {
+    gAudio.setIndependentTranspose(static_cast<int>(semitones));
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeIndependentNoteOn(JNIEnv* /*env*/, jobject /*thiz*/, jint note, jint velocity) {
+    if (!gAudio.isRunning()) gAudio.start();
+    gAudio.independentNoteOn(static_cast<int>(note), clamp01(static_cast<float>(velocity) / 127.0f));
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeIndependentNoteOff(JNIEnv* /*env*/, jobject /*thiz*/, jint note) {
+    gAudio.independentNoteOff(static_cast<int>(note));
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeIndependentAllNotesOff(JNIEnv* /*env*/, jobject /*thiz*/) {
+    gAudio.independentAllNotesOff();
+}
+
+JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetMasterVolume(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
