@@ -23,6 +23,8 @@ class MidiControllerManager(
     private val onMidiControlChange: (cc: Int, channel: Int, value: Int) -> Unit,
     private val onMidiNoteOn: (note: Int, channel: Int, velocity: Int) -> Unit,
     private val onMidiNoteOff: (note: Int, channel: Int) -> Unit,
+    private val onMidiProgramChange: (program: Int, bank: Int, channel: Int) -> Unit,
+    private val onMidiPitchBend: (value14: Int, channel: Int) -> Unit,
     private val onLastMidiEvent: (LastMidiEvent) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -36,6 +38,8 @@ class MidiControllerManager(
     private var expectedDataBytes: Int = 0
     private val pendingData = ArrayList<Int>(2)
     private var insideSysEx = false
+    private val bankMsb = IntArray(16)
+    private val bankLsb = IntArray(16)
 
     private val portReceiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
@@ -131,13 +135,28 @@ class MidiControllerManager(
                     "Nota $data1 OFF • Ch ${channel + 1}"))
                 onMidiNoteOff(data1, channel)
             }
-            0xB0 -> mainHandler.post {
+            0xB0 -> {
+                if (data1 == 0) bankMsb[channel] = data2
+                if (data1 == 32) bankLsb[channel] = data2
+                mainHandler.post {
                 onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
                     "CC $data1: $data2 • Ch ${channel + 1}"))
                 onMidiControlChange(data1, channel, data2)
+                }
             }
-            // Program Change e Channel Pressure são reconhecidos pelo parser,
-            // mas ainda não possuem ação associada na interface.
+            0xC0 -> mainHandler.post {
+                val bank = (bankMsb[channel] shl 7) or bankLsb[channel]
+                onLastMidiEvent(LastMidiEvent("PC", data1, channel, data1,
+                    "Program Change $data1 • Bank $bank • Ch ${channel + 1}"))
+                onMidiProgramChange(data1, bank, channel)
+            }
+            0xE0 -> mainHandler.post {
+                val bend = (data2 shl 7) or data1
+                onLastMidiEvent(LastMidiEvent("BEND", 0, channel, bend,
+                    "Pitch Bend $bend/16383 • Ch ${channel + 1}"))
+                onMidiPitchBend(bend, channel)
+            }
+            // Channel Pressure é reconhecido pelo parser, mas não altera o timbre.
         }
     }
 
