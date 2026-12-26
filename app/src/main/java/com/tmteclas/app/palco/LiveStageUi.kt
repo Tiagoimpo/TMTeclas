@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -532,6 +534,15 @@ private fun SecondIndependentKeyboardModal(
     var whiteKeyCount by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("white_key_count", 14).coerceIn(7, 28)) }
     var octaveShift by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("octave_shift", 0).coerceIn(-2, 2)) }
     var keyHeightDp by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("key_height_dp", 148).coerceIn(80, 240)) }
+    var keyboardOffsetX by remember(secondKeyboardPrefs) {
+        mutableFloatStateOf(secondKeyboardPrefs.getFloat("position_x_dp", 0f))
+    }
+    var keyboardOffsetY by remember(secondKeyboardPrefs) {
+        mutableFloatStateOf(secondKeyboardPrefs.getFloat("position_y_dp", 0f))
+    }
+    val screenConfiguration = LocalConfiguration.current
+    val maxKeyboardOffsetX = (screenConfiguration.screenWidthDp * 0.05f).coerceAtLeast(12f)
+    val maxKeyboardOffsetY = (screenConfiguration.screenHeightDp * 0.18f).coerceIn(48f, 140f)
     var keyFormat by remember(secondKeyboardPrefs) {
         mutableStateOf(runCatching {
             KeyFormat.valueOf(secondKeyboardPrefs.getString("key_format", KeyFormat.STAGE_LED.name) ?: KeyFormat.STAGE_LED.name)
@@ -540,12 +551,14 @@ private fun SecondIndependentKeyboardModal(
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
 
-    LaunchedEffect(vol, whiteKeyCount, octaveShift, keyHeightDp, keyFormat) {
+    LaunchedEffect(vol, whiteKeyCount, octaveShift, keyHeightDp, keyFormat, keyboardOffsetX, keyboardOffsetY) {
         secondKeyboardPrefs.edit()
             .putFloat("volume", vol)
             .putInt("white_key_count", whiteKeyCount)
             .putInt("octave_shift", octaveShift)
             .putInt("key_height_dp", keyHeightDp)
+            .putFloat("position_x_dp", keyboardOffsetX)
+            .putFloat("position_y_dp", keyboardOffsetY)
             .putString("key_format", keyFormat.name)
             .apply()
     }
@@ -937,25 +950,63 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 4.dp),
-                    contentAlignment = Alignment.BottomCenter
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    CustomizablePianoKeyboard(
-                        onNoteOn = { note, vel ->
-                            val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
-                            onTriggerIndependentNote(note, scaledVel, selectedToneName)
-                        },
-                        onNoteOff = { note -> onReleaseIndependentNote(note) },
-                        height = keyHeightDp.dp,
-                        startNote = startNote,
-                        whiteKeyCount = whiteKeyCount,
-                        keyFormat = keyFormat,
-                        accentColor = palette.accentPrimary,
-                        palette = palette
-                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.surfaceElevated)
+                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            .pointerInput(maxKeyboardOffsetX, maxKeyboardOffsetY) {
+                                detectDragGestures { change, dragAmount ->
+                                    change.consume()
+                                    keyboardOffsetX = (keyboardOffsetX + dragAmount.x / density)
+                                        .coerceIn(-maxKeyboardOffsetX, maxKeyboardOffsetX)
+                                    keyboardOffsetY = (keyboardOffsetY + dragAmount.y / density)
+                                        .coerceIn(-maxKeyboardOffsetY, maxKeyboardOffsetY)
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = palette.accentPrimary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "SEGURE E ARRASTE PARA MOVER",
+                            color = palette.textPrimary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(keyHeightDp.dp + 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CustomizablePianoKeyboard(
+                            onNoteOn = { note, vel ->
+                                val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
+                                onTriggerIndependentNote(note, scaledVel, selectedToneName)
+                            },
+                            onNoteOff = { note -> onReleaseIndependentNote(note) },
+                            height = keyHeightDp.dp,
+                            startNote = startNote,
+                            whiteKeyCount = whiteKeyCount,
+                            keyFormat = keyFormat,
+                            accentColor = palette.accentPrimary,
+                            palette = palette,
+                            modifier = Modifier
+                                .fillMaxWidth(0.90f)
+                                .offset(x = keyboardOffsetX.dp, y = keyboardOffsetY.dp)
+                        )
+                    }
                 }
             }
         }
