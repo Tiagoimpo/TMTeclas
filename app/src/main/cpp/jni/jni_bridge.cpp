@@ -74,6 +74,20 @@ Java_com_tmteclas_app_AudioBridge_nativeSetSustain(
 }
 
 JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetLayerSustain(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint slot, jboolean down
+) {
+    gAudio.setLayerSustain(static_cast<int>(slot), down == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetLayerPitchBend(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint slot, jfloat semitones
+) {
+    gAudio.setLayerPitchBend(static_cast<int>(slot), static_cast<float>(semitones));
+}
+
+JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetLayerEnabled(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
