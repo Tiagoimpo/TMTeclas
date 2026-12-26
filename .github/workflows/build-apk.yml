@@ -3,6 +3,10 @@ name: Build TMTeclas APK
 permissions:
   contents: write
 
+concurrency:
+  group: tmteclas-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ "main", "melhorias/audio-midi-completo" ]
