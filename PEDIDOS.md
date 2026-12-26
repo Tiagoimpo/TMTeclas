@@ -739,3 +739,18 @@ Pedido e implementação:
 - [ ] Teste físico em retrato/paisagem, 8 canais + MASTER, teclado, mini-visores, faders, MUTE/SOLO, legibilidade, Launchkey MK4 e estabilidade de áudio.
 
 **Status:** redesign Palco OLED compilado e publicado no build 720. A fonte Inter e os testes físicos continuam pendentes; build verde não substitui validação no aparelho/controlador.
+
+## Cartão expandido OLED e microanimações de palco — 26/12/2026
+
+- [x] Cartão expandido usa grafite/chumbo do tema Palco OLED, bordas discretas e acentos verde/ciano.
+- [x] Visor circular mantém identificação CH/F, timbre, ícone do instrumento e estado ON/MUTE; anel de nível suavizado e pulso visual quando há nota ativa.
+- [x] Fader vertical ampliado com cap metálico único, escala em dB e brilho proporcional ao valor de volume; sem knob duplicado.
+- [x] PAN com indicador suavizado, centro zero e acento ciano.
+- [x] Ações reorganizadas em uma linha: TIMBRE / BIBLIOTECA, MUTE, SOLO e FX; X permanece no cabeçalho.
+- [x] Microanimações implementadas na camada Compose/UI; nenhuma rotina foi adicionada ao callback Oboe, à geração de padrões ou ao roteamento MIDI.
+- [ ] Confirmar compilação verde no GitHub Actions.
+- [ ] Adicionar e aplicar assets locais da fonte Inter; até isso ser feito, a tela mantém a tipografia sans-serif do sistema.
+- [ ] Conectar um estado real de FX por canal para destacar o chip quando o efeito estiver ativo; a estrutura atual expõe a abertura da tela de FX, mas não informa um estado FX individual por canal.
+- [ ] Testar no aparelho: pulso durante notas, resposta do fader, PAN, leitura da escala dB, MUTE/SOLO/FX e estabilidade de áudio/MIDI com Launchkey MK4.
+
+**Status:** implementação visual enviada para compilação. Oboe/TinySoundFont e roteamento MIDI foram preservados; fonte Inter, estado individual de FX e validação física continuam pendentes.
