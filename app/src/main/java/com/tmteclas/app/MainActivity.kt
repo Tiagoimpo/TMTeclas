@@ -507,6 +507,14 @@ class MainActivity : ComponentActivity() {
                                 onRescanMidi = {
                                     midiManager.scanAndConnect()
                                 },
+                                onSendMidiBankProgram = { bank, program, channel ->
+                                    midiManager.sendBankSelect(bank, program, channel)
+                                    lastMidiSummary = "MIDI OUT: Banco $bank • Programa ${program + 1} • Canal ${channel + 1}"
+                                },
+                                onSendMidiPitchBend = { value14, channel ->
+                                    midiManager.sendPitchBend(value14, channel)
+                                    lastMidiSummary = "MIDI OUT: Pitch Bend ${value14 - 8192} • Canal ${channel + 1}"
+                                },
                         )
                     }
                 }
