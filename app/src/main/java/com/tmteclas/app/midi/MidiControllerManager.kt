@@ -204,8 +204,15 @@ class MidiControllerManager(
         sendMessage(byteArrayOf((0xE0 or (channel and 0x0F)).toByte(), (value and 0x7F).toByte(), ((value shr 7) and 0x7F).toByte()))
     }
 
-    fun sendAllNotesOff(channel: Int = 0) {
-        sendControlChange(123, 0, channel)
+    /** Envia All Notes Off em todos os canais por padrão; aceita um canal específico. */
+    fun sendAllNotesOff(channel: Int? = null) {
+        if (channel == null) {
+            for (midiChannel in 0..15) {
+                sendControlChange(123, 0, midiChannel)
+            }
+        } else {
+            sendControlChange(123, 0, channel.coerceIn(0, 15))
+        }
     }
 
     private val deviceCallback = object : MidiManager.DeviceCallback() {
@@ -303,6 +310,8 @@ class MidiControllerManager(
 
     fun stop() {
         try {
+            // Evita notas presas no equipamento externo ao sair da tela/app.
+            sendAllNotesOff()
             midiManager?.unregisterDeviceCallback(deviceCallback)
             synchronized(this) { midiInputPorts.clear() }
             openDevice?.close()
