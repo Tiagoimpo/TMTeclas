@@ -141,7 +141,7 @@ void SoundFontLoader::noteOff(int midiNote) {
     std::lock_guard<std::mutex> lock(mutex_);
 #if TM_HAS_TSF
     if (tsf_ != nullptr && midiNote >= 0 && midiNote <= 127) {
-        tsf_note_off(tsf_, 0, midiNote);
+        tsf_channel_note_off(tsf_, 0, midiNote);
     }
 #else
     (void)midiNote;
