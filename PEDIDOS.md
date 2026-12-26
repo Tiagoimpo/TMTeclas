@@ -166,3 +166,18 @@ Não marcar testes físicos, de desempenho ou de instalação como concluídos s
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 **Commit de código:** `74373e970e370fe97593ac42db40c44c9361335d`.
+
+## Isolamento de Sustain e Pitch Bend por canal — 26/12/2026
+
+- [x] Criados estados independentes de Sustain e Pitch Bend para cada layer no motor de áudio.
+- [x] O Note Off agora consulta o Sustain do próprio canal; soltar o pedal em um canal libera somente as notas sustentadas daquele canal.
+- [x] SoundFonts recebem Sustain e Pitch Bend individualmente por layer; o sintetizador interno aplica o Pitch Bend correspondente à voz/canal.
+- [x] Os controles gerais e o Pitch Bend MIDI de entrada foram limitados aos canais principais SOM 01–08 (índices 0–7).
+- [x] Criadas funções JNI por canal para Sustain e Pitch Bend, permitindo controlar o Segundo Teclado separadamente no canal 09 (índice 8).
+- [ ] Testar no aparelho: sustentar notas no SOM 01–08 e tocar o Segundo Teclado; soltar o Sustain principal sem cortar notas sustentadas do Segundo Teclado.
+- [ ] Testar Pitch Bend nos canais principais enquanto o Segundo Teclado toca; confirmar que a afinação do canal 09 permanece estável.
+- [ ] Validar com SoundFonts e sintetizador interno, além de MIDI IN/OUT físico.
+
+Arquivos alterados: app/src/main/cpp/audio/OboeAudioStream.h, app/src/main/cpp/audio/OboeAudioStream.cpp, app/src/main/cpp/voices/VoiceManager.h, app/src/main/cpp/voices/VoiceManager.cpp, app/src/main/cpp/jni/jni_bridge.cpp e app/src/main/java/com/tmteclas/app/MainActivity.kt.
+
+Commits de implementação: 6eb28e9, 163a253, 6a5c80e, da25220, f9f3390 e aa2ec0b. Aguardar build verde antes de marcar a compilação/publicação como concluída.
