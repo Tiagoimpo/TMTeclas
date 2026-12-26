@@ -38,6 +38,8 @@ public:
     void setSustain(bool down);
     void setLayerPitchBend(int layer, float semitones);
     void setLayerSustain(int layer, bool down);
+    // RELEASE exclusivo do Segundo Teclado (layer 8 / canal interno 09).
+    void setSecondKeyboardRelease(float seconds);
     void setReverbMix(float mix);
     void setEq(float bassDb, float midDb, float trebleDb);
 
@@ -76,6 +78,7 @@ private:
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> sfLoaders_;
     std::array<std::atomic<float>, tmt::core::kMaxLayers> layerPitchBend_{};
     std::array<std::atomic<bool>, tmt::core::kMaxLayers> layerSustainDown_{};
+    std::atomic<float> secondKeyboardReleaseSeconds_{0.045f};
 
     std::atomic<float> eqBass_{0.0f};
     std::atomic<float> eqMid_{0.0f};
