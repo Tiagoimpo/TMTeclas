@@ -1,4 +1,5 @@
 #include "SoundFontLoader.h"
+#include <algorithm>
 
 #if defined(__has_include)
 #  if __has_include("tsf.h")
@@ -58,6 +59,8 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     if (sustainDown_) {
         tsf_channel_midi_control(loaded, 0, 64, 127);
     }
+    tsf_channel_set_pitchrange(loaded, 0, 2.0f);
+    tsf_channel_set_pitchwheel(loaded, 0, pitchBend_);
     tsf_ = loaded;
     loadedPath_ = filePath;
     loaded_.store(true);
@@ -93,17 +96,22 @@ void SoundFontLoader::setPreset(int bank, int preset) {
     std::lock_guard<std::mutex> lock(mutex_);
 #if TM_HAS_TSF
     if (tsf_ != nullptr) {
-        int idx = tsf_get_presetindex(tsf_, bank, preset);
-        if (idx < 0) {
-            idx = 0;
-        }
-        if (tsf_get_presetcount(tsf_) > 0) {
-            tsf_channel_set_presetindex(tsf_, 0, idx);
-        }
+        // Mantém o timbre atual se o banco/programa não existir no SF2.
+        tsf_channel_set_bank_preset(tsf_, 0, bank, preset);
     }
 #else
     (void)bank;
     (void)preset;
+#endif
+}
+
+void SoundFontLoader::setPitchBend(int value14) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    pitchBend_ = std::max(0, std::min(16383, value14));
+#if TM_HAS_TSF
+    if (tsf_ != nullptr) {
+        tsf_channel_set_pitchwheel(tsf_, 0, pitchBend_);
+    }
 #endif
 }
 
