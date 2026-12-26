@@ -508,11 +508,14 @@ private fun SecondIndependentKeyboardModal(
     val secondKeyboardPrefs = remember(context) {
         context.getSharedPreferences("tmteclas_second_keyboard", Context.MODE_PRIVATE)
     }
-    var selectedToneName by remember {
-        mutableStateOf(toneLibrary.firstOrNull()?.displayName ?: "Synth Lead Independente")
+    var selectedToneName by remember(secondKeyboardPrefs) {
+        mutableStateOf(secondKeyboardPrefs.getString("tone_name", "Synth Lead Independente") ?: "Synth Lead Independente")
     }
-    var selectedToneFormat by remember {
-        mutableStateOf(toneLibrary.firstOrNull()?.format ?: "INT")
+    var selectedToneFormat by remember(secondKeyboardPrefs) {
+        mutableStateOf(secondKeyboardPrefs.getString("tone_format", "INT") ?: "INT")
+    }
+    val savedIndependentTonePath = remember(secondKeyboardPrefs) {
+        secondKeyboardPrefs.getString("tone_path", "") ?: ""
     }
     var showTonePicker by remember { mutableStateOf(false) }
 
@@ -545,8 +548,33 @@ private fun SecondIndependentKeyboardModal(
             .putString("key_format", keyFormat.name)
             .apply()
     }
-    LaunchedEffect(toneLibrary.firstOrNull()?.internalPath) {
-        onSelectIndependentTone(toneLibrary.firstOrNull())
+    LaunchedEffect(toneLibrary) {
+        if (toneLibrary.isEmpty()) return@LaunchedEffect
+        val restoredTone = savedIndependentTonePath
+            .takeIf { it.isNotBlank() }
+            ?.let { path -> toneLibrary.firstOrNull { it.internalPath == path } }
+        if (restoredTone != null) {
+            selectedToneName = restoredTone.displayName
+            selectedToneFormat = restoredTone.format
+            secondKeyboardPrefs.edit()
+                .putString("tone_name", restoredTone.displayName)
+                .putString("tone_format", restoredTone.format)
+                .apply()
+            onSelectIndependentTone(restoredTone)
+        } else {
+            // Sem caminho salvo (ou arquivo removido): usar o timbre interno,
+            // nunca selecionar automaticamente o primeiro item da biblioteca.
+            if (savedIndependentTonePath.isNotBlank()) {
+                secondKeyboardPrefs.edit()
+                    .putString("tone_path", "")
+                    .putString("tone_name", "Synth Lead Independente")
+                    .putString("tone_format", "INT")
+                    .apply()
+                selectedToneName = "Synth Lead Independente"
+                selectedToneFormat = "INT"
+            }
+            onSelectIndependentTone(null)
+        }
     }
     LaunchedEffect(vol) { onChangeIndependentVolume(vol) }
     LaunchedEffect(sustainDown) { onChangeIndependentSustain(sustainDown) }
@@ -741,6 +769,11 @@ private fun SecondIndependentKeyboardModal(
                                         .clickable {
                                             selectedToneName = "Synth Lead Independente"
                                             selectedToneFormat = "INT"
+                                            secondKeyboardPrefs.edit()
+                                                .putString("tone_path", "")
+                                                .putString("tone_name", selectedToneName)
+                                                .putString("tone_format", selectedToneFormat)
+                                                .apply()
                                             onSelectIndependentTone(null)
                                             showTonePicker = false
                                         }
@@ -760,6 +793,11 @@ private fun SecondIndependentKeyboardModal(
                                         .clickable {
                                             selectedToneName = tone.displayName
                                             selectedToneFormat = tone.format
+                                            secondKeyboardPrefs.edit()
+                                                .putString("tone_path", tone.internalPath)
+                                                .putString("tone_name", tone.displayName)
+                                                .putString("tone_format", tone.format)
+                                                .apply()
                                             onSelectIndependentTone(tone)
                                             showTonePicker = false
                                         }

@@ -398,3 +398,14 @@ Status geral: 🟡 Pendente de implementação.
 - [ ] Não marcar testes físicos como concluídos sem confirmação do usuário; não distribuir APK intermediário.
 
 **Diagnóstico inicial:** SecondIndependentKeyboardModal inicializa selectedToneName/selectedToneFormat a partir de toneLibrary.firstOrNull() e executa onSelectIndependentTone(toneLibrary.firstOrNull()), o que pode sobrescrever a seleção anterior do layer 8. O estado salvo dos canais principais está em tmteclas_audio_session (slot_0 a slot_7), mas não foi localizado equivalente persistente para o layer 8. O método OboeAudioStream::start() abre o stream sem selecionar explicitamente um dispositivo e não há, no trecho auditado, lógica de reconfiguração dinâmica da rota; investigar os callbacks/eventos Android e a política de dispositivo antes de implementar.
+
+
+## Implementação — Segundo Teclado (26/12/2026)
+
+- [x] Build 648 aprovado no GitHub Actions (run 51964055544, commit 58eb522e456e80e4c6e8fce562c989e44d0da690).
+- [ ] Corrigir persistência do timbre do layer 8: salvar caminho, nome e formato; restaurar o instrumento escolhido sem herdar os canais 0–7 e sem selecionar o primeiro item da biblioteca.
+- [ ] Validar fallback quando o arquivo salvo não existir mais ou a biblioteca for alterada.
+- [ ] Implementar seleção automática prioritária da interface de áudio externa e troca manual persistente de saída, com fallback/reconexão segura.
+- [ ] Implementar controle RELEASE em tempo real no motor de áudio.
+- [ ] Implementar posição ajustável e modo glide/legato por arraste no Segundo Teclado.
+- [ ] Testes físicos dos recursos acima continuam pendentes; build verde não equivale a teste em dispositivo.
