@@ -531,11 +531,6 @@ private fun SecondIndependentKeyboardModal(
     var showTonePicker by remember { mutableStateOf(false) }
 
     var vol by remember(independentVolume) { mutableFloatStateOf(independentVolume) }
-    var pan by remember { mutableFloatStateOf(0.50f) }
-    var cutoff by remember { mutableFloatStateOf(0.80f) }
-    var reverb by remember { mutableFloatStateOf(0.35f) }
-    var delay by remember { mutableFloatStateOf(0.20f) }
-    var chorus by remember { mutableFloatStateOf(0.18f) }
 
     var whiteKeyCount by remember { mutableIntStateOf(14) }
     var octaveShift by remember(independentOctave) { mutableIntStateOf(independentOctave) }
@@ -546,7 +541,8 @@ private fun SecondIndependentKeyboardModal(
     var keyHeightDp by remember { mutableIntStateOf(148) }
     var keyFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
 
-    val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
+    // A transposição é aplicada uma única vez no canal nativo dedicado.
+    val startNote = 48
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -864,8 +860,7 @@ private fun SecondIndependentKeyboardModal(
 
                 CustomizablePianoKeyboard(
                     onNoteOn = { note, vel ->
-                        val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
-                        onTriggerIndependentNote(note, scaledVel, selectedToneName)
+                        onTriggerIndependentNote(note, vel, selectedToneName)
                     },
                     onNoteOff = { note -> onReleaseIndependentNote(note) },
                     height = (if (isPortrait) portraitKeyboardHeightDp else keyHeightDp).dp,
