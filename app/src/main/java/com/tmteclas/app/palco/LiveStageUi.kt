@@ -2128,16 +2128,28 @@ fun TMTeclasStageScreen(
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text("Teclas: ${keyboardWhiteKeys}  (− / +)") },
-                    onClick = { keyboardWhiteKeys = if (keyboardWhiteKeys >= 28) 7 else (keyboardWhiteKeys + 2).coerceAtMost(28); showKeyboardControls = false }
+                    text = { Text("Teclas −  •  atual: $keyboardWhiteKeys") },
+                    onClick = { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7); showKeyboardControls = false }
                 )
                 DropdownMenuItem(
-                    text = { Text("Altura: ${keyboardHeightDp} dp  (− / +)") },
-                    onClick = { keyboardHeightDp = if (keyboardHeightDp >= 210) 120 else (keyboardHeightDp + 16).coerceAtMost(210); showKeyboardControls = false }
+                    text = { Text("Teclas +  •  atual: $keyboardWhiteKeys") },
+                    onClick = { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28); showKeyboardControls = false }
                 )
                 DropdownMenuItem(
-                    text = { Text("Oitava: ${keyboardOctaveShift}  (− / +)") },
-                    onClick = { keyboardOctaveShift = if (keyboardOctaveShift >= 2) -2 else keyboardOctaveShift + 1; showKeyboardControls = false }
+                    text = { Text("Altura −  •  atual: $keyboardHeightDp dp") },
+                    onClick = { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(90); showKeyboardControls = false }
+                )
+                DropdownMenuItem(
+                    text = { Text("Altura +  •  atual: $keyboardHeightDp dp") },
+                    onClick = { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(240); showKeyboardControls = false }
+                )
+                DropdownMenuItem(
+                    text = { Text("−1 oitava  •  atual: $keyboardOctaveShift") },
+                    onClick = { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2); showKeyboardControls = false }
+                )
+                DropdownMenuItem(
+                    text = { Text("+1 oitava  •  atual: $keyboardOctaveShift") },
+                    onClick = { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2); showKeyboardControls = false }
                 )
             }
             Text(
