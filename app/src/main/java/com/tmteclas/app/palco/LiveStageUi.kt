@@ -86,6 +86,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 object OledPalette {
     val Background = Color(0xFF06090D)
@@ -906,6 +907,16 @@ private fun TmTimbresConfigSheet(
     val context = LocalContext.current
     var selectedAction by remember(learnTargetAction) { mutableStateOf(learnTargetAction) }
     var selectedTargetSlot by remember(learnTargetSlot) { mutableIntStateOf(learnTargetSlot) }
+    var currentToneFolder by remember { mutableStateOf("") }
+    var pendingTonePath by remember { mutableStateOf<String?>(null) }
+    var previewToken by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(previewToken) {
+        if (previewToken > 0) {
+            delay(650)
+            runCatching { AudioBridge.nativeNoteOff(9, 60) }
+        }
+    }
 
     val midiControllers = remember(availableMidiDevices) {
         buildList {
@@ -1054,33 +1065,133 @@ private fun TmTimbresConfigSheet(
                         }
                     }
 
+                    val normalizedCurrentFolder = currentToneFolder.trim('/')
+                    val folderPrefix = if (normalizedCurrentFolder.isBlank()) "" else "$normalizedCurrentFolder/"
+                    fun normalizedToneFolder(item: ImportedToneItem): String =
+                        item.folderPath.takeUnless { it == "Raiz" }.orEmpty().trim('/')
+                    val folderOptions = toneLibrary.mapNotNull { item ->
+                        val path = normalizedToneFolder(item)
+                        if (!path.startsWith(folderPrefix) || path == normalizedCurrentFolder) null
+                        else path.removePrefix(folderPrefix).substringBefore('/').takeIf { it.isNotBlank() }
+                    }.distinct().sortedBy { it.lowercase() }
+                    val visibleTones = toneLibrary.filter { normalizedToneFolder(it) == normalizedCurrentFolder }
+
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (activeSlot.soundPath.isEmpty()) OledPalette.SurfaceActive else OledPalette.Background)
-                            .clickable { onSelectToneForSlot(activeSlot.index, null) }
-                            .padding(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Sinus / Base (Interno)", color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                        Text("USAR", color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text(
+                            text = if (normalizedCurrentFolder.isBlank()) "BIBLIOTECA / RAIZ" else "BIBLIOTECA / $normalizedCurrentFolder",
+                            color = OledPalette.AccentCyan,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (normalizedCurrentFolder.isNotBlank()) {
+                            Text(
+                                "VOLTAR",
+                                color = OledPalette.TextPrimary,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(OledPalette.SurfaceActive)
+                                    .clickable { currentToneFolder = normalizedCurrentFolder.substringBeforeLast('/', "") }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
                     }
 
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().height(160.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        items(toneLibrary, key = { it.internalPath }) { item ->
+                        items(folderOptions, key = { "folder:$it" }) { folder ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(OledPalette.SurfaceActive)
+                                    .border(1.dp, OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        currentToneFolder = listOf(normalizedCurrentFolder, folder).filter { it.isNotBlank() }.joinToString("/")
+                                        pendingTonePath = null
+                                    }
+                                    .padding(9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = OledPalette.AccentAmber, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(folder, color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Spacer(modifier = Modifier.weight(1f))
+                                Text("ABRIR", color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                            }
+                        }
+
+                        item(key = "internal-tone") {
+                            val path = ""
+                            val waiting = pendingTonePath == path
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (activeSlot.soundPath.isEmpty()) OledPalette.SurfaceActive else OledPalette.Background)
+                                    .border(1.dp, if (waiting) OledPalette.AccentAmber else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        if (waiting) {
+                                            onSelectToneForSlot(activeSlot.index, null)
+                                            pendingTonePath = null
+                                            onClose()
+                                        } else {
+                                            pendingTonePath = path
+                                            runCatching {
+                                                AudioBridge.nativeNoteOff(9, 60)
+                                                AudioBridge.nativeSetLayerEnabled(9, true)
+                                                AudioBridge.nativeSetLayerVolume(9, 0.72f)
+                                                AudioBridge.nativeSetLayerSoundPath(9, "")
+                                                AudioBridge.nativeNoteOn(9, 60, 96)
+                                            }
+                                            previewToken++
+                                        }
+                                    }
+                                    .padding(8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Sinus / Base (Interno)", color = OledPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text(if (waiting) "CONFIRMAR" else "OUVIR", color = if (waiting) OledPalette.AccentAmber else OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            }
+                        }
+
+                        items(visibleTones, key = { it.internalPath }) { item ->
                             val selected = activeSlot.soundPath == item.internalPath
+                            val waiting = pendingTonePath == item.internalPath
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (selected) OledPalette.SurfaceActive else OledPalette.Background)
-                                    .border(1.dp, if (selected) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
-                                    .clickable { onSelectToneForSlot(activeSlot.index, item) }
+                                    .border(1.dp, if (waiting) OledPalette.AccentAmber else if (selected) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        if (waiting) {
+                                            onSelectToneForSlot(activeSlot.index, item)
+                                            pendingTonePath = null
+                                            onClose()
+                                        } else {
+                                            pendingTonePath = item.internalPath
+                                            runCatching {
+                                                AudioBridge.nativeNoteOff(9, 60)
+                                                AudioBridge.nativeSetLayerEnabled(9, true)
+                                                AudioBridge.nativeSetLayerVolume(9, 0.72f)
+                                                AudioBridge.nativeSetLayerSoundPath(9, item.internalPath)
+                                                AudioBridge.nativeNoteOn(9, 60, 96)
+                                            }
+                                            previewToken++
+                                        }
+                                    }
                                     .padding(8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -1095,7 +1206,7 @@ private fun TmTimbresConfigSheet(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             maxLines = 1,
-                                softWrap = false,
+                                            softWrap = false,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
@@ -1107,7 +1218,12 @@ private fun TmTimbresConfigSheet(
                                         )
                                     }
                                 }
-                                Text(item.status, color = OledPalette.AccentGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Text(
+                                    if (waiting) "CONFIRMAR" else "OUVIR",
+                                    color = if (waiting) OledPalette.AccentAmber else OledPalette.AccentGreen,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp
+                                )
                             }
                         }
                     }
