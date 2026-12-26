@@ -114,3 +114,19 @@ Base da auditoria: código da branch `melhorias/audio-midi-completo`, commit-bas
 4. Validar no aparelho: assinatura/instalação por cima, layout em retrato/paisagem, persistência, atualização e teste de áudio/MIDI físico.
 
 Não marcar testes físicos, de desempenho ou de instalação como concluídos sem evidência observada.
+
+
+## Continuação da implementação — Segundo Teclado isolado — 26/12/2026
+
+- [x] Reservado o canal de áudio nativo 09 (índice 8) exclusivamente para o Segundo Teclado; os oito canais SOM 01–08 continuam nos índices 0–7.
+- [x] O Segundo Teclado agora envia Note On/Note Off diretamente ao canal 09, sem reutilizar os callbacks do Quick Pad.
+- [x] A seleção de timbre do Segundo Teclado carrega o SoundFont no canal 09; a opção Synth Lead Independente limpa o SoundFont desse canal e usa o sintetizador interno.
+- [x] O volume do Segundo Teclado controla somente o ganho do canal 09.
+- [x] A entrada MIDI externa continua limitada aos oito canais principais (0–7); o canal 09 não participa do roteamento de notas MIDI recebidas.
+- [ ] Compilação e publicação desta alteração: aguardando GitHub Actions.
+- [ ] Teste no aparelho: tocar simultaneamente nos dois teclados, alterar timbre/volume do Segundo Teclado e confirmar que SOM 01–08 não muda.
+- [ ] Validar que sustain/pitch bend globais não causem interferência perceptível no Segundo Teclado; estes controles ainda são globais no motor.
+
+**Arquivos alterados:** `app/src/main/cpp/core/EngineCore.h` e `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+**Observação técnica:** o canal 09 é um canal interno dedicado no motor de áudio, não um novo dispositivo MIDI. Os testes físicos de isolamento ainda são necessários.
