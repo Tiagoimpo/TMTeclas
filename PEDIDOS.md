@@ -591,3 +591,16 @@ Pedido e implementação:
 - [ ] Confirmar fisicamente notas, volumes/ON/MUTE, MIDI Launchkey MK4 e áudio Oboe/TinySoundFont após a reorganização.
 
 **Status:** código reorganizado; aguardando compilação verde e validação física. Build verde não substitui teste no aparelho.
+
+
+## Seleção de saída de áudio Android — 26/12/2026
+
+- [x] Conectada a seleção de saída da interface ao JNI `AudioBridge.nativeSetOutputDevice` e ao método Oboe `setOutputDevice` já existente.
+- [x] Enumeração das saídas Android: padrão do sistema, alto-falante, auricular, fone/headset, USB, Bluetooth e HDMI quando disponíveis.
+- [x] Preferência persistida por identidade estável (tipo, nome e endereço quando disponível), sem depender exclusivamente do ID efêmero do Android.
+- [x] Registro de `AudioDeviceCallback` para atualizar a lista em conexão/desconexão; se a saída escolhida desaparecer, retorna à saída padrão do sistema.
+- [x] Status da rota exibido na seção ÁUDIO; falha de abertura mantém o fallback padrão implementado no Oboe.
+- [x] Alterações limitadas à enumeração/seleção de saída e integração JNI/Kotlin; sem alterações em ganho, latência, timbres, faders ou roteamento MIDI.
+- [ ] Confirmar compilação Android e testar fisicamente alto-falante, fone, interface USB, desconexão durante reprodução e reconexão; verificar que SF2 e notas continuam após a troca.
+
+**Status:** integração Android/JNI implementada; aguardando build verde e teste físico em dispositivos de áudio.

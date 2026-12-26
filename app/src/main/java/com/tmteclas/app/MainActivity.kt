@@ -2,9 +2,13 @@ package com.tmteclas.app
 
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,6 +77,7 @@ object AudioBridge {
     external fun nativeSetPitchBend(semitones: Float)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeSetMasterVolume(volume: Float)
+    external fun nativeSetOutputDevice(deviceId: Int): Boolean
 }
 
 private inline fun safeAudio(block: () -> Unit) {
@@ -114,6 +119,85 @@ class MainActivity : ComponentActivity() {
                 val checkForUpdates = DirectApkUpdateButton()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
+                val audioOutputPrefs = remember(context) {
+                    context.getSharedPreferences("tmteclas_audio_output", android.content.Context.MODE_PRIVATE)
+                }
+                var audioOutputs by remember { mutableStateOf<List<AudioOutputOption>>(emptyList()) }
+                var selectedAudioOutputKey by remember(audioOutputPrefs) {
+                    mutableStateOf(audioOutputPrefs.getString("selected_output_key", "system-default") ?: "system-default")
+                }
+                var audioRouteStatus by remember { mutableStateOf("Preparando saída de áudio...") }
+
+                fun applyAudioOutput(option: AudioOutputOption) {
+                    val applied = runCatching { AudioBridge.nativeSetOutputDevice(option.id) }.getOrDefault(false)
+                    if (applied) {
+                        selectedAudioOutputKey = option.stableKey
+                        audioOutputPrefs.edit().putString("selected_output_key", option.stableKey).apply()
+                        audioRouteStatus = "Saída ativa: ${option.label}"
+                    } else {
+                        val fallback = AudioOutputOption(-1, "system-default", "Padrão do Android", 0)
+                        runCatching { AudioBridge.nativeSetOutputDevice(-1) }
+                        selectedAudioOutputKey = fallback.stableKey
+                        audioOutputPrefs.edit().putString("selected_output_key", fallback.stableKey).apply()
+                        audioRouteStatus = "Não foi possível abrir ${option.label}; usando a saída padrão."
+                    }
+                }
+
+                fun refreshAudioOutputs() {
+                    val manager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager
+                    val discovered = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && manager != null) {
+                        manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { device ->
+                            val rawName = device.productName?.toString()?.trim().orEmpty()
+                            val fallbackName = when (device.type) {
+                                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Alto-falante do aparelho"
+                                AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Auricular do aparelho"
+                                AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Fone com fio"
+                                AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Headset com fio"
+                                AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> "Interface de áudio USB"
+                                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Áudio Bluetooth"
+                                AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_HDMI_EARC -> "Áudio HDMI"
+                                else -> "Saída de áudio"
+                            }
+                            val label = rawName.takeIf { it.isNotBlank() } ?: fallbackName
+                            val address = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) device.address.orEmpty() else ""
+                            val identity = listOf(device.type.toString(), label.lowercase(), address.lowercase()).joinToString("|")
+                            AudioOutputOption(device.id, identity, label, device.type)
+                        }.distinctBy { it.stableKey }
+                    } else emptyList()
+                    val systemDefault = AudioOutputOption(-1, "system-default", "Padrão do Android", 0)
+                    val options = listOf(systemDefault) + discovered
+                    audioOutputs = options
+                    val savedKey = audioOutputPrefs.getString("selected_output_key", null)
+                    val chosen = options.firstOrNull { it.stableKey == savedKey }
+                        ?: if (savedKey.isNullOrBlank()) {
+                            options.firstOrNull { it.deviceType == AudioDeviceInfo.TYPE_USB_DEVICE || it.deviceType == AudioDeviceInfo.TYPE_USB_HEADSET }
+                                ?: systemDefault
+                        } else systemDefault
+                    if (chosen.stableKey != selectedAudioOutputKey || audioRouteStatus.startsWith("Preparando")) {
+                        applyAudioOutput(chosen)
+                    } else if (options.none { it.stableKey == selectedAudioOutputKey }) {
+                        applyAudioOutput(systemDefault)
+                    }
+                }
+
+                LaunchedEffect(Unit) { refreshAudioOutputs() }
+                DisposableEffect(context) {
+                    val manager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager
+                    val callback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) object : AudioDeviceCallback() {
+                        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                            refreshAudioOutputs()
+                        }
+                        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                            refreshAudioOutputs()
+                        }
+                    } else null
+                    if (callback != null && manager != null) {
+                        manager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+                    }
+                    onDispose {
+                        if (callback != null && manager != null) manager.unregisterAudioDeviceCallback(callback)
+                    }
+                }
 
                 val sessionPrefs = remember(context) {
                     context.getSharedPreferences("tmteclas_audio_session", android.content.Context.MODE_PRIVATE)
@@ -607,6 +691,10 @@ class MainActivity : ComponentActivity() {
                                     midiManager.sendPitchBend(value14, channel)
                                     lastMidiSummary = "MIDI OUT: Pitch Bend ${value14 - 8192} • Canal ${channel + 1}"
                                 },
+                                audioOutputs = audioOutputs,
+                                selectedAudioOutputKey = selectedAudioOutputKey,
+                                audioRouteStatus = audioRouteStatus,
+                                onSelectAudioOutput = { option -> applyAudioOutput(option) },
                         )
                     }
                 }

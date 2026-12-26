@@ -124,6 +124,8 @@ data class LayerUiState(
     val transposeSemitones: Int
 )
 
+data class AudioOutputOption(val id: Int, val stableKey: String, val label: String, val deviceType: Int)
+
 private enum class ConfigSection(val label: String) {
     TIMBRES("PASTA TIMBRES"),
     MIDI_AUDIO("PASTA MIDI & ÁUDIO")
@@ -1120,6 +1122,10 @@ private fun TmTimbresConfigSheet(
     onSelectMidiDevice: (Int?) -> Unit,
     onSendMidiBankProgram: (Int, Int, Int) -> Unit,
     onSendMidiPitchBend: (Int, Int) -> Unit,
+    audioOutputs: List<AudioOutputOption>,
+    selectedAudioOutputKey: String,
+    audioRouteStatus: String,
+    onSelectAudioOutput: (AudioOutputOption) -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1158,38 +1164,11 @@ private fun TmTimbresConfigSheet(
     var midiOutProgram by remember { mutableIntStateOf(0) }
     var midiOutPitch by remember { mutableIntStateOf(8192) }
 
-    val audioDevices = remember(context) {
-        val list = mutableListOf<String>()
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && am != null) {
-            val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            outs.forEach { dev ->
-                val label = dev.productName?.toString()?.takeIf { it.isNotBlank() }
-                    ?: when (dev.type) {
-                        android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Alto-falante do Aparelho"
-                        android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Fone com Fio"
-                        android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Headset com Fio"
-                        android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
-                        android.media.AudioDeviceInfo.TYPE_USB_DEVICE -> "Placa / Interface USB Áudio"
-                        android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Áudio Bluetooth"
-                        else -> "Saída de Áudio #${dev.id}"
-                    }
-                list.add("$label (ID ${dev.id})")
-            }
-        }
-        if (list.isEmpty()) list.add("Saída Padrão do Sistema")
-        list.distinct()
+    val hasUsbAudioDevice = audioOutputs.any {
+        it.deviceType == android.media.AudioDeviceInfo.TYPE_USB_DEVICE ||
+            it.deviceType == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
     }
-    val usbPriorityDevice = audioDevices.firstOrNull { it.contains("Placa / Interface USB Áudio", ignoreCase = true) }
-            val hasUsbAudioDevice = usbPriorityDevice != null
-            val defaultAudioBanner = if (hasUsbAudioDevice) {
-                "Placa de áudio conectada e priorizada para o palco."
-            } else {
-                "Conecte sua placa de áudio USB para priorizar o som no palco (ou use a saída selecionada abaixo)."
-            }
-            var selectedAudioDevice by remember(audioDevices) {
-                mutableStateOf(usbPriorityDevice ?: audioDevices.first())
-            }
+    val defaultAudioBanner = audioRouteStatus
 
     val latencyOptions = listOf("Ultra Baixa (2.5ms)", "Baixa (5ms)", "Estável (10ms)", "Segura (20ms)")
     var selectedLatency by remember { mutableStateOf(latencyOptions[1]) }
@@ -1558,7 +1537,7 @@ private fun TmTimbresConfigSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "ÁUDIO • ${if (hasUsbAudioDevice) "Placa Priorizada" else "Padrão"}",
+                                "ÁUDIO • ${if (hasUsbAudioDevice) "USB disponível" else "Saída selecionada"}",
                                 color = palette.accentActive,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
@@ -1578,22 +1557,22 @@ private fun TmTimbresConfigSheet(
                         fontSize = 10.sp
                     )
                     if (expandAudioSection) {
-                        Text("PLACA / SAÍDA DE ÁUDIO", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("SAÍDA DE ÁUDIO", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            audioDevices.forEach { dev ->
-                                val active = selectedAudioDevice == dev
+                            audioOutputs.forEach { dev ->
+                                val active = selectedAudioOutputKey == dev.stableKey
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
                                         .background(if (active) palette.accentActive else palette.surfaceElevated)
-                                        .clickable { selectedAudioDevice = dev }
+                                        .clickable { onSelectAudioOutput(dev) }
                                         .padding(horizontal = 9.dp, vertical = 5.dp)
                                 ) {
                                     Text(
-                                        text = dev,
+                                        text = dev.label,
                                         color = if (active) palette.background else palette.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.sp
@@ -1966,7 +1945,11 @@ fun TMTeclasStageScreen(
     onRescanMidi: () -> Unit,
     onSelectMidiDevice: (Int?) -> Unit,
     onSendMidiBankProgram: (Int, Int, Int) -> Unit,
-    onSendMidiPitchBend: (Int, Int) -> Unit
+    onSendMidiPitchBend: (Int, Int) -> Unit,
+    audioOutputs: List<AudioOutputOption>,
+    selectedAudioOutputKey: String,
+    audioRouteStatus: String,
+    onSelectAudioOutput: (AudioOutputOption) -> Unit
 ) {
     val context = LocalContext.current
     val uiSessionPrefs = remember(context) { context.getSharedPreferences("tmteclas_ui_session", Context.MODE_PRIVATE) }
@@ -2184,6 +2167,10 @@ fun TMTeclasStageScreen(
                 onSelectMidiDevice = onSelectMidiDevice,
                 onSendMidiBankProgram = onSendMidiBankProgram,
                 onSendMidiPitchBend = onSendMidiPitchBend,
+                audioOutputs = audioOutputs,
+                selectedAudioOutputKey = selectedAudioOutputKey,
+                audioRouteStatus = audioRouteStatus,
+                onSelectAudioOutput = onSelectAudioOutput,
                 onClose = { tmTimbresExpanded = false }
             )
         }
