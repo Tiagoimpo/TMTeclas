@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -541,6 +542,11 @@ private fun SecondIndependentKeyboardModal(
         mutableFloatStateOf(secondKeyboardPrefs.getFloat("position_y_dp", 0f))
     }
     val screenConfiguration = LocalConfiguration.current
+    val density = LocalDensity.current.density
+    LaunchedEffect(maxKeyboardOffsetX = screenConfiguration.screenWidthDp, maxKeyboardOffsetY = screenConfiguration.screenHeightDp) {
+        keyboardOffsetX = keyboardOffsetX.coerceIn(-maxKeyboardOffsetX, maxKeyboardOffsetX)
+        keyboardOffsetY = keyboardOffsetY.coerceIn(-maxKeyboardOffsetY, maxKeyboardOffsetY)
+    }
     val maxKeyboardOffsetX = (screenConfiguration.screenWidthDp * 0.05f).coerceAtLeast(12f)
     val maxKeyboardOffsetY = (screenConfiguration.screenHeightDp * 0.18f).coerceIn(48f, 140f)
     var keyFormat by remember(secondKeyboardPrefs) {
