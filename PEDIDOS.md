@@ -512,11 +512,19 @@ Pedido e implementação:
 **Status:** implementação e build 681 concluídos; release publicada. Validação física continua pendente. Build verde confirma compilação, não comunicação real com o Launchkey.
 
 
-### Mini-visores OLED interativos por canal e expansão ao toque — 26/12/2026
+### Mini-visores OLED interativos por canal e expansão ao toque — build 687 — 26/12/2026
 
-- [ ] Criar visores compactos nos cabeçalhos dos oito canais, com identificação CH/F, ícone leve por categoria/nome do timbre, volume e estado ON/MUTE.
-- [ ] Abrir painel ampliado ao tocar no visor, com troca de timbre, Mute, Solo, Volume, Pan, acesso aos FX e Fechar; fechar também ao tocar fora.
-- [ ] Reutilizar o mesmo visor na tela MÓDULOS/FADERS.
-- [ ] Exibir indicador de atividade de nota sem adicionar processamento ao caminho de áudio.
-- [ ] Atualizar o OLED externo do Launchkey ao mover qualquer fader, além da seleção de canal, mantendo debounce e porta DAW separada.
-- [ ] Preservar motor Oboe/TinySoundFont e roteamento MIDI; validar build e testes físicos.
+- [x] Criados visores compactos nos cabeçalhos dos oito canais, com identificação CH/F, ícone leve por categoria/nome do timbre, volume e estado ON/MUTE.
+- [x] Painel ampliado ao tocar no visor, com troca de timbre/SF2, Mute, Solo com restauração do estado anterior, controles de Volume/Pan, atalho para FX e Fechar; toque fora fecha o painel.
+- [x] Mesmo visor reutilizado na tela MÓDULOS/FADERS.
+- [x] Indicador visual de atividade de nota conectado aos eventos MIDI e às notas disparadas pelos pads/teclado; sem processamento no caminho de áudio.
+- [x] Qualquer movimento de fader seleciona o canal correspondente e atualiza o OLED externo; throttle de 80 ms durante o arraste, usando a porta DAW separada.
+- [x] Motor Oboe/TinySoundFont e roteamento principal de notas/CC não foram modificados.
+- [x] Build 687 aprovado no GitHub Actions: run `52008295386`, commit `747a48e5a8b4d0467ed46a1d2c990dba1e42c0da`; compilação, preparação, publicação da release e upload do APK concluídos.
+- [x] APK artifact `TMTeclas-debug-apk`, ID `17935870344`, tamanho 17.530.405 bytes.
+- [x] Release pública `tmteclas-build-687`: https://github.com/Tiagoimpo/TMTeclas/releases/download/tmteclas-build-687/TMTeclas.apk
+- [ ] Testar no aparelho em paisagem: largura dos oito canais + MASTER, expansão/toque fora, controles de Volume/Pan/Mute/Solo/FX e atividade visual durante notas.
+- [ ] Teste físico com Launchkey MK4 regular e Mini: confirmar atualização do OLED ao mover cada fader, debounce contínuo, entrada/saída DAW e ausência de impacto no áudio e no roteamento MIDI.
+- [ ] Confirmar em uso real que nenhuma falha do display interrompe Oboe/TinySoundFont, notas, CC ou reprodução contínua.
+
+**Status:** implementação e build 687 concluídos; validação física ainda pendente. Build verde comprova compilação e publicação, não teste no aparelho/controlador.
