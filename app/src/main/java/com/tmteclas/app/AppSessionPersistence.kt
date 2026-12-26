@@ -1,7 +1,6 @@
 package com.tmteclas.app
 
 import android.content.Context
-import com.tmteclas.app.palco.LayerUiState
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
