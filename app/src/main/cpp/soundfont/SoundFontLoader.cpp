@@ -56,6 +56,7 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         return false;
     }
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED, sampleRate > 0.0f ? sampleRate : 48000.0f, 0.0f);
+    tsf_set_release_time(loaded, releaseTimeSeconds_);
     if (sustainDown_) {
         tsf_channel_midi_control(loaded, 0, 64, 127);
     }
@@ -112,6 +113,14 @@ void SoundFontLoader::setPitchBend(int value14) {
     if (tsf_ != nullptr) {
         tsf_channel_set_pitchwheel(tsf_, 0, pitchBend_);
     }
+#endif
+}
+
+void SoundFontLoader::setReleaseTime(float seconds) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    releaseTimeSeconds_ = std::max(0.0f, std::min(5.0f, seconds));
+#if TM_HAS_TSF
+    if (tsf_ != nullptr) tsf_set_release_time(tsf_, releaseTimeSeconds_);
 #endif
 }
 
