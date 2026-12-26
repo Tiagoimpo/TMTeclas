@@ -379,7 +379,7 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 
 Status geral: 🟡 Pendente de implementação.
 
-1. [ ] **Acesso direto na tela inicial:** exibir um botão/atalho com o nome “Segundo Teclado” na tela principal PALCO, próximo ao acesso do teclado principal, abrindo o teclado independente sem exigir abrir o Menu Bar.
+1. [x] **Acesso direto na tela PALCO:** botão “SEGUNDO TECLADO — ABRIR” adicionado diretamente à tela PALCO, abrindo o teclado independente sem exigir abrir o Menu Bar. Build 657 aprovado (run `51987583008`, commit `e09c3d74b3e6eae317288191538a5d6733f96fe0`).
 2. [ ] **Controle RELEASE em tempo real:** incluir controle de release do envelope do layer 8, ajustável enquanto toca, com faixa/escala adequada e persistência da configuração. Investigar e implementar no motor de áudio (não simular apenas na interface); preservar Sustain e Pitch Bend independentes.
 3. [ ] **Posicionamento ajustável:** permitir deslocar a área visual do Segundo Teclado nos eixos horizontal e vertical (esquerda/direita e cima/baixo), com ajuste fino e persistência da posição; manter limites para que as teclas continuem acessíveis em diferentes orientações/tamanhos de tela.
 4. [ ] **Arrastar para tocar:** adicionar modo opcional de glide/legato por toque contínuo: ao deslizar o dedo pelas teclas, disparar Note On ao entrar em cada nova tecla e Note Off da nota anterior, inclusive ao cruzar teclas pretas/brancas; ao levantar/cancelar o gesto, liberar todas as notas ativas para evitar notas presas. Preservar o modo atual de toque individual e a independência do layer 8.
@@ -432,3 +432,11 @@ Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
 - [ ] O roteamento USB deve ser tratado como seleção de saída do dispositivo, preservando o processamento de áudio existente; qualquer falha de troca deve retornar com segurança à saída padrão.
 
 **Regra de segurança:** nenhuma alteração deve reverter a branch para uma versão antiga, substituir arquivos inteiros por cópias antigas ou remover funcionalidades já registradas. Trabalhar sempre sobre o estado atual da branch melhorias/audio-midi-completo; main permanece intocada.
+
+
+### Acesso direto ao Segundo Teclado — 26/12/2026
+
+- [x] Botão “SEGUNDO TECLADO — ABRIR” incluído diretamente na tela PALCO, sem depender do Menu Bar.
+- [x] Build 657 aprovado no GitHub Actions (run `51987583008`, commit `e09c3d74b3e6eae317288191538a5d6733f96fe0`); APK `TMTeclas-debug-apk` publicado como artifact `17927567516`.
+- [ ] Validar no aparelho se o botão aparece corretamente e abre o Segundo Teclado.
+- [ ] Continuam pendentes: RELEASE exclusivo do layer 8, posição ajustável e glide/legato por arraste.
