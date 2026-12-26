@@ -115,20 +115,30 @@ float OboeAudioStream::getMasterVolume() const {
 }
 
 void OboeAudioStream::setPitchBend(float semitones) {
-    core_.setPitchBend(semitones);
-    const float normalized = std::max(-2.0f, std::min(2.0f, semitones));
-    const int wheel = static_cast<int>(std::lround(8192.0f + (normalized / 2.0f) * 8192.0f));
-    for (auto& loader : sfLoaders_) loader.setPitchBend(wheel);
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
+        setLayerPitchBend(layer, semitones);
+    }
 }
 
 void OboeAudioStream::setSustain(bool down) {
-    core_.setSustain(down);
-    for (auto& loader : sfLoaders_) {
-        loader.setSustain(down);
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
+        setLayerSustain(layer, down);
     }
-    if (!down) {
-        voices_.releaseSustainedNotes();
-    }
+}
+
+void OboeAudioStream::setLayerPitchBend(int layer, float semitones) {
+    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    const float normalized = std::max(-2.0f, std::min(2.0f, semitones));
+    layerPitchBend_[static_cast<size_t>(layer)].store(normalized, std::memory_order_relaxed);
+    const int wheel = static_cast<int>(std::lround(8192.0f + (normalized / 2.0f) * 8192.0f));
+    sfLoaders_[static_cast<size_t>(layer)].setPitchBend(wheel);
+}
+
+void OboeAudioStream::setLayerSustain(int layer, bool down) {
+    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    layerSustainDown_[static_cast<size_t>(layer)].store(down, std::memory_order_relaxed);
+    sfLoaders_[static_cast<size_t>(layer)].setSustain(down);
+    if (!down) voices_.releaseSustainedNotes(layer);
 }
 
 void OboeAudioStream::setReverbMix(float mix) {
@@ -155,12 +165,18 @@ void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
-    voices_.noteOff(midiNote, core_.isSustainDown(), layer);
     if (layer >= 0 && layer < tmt::core::kMaxLayers) {
         const auto cfg = core_.getLayerConfig(layer);
-        sfLoaders_[static_cast<size_t>(layer)].noteOff(midiNote + cfg.transpose);
-    } else {
-        for (auto& loader : sfLoaders_) loader.noteOff(midiNote);
+        const auto index = static_cast<size_t>(layer);
+        voices_.noteOff(midiNote, layerSustainDown_[index].load(std::memory_order_relaxed), layer);
+        sfLoaders_[index].noteOff(midiNote + cfg.transpose);
+        return;
+    }
+    for (int index = 0; index < tmt::core::kMaxLayers; ++index) {
+        const auto cfg = core_.getLayerConfig(index);
+        const auto slot = static_cast<size_t>(index);
+        voices_.noteOff(midiNote, layerSustainDown_[slot].load(std::memory_order_relaxed), index);
+        sfLoaders_[slot].noteOff(midiNote + cfg.transpose);
     }
 }
 
@@ -242,7 +258,6 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const int srInt = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
     const double sr = static_cast<double>(srInt);
     const float masterVol = core_.getMasterVolume();
-    const double bendRatio = std::pow(2.0, static_cast<double>(core_.getPitchBend()) / 12.0);
     const float attackStep = 1.0f / std::max(1.0f, 0.003f * static_cast<float>(sr));
     const float releaseStep = 1.0f / std::max(1.0f, 0.045f * static_cast<float>(sr));
 
@@ -271,6 +286,8 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         if (!cfg.enabled || sfLoaders_[static_cast<size_t>(v.layer)].isLoaded()) return;
         if (v.releasing) { v.env -= releaseStep; if (v.env <= 0.0f) { v.env = 0.0f; v.active = false; v.releasing = false; return; } }
         else if (v.env < 1.0f) { v.env += attackStep; if (v.env > 1.0f) v.env = 1.0f; }
+        const float layerBend = layerPitchBend_[static_cast<size_t>(v.layer)].load(std::memory_order_relaxed);
+        const double bendRatio = std::pow(2.0, static_cast<double>(layerBend) / 12.0);
         const double freq = 440.0 * std::pow(2.0, (v.soundingNote - 69) / 12.0) * bendRatio;
         const double phaseInc = (kTwoPi * freq) / sr;
         const float pan = std::max(-1.0f, std::min(1.0f, cfg.pan));
