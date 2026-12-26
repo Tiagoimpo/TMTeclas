@@ -31,12 +31,12 @@ data class StageThemePalette(
 object StageThemes {
     val consoleDark = StageThemePalette(
         type = StageThemeType.CONSOLE_DARK,
-        background = Color(0xFF05070A),
-        surface = Color(0xFF0D1117),
-        surfaceElevated = Color(0xFF161B22),
-        border = Color(0xFF26303D),
-        accentPrimary = Color(0xFF00E5FF),   // Ciano elétrico
-        accentActive = Color(0xFF00E676),    // Verde sinal
+        background = Color(0xFF14191E),
+        surface = Color(0xFF1E242B),
+        surfaceElevated = Color(0xFF252D35),
+        border = Color(0xFF3A4651),
+        accentPrimary = Color(0xFF25B8E6),   // Indicadores ciano
+        accentActive = Color(0xFF19C37D),    // Faders e estados ativos
         danger = Color(0xFFFF3D57),          // Vermelho Panic
         textPrimary = Color(0xFFF0F6FC),
         textSecondary = Color(0xFF8B949E)
