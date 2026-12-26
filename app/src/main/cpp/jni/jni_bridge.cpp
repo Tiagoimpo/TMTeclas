@@ -88,6 +88,13 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerSustain(
 }
 
 JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetSecondKeyboardRelease(
+    JNIEnv* /*env*/, jobject /*thiz*/, jfloat seconds
+) {
+    gAudio.setSecondKeyboardRelease(static_cast<float>(seconds));
+}
+
+JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetLayerPitchBend(
     JNIEnv* /*env*/, jobject /*thiz*/, jint slot, jfloat semitones
 ) {
