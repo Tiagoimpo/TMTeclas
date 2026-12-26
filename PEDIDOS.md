@@ -123,7 +123,7 @@ Não marcar testes físicos, de desempenho ou de instalação como concluídos s
 - [x] A seleção de timbre do Segundo Teclado carrega o SoundFont no canal 09; a opção Synth Lead Independente limpa o SoundFont desse canal e usa o sintetizador interno.
 - [x] O volume do Segundo Teclado controla somente o ganho do canal 09.
 - [x] A entrada MIDI externa continua limitada aos oito canais principais (0–7); o canal 09 não participa do roteamento de notas MIDI recebidas.
-- [ ] Compilação e publicação desta alteração: aguardando GitHub Actions.
+- [x] Compilação e publicação: build Debug APK aprovado no run 51889384842 (build 608), commit `95a24b0c6db995cf1619f9227c12ec7b941c5a82`; release `tmteclas-build-608` com asset `TMTeclas.apk`.
 - [ ] Teste no aparelho: tocar simultaneamente nos dois teclados, alterar timbre/volume do Segundo Teclado e confirmar que SOM 01–08 não muda.
 - [ ] Validar que sustain/pitch bend globais não causem interferência perceptível no Segundo Teclado; estes controles ainda são globais no motor.
 
@@ -137,7 +137,7 @@ Não marcar testes físicos, de desempenho ou de instalação como concluídos s
 - [x] Navegação hierárquica por pastas/subpastas usando o caminho relativo já salvo na biblioteca; botão VOLTAR retorna ao nível anterior.
 - [x] Primeiro toque em um timbre faz pré-escuta; segundo toque no mesmo timbre confirma a atribuição ao SOM selecionado. O timbre interno Sinus/Base segue o mesmo fluxo.
 - [x] A pré-escuta usa o canal interno dedicado de índice 9, separado dos oito canais principais (0–7) e do Segundo Teclado (índice 8). O roteamento MIDI externo continua limitado à lista dos oito canais principais.
-- [ ] Compilação e publicação: aguardando GitHub Actions.
+- [x] Compilação e publicação: build Debug APK aprovado no run 51889384842 (build 608), commit `95a24b0c6db995cf1619f9227c12ec7b941c5a82`; release `tmteclas-build-608` com asset `TMTeclas.apk`.
 - [ ] Teste no aparelho: navegar por pastas/subpastas, ouvir timbres SF2/WAV, confirmar atribuição com segundo toque e verificar que o SOM selecionado só muda após confirmação.
 - [ ] Testar pré-escuta enquanto o Segundo Teclado está tocando; confirmar ausência de interferência entre canal 09 e canal de pré-escuta.
 
