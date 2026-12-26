@@ -465,3 +465,25 @@ Arquivos alterados: OboeAudioStream.h, OboeAudioStream.cpp e jni_bridge.cpp.
 - [ ] Testar em conjunto com o posicionamento ajustável, em retrato e paisagem.
 
 **Status:** implementação e compilação concluídas; validação física ainda pendente. O build verde não comprova o comportamento no aparelho.
+
+
+### Layout horizontal do PALCO — build 677 — 26/12/2026
+
+- [x] Cabeçalho horizontal compacto com tema, status MIDI e ação PAUSA em uma linha.
+- [x] Mixer dimensionado para apresentar os oito canais e MASTER no modo paisagem; MUTE com menor destaque visual que ON.
+- [x] Controles de formato, teclas, altura e oitava organizados em uma linha no modo paisagem.
+- [x] Teclado com maior altura inicial e divisor visual antes dos pads C3, E3, G3 e C4.
+- [x] Preservada a rolagem horizontal dos canais no modo retrato.
+- [x] Build 677 aprovado no GitHub Actions (run 51998791714, commit `cec5775402be1b9f14b3b73cca71ec7b9a795700`).
+- [ ] Validar no aparelho em modo paisagem, diferentes larguras, orientação e escala de tela; confirmar que os canais, MASTER, controles, teclado e pads aparecem inteiros sem cortes.
+
+### Atualização automática ao abrir o TMTeclas — 26/12/2026
+
+- [x] Reutilizar consulta existente à última release do GitHub e comparação com o `versionCode` instalado.
+- [x] Ao abrir o aplicativo, consultar atualizações automaticamente; se não houver versão nova, não exibir interrupção.
+- [x] Se houver versão nova, apresentar diálogo com build disponível e opções “Instalar agora” e “Depois”.
+- [x] Ao escolher instalar, baixar o APK e abrir o instalador oficial do Android; a instalação continua exigindo confirmação do usuário.
+- [ ] Compilar e validar o fluxo completo: sem atualização, atualização disponível, adiar, baixar, permissão para instalar apps desconhecidos e substituição por cima mantendo dados.
+- [ ] Tratar e validar erros de rede/download e retorno das configurações de instalação sem travar a abertura do sintetizador.
+
+**Status:** código do diálogo de atualização integrado; aguardando build e validação no aparelho. A instalação silenciosa não é permitida pelo fluxo normal de APK do Android.
