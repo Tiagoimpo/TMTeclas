@@ -72,3 +72,45 @@ A comparação do histórico de `LiveStageUi.kt` mostrou que os commits recentes
 ### Próxima ação prioritária
 
 - **⬜ Validação física do APK 597**: instalar o artefato no aparelho e testar primeiro a seleção de equipamento MIDI e o fluxo Note On/Off/All Notes Off, depois sustain, troca de timbre/banco/programa, Pitch Bend e MIDI IN/OUT simultâneos. Esta etapa não pode ser executada remotamente pelo repositório/GitHub Actions; depende do aparelho e de equipamento MIDI real. Manter pendente até haver resultado observado.
+
+
+## Auditoria da lista consolidada do usuário — 26/12/2026
+
+Base da auditoria: código da branch `melhorias/audio-midi-completo`, commit-base do APK 598 `d01e589709f87afb7b3e871d9390b830b5205938`, e alterações de temas iniciadas nesta auditoria. Build 598: run **51886083039**, conclusão **success**; release `tmteclas-build-598`, asset `TMTeclas.apk`. O build comprova compilação/publicação, não comportamento visual ou teste em hardware.
+
+| Área / requisito | Status | Evidência / pendência |
+|---|---|---|
+| applicationId `com.tmteclas.app` e keystore `app/tmteclas-fixed.jks` | ✅ No código | `app/build.gradle.kts` mantém applicationId, signing config `tmFixed` e referência ao keystore versionado. A identidade criptográfica do APK 598 ainda deve ser confirmada por instalação por cima no aparelho. |
+| Investigar regressão e impedir retorno de layout/timbres antigos | ⚠️ Parcial | Auditoria anterior identificou layout antigo reaplicado na branch e fez correções; não há evidência suficiente para atribuir a regressão a merge/cache. Testar instalação por cima e persistência após reiniciar. |
+| Remover bloco intermediário SLOT/Timbre/transpose | ✅ No código | `LiveStageUi.kt` mantém a área principal sem o card intermediário descrito. |
+| SOM 01–08 com faders maiores e MASTER em knob compacto | 🟡 Parcial | Tela principal tem faders por canal e MASTER em `ConsoleKnob`; a tela modal `ModulesAndFadersScreen` ainda apresenta MASTER como fader vertical. |
+| Mini telas OLED/LED por canal com número, canal MIDI, LED, nome, percentual e barra | 🟡 Parcial | Existem cartões SOM 01–08, nome, controle de volume e estado ON/MUTE; não foi localizada a composição completa com canal MIDI, LED de status e barra/percentual conforme especificado. |
+| MUTE vermelho somente quando ativo | 🟡 Parcial | Estado desativado é exibido em vermelho; o controle é rotulado MUTE quando desativado e ON quando ativo. Validar visualmente o estado e o comportamento. |
+| Encaixe horizontal/vertical, sem vazamento/cortes e rodapé visível | 🟡 No código, requer aparelho | Há `clipToBounds()`, rolagem e ajustes por orientação; não há evidência de validação em diferentes resoluções/orientações. |
+| HOME centralizado com toggle do menu | ✅ No código | Botão Home centralizado alterna `showMenuBar`. |
+| Faixa preta de chips não cobrir teclado/rodapé | 🟡 Parcial | Controles de formato/oitavas estão em uma faixa rolável própria antes do teclado; falta validar se não encobrem o teclado em aparelhos reais. |
+| Menu lateral/header sem cortes de texto | 🟡 Parcial | Menu horizontal e vertical possuem rolagem; conferir truncamento e legibilidade no aparelho. |
+| Pastas/bancos abrirem sub-tela; timbres avulsos selecionarem direto | 🟡 Parcial | Biblioteca importa e registra caminhos de pastas; seletor de módulos atualmente lista timbres de forma plana. Navegação hierárquica por banco/pasta ainda não comprovada. |
+| 1 toque pré-escuta MIDI; 2 toques/confirmar atribui ao canal de origem | ⬜ Pendente | Seletor atual atribui timbre ao tocar no item; fluxo de pré-escuta e confirmação em dois passos não está implementado no trecho auditado. |
+| Botão Temas com 10 temas reais | 🟡 Implementado no código, aguardando build | Antes havia somente 3 temas. Esta auditoria adicionou 7 paletas (total 10), ciclo de seleção persistido e aplicação do acento do tema no teclado. Commits `c09f245` e `7d96b81`; aguardar build verde e testar a troca de tema no aparelho. |
+| Segundo teclado isolado em timbre/volume/oitava/slot e sem MIDI externo | ⚠️ Não isolado | Modal atual encaminha notas para `onTriggerQuickPad` e `onReleaseQuickPad`, compartilhando o fluxo do teclado principal. Requer motor/estado de voz separado e bloqueio de MIDI externo. |
+| Segundo teclado central-baixo e reduzir espaço vazio | 🟡 Parcial / validar | Existe modal independente visualmente, mas o posicionamento e o espaço precisam ser conferidos; a independência de áudio ainda não existe. |
+| Oboe + TinySoundFont para 5–8 canais sem xruns/estalos | 🟡 Código presente, desempenho não validado | O projeto contém Oboe e engine SoundFont; build não comprova carga simultânea, latência nem ausência de xruns. Requer teste prolongado no aparelho. |
+| Persistir última sessão/tela e manter slots vazios sem Sinus/Base | 🟡 Parcial | Há persistência de preferências e estado de palco no código; confirmar restauração real após encerrar/reabrir. Não preencher slots vazios com timbres padrão fictícios. |
+| Atualizador: corrigir 404, checar ao abrir, mostrar versão e instalar via FileProvider | 🟡 Parcial | URL de release e FileProvider estão no código e o workflow publica `TMTeclas.apk`; confirmar se a checagem automática é chamada na inicialização e testar download/instalação real. |
+
+### Próximo item executado nesta auditoria
+
+- Ampliado o seletor de temas de 3 para **10 temas**: Console Digital Dark, Mesa Analógica, Estúdio Técnico Pro, Neon Ciano, Palco Âmbar, Noite Roxa, Oceano Azul, Matrix Verde, Vermelho Crimson e Gelo Claro.
+- O botão de tema agora percorre as 10 opções, salva a seleção e aplica a cor de destaque ao teclado.
+- Commits: `c09f245c7be22e4fd729bfe9bcccffaf1d2e2844` (paletas) e `7d96b813aba2a3b8f677aac9cbaba02af0223216` (seletor/interface).
+- **Status ainda 🟡** até build verde e teste no aparelho.
+
+### Próximas pendências técnicas prioritárias
+
+1. Isolar o segundo teclado: estado próprio de timbre, volume, oitava e slot; não encaminhar eventos para o Quick Pad/teclado principal nem aceitar MIDI externo.
+2. Completar a pré-escuta/atribuição de timbres e navegação por pastas/bancos.
+3. Corrigir o MASTER vertical que ainda aparece na tela modal de Módulos/Faders e completar os indicadores OLED/LED por canal.
+4. Validar no aparelho: assinatura/instalação por cima, layout em retrato/paisagem, persistência, atualização e teste de áudio/MIDI físico.
+
+Não marcar testes físicos, de desempenho ou de instalação como concluídos sem evidência observada.
