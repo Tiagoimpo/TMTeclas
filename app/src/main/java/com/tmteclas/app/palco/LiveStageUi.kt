@@ -2113,7 +2113,7 @@ fun TMTeclasStageScreen(
                         .width(if (isLandscape) 78.dp else 72.dp)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF0C1520))
+                        .background(palette.surfaceElevated)
                         .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(10.dp))
                         .padding(vertical = 6.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

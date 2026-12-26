@@ -345,5 +345,13 @@ Escopo consolidado para execução em um pacote, preservando áudio, MIDI, Susta
 
 
 ### Correção de sintaxe da tematização compartilhada — 26/12/2026
-- [ ] Corrigir separadores Kotlin ausentes identificados no Build 642 em `LiveStageUi.kt` (Canvas, Brush e teclado preto).
-- [ ] Aguardar compilação verde; não considerar os testes visuais físicos concluídos.
+- [x] Corrigidos os separadores Kotlin ausentes identificados no Build 642 em `LiveStageUi.kt` (Canvas, Brush e teclado preto).
+- [x] Build 643 aprovado no GitHub Actions: run `51952769713`, commit `56f4a677a02df784498ac3f0bbc8143055e24fcb`.
+- [ ] Testes visuais dos 10 temas no aparelho continuam pendentes.
+
+### Continuação da tematização — MASTER da faixa principal — 26/12/2026
+- [x] Substituído o fundo fixo do cartão MASTER na faixa principal pela superfície elevada da paleta ativa (`palette.surfaceElevated`).
+- [x] Mantidos o knob, leitura percentual, indicador de estado e callback de volume.
+- [ ] Aguardar build verde desta alteração.
+- [ ] Continuar a auditoria de cores fixas em componentes compartilhados, principalmente `StageChromeBundle.kt`, sem alterar gestos, áudio ou MIDI.
+- [ ] Validar os 10 temas em aparelho; compilação não comprova teste visual.
