@@ -1151,7 +1151,7 @@ private fun TmTimbresConfigSheet(
                                         .background(if (active) OledPalette.AccentCyan else OledPalette.SurfaceActive)
                                         .clickable {
                                             selectedController = ctrl
-                                            val selectedId = Regex("""\\(ID (\\d+)\\)$""")
+                                            val selectedId = Regex("""\(ID (\d+)\)$""")
                                                 .find(ctrl)?.groupValues?.get(1)?.toIntOrNull()
                                             onSelectMidiDevice(selectedId)
                                         }
@@ -1563,6 +1563,7 @@ private fun ModulesAndFadersScreen(
 @Composable
 fun TMTeclasStageScreen(
     midiStatus: String,
+    availableMidiDevices: List<MidiDeviceOption>,
     lastMidiSummary: String,
     masterVolume: Float,
     layers: List<LayerUiState>,
@@ -1588,6 +1589,7 @@ fun TMTeclasStageScreen(
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
     onRescanMidi: () -> Unit,
+    onSelectMidiDevice: (Int?) -> Unit,
     onSendMidiBankProgram: (Int, Int, Int) -> Unit,
     onSendMidiPitchBend: (Int, Int) -> Unit
 ) {
