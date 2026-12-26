@@ -93,7 +93,7 @@ fun AppUpdateSettingsItem() {
             title = { Text("Atualização disponível") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Atual: ${BuildConfig.VERSION_NAME} → Nova: ${update!!.versionName}")
+                    Text("Atual: ${BuildConfig.VERSION_NAME} (cód. ${BuildConfig.VERSION_CODE}) → Nova: ${update!!.versionName} (cód. ${update!!.versionCode})")
                     if (update!!.releaseNotes.isNotBlank()) Text(update!!.releaseNotes)
                     Text("O APK só será baixado após sua confirmação.")
                 }
@@ -220,7 +220,7 @@ fun AppAutoUpdateChecker() {
             title = { Text("Atualização disponível") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Atual: ${BuildConfig.VERSION_NAME} → Nova: ${latest.versionName}")
+                    Text("Atual: ${BuildConfig.VERSION_NAME} (cód. ${BuildConfig.VERSION_CODE}) → Nova: ${latest.versionName} (cód. ${latest.versionCode})")
                     if (latest.releaseNotes.isNotBlank()) Text(latest.releaseNotes)
                     Text("O APK só será baixado após tocar em Atualizar agora.")
                 }
