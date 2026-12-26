@@ -74,20 +74,20 @@ fun ChannelOledMini(
     val accent = if (selected) palette.accentPrimary else palette.border
     Column(
         modifier = modifier.clip(RoundedCornerShape(7.dp))
-            .background(Color(0xFF07111B))
-            .border(if (selected) 1.5.dp else 1.dp, accent.copy(alpha = if (selected) 0.95f else 0.7f), RoundedCornerShape(7.dp))
+            .background(palette.surfaceElevated)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(7.dp))
             .clickable(onClick = onClick).padding(horizontal = 3.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Box(Modifier.size(5.dp).clip(CircleShape).background(if (noteActive) Color(0xFF4ADE80) else if (enabled) Color(0xFF22C55E) else Color(0xFF64748B)))
+            Box(Modifier.size(5.dp).clip(CircleShape).background(if (noteActive) palette.accentPrimary else if (enabled) palette.accentActive else palette.textSecondary))
             Spacer(Modifier.width(3.dp))
-            Text("CH ${slot + 1}", color = Color(0xFF67E8F9), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text("CH ${slot + 1}", color = palette.accentPrimary, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Text(instrumentGlyph(toneName), fontSize = 13.sp, maxLines = 1)
-        Text(toneName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = Color(0xFFE2E8F0), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (enabled) "${(volume * 100).toInt()}% • ON" else "MUTE", color = if (enabled) Color(0xFF86EFAC) else Color(0xFF94A3B8), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(toneName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = palette.textPrimary, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("${(volume * 100).roundToInt()}%  ${if (enabled) "ON" else "MUTE"}", color = if (enabled) palette.accentActive else palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -160,10 +160,11 @@ private fun ChannelInstrumentDial(
     volume: Float,
     enabled: Boolean,
     noteActive: Boolean,
-    accent: Color
+    accent: Color,
+    size: androidx.compose.ui.unit.Dp = 124.dp
 ) {
     Box(
-        Modifier.size(124.dp).clip(CircleShape)
+        Modifier.size(size).clip(CircleShape)
             .background(Color(0xFF070D15))
             .border(1.dp, Color(0xFF64748B), CircleShape)
             .padding(5.dp)
@@ -171,7 +172,7 @@ private fun ChannelInstrumentDial(
             .padding(5.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxWidth().size(104.dp)) {
+        Canvas(Modifier.size(size - 20.dp)) {
             val stroke = 5.dp.toPx()
             val inset = stroke / 2f
             drawArc(Color(0xFF263341), -225f, 270f, false,
@@ -228,6 +229,7 @@ fun ChannelOledExpandedDialog(
     enabled: Boolean,
     palette: StageThemePalette,
     noteActive: Boolean,
+    soloActive: Boolean,
     onDismiss: () -> Unit,
     onSwapTone: () -> Unit,
     onMute: () -> Unit,
@@ -236,7 +238,7 @@ fun ChannelOledExpandedDialog(
     onPanChange: (Float) -> Unit,
     onFx: () -> Unit
 ) {
-    val accent = Color(0xFF35B9C8)
+    val accent = Color(0xFF19C37D)
     val panPercent = ((pan.coerceIn(0f, 1f) - 0.5f) * 200f).roundToInt()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
@@ -244,7 +246,7 @@ fun ChannelOledExpandedDialog(
             contentAlignment = Alignment.Center
         ) {
             Card(
-                modifier = Modifier.fillMaxWidth(0.66f).widthIn(min = 270.dp, max = 430.dp).heightIn(max = 250.dp),
+                modifier = Modifier.fillMaxWidth(0.72f).widthIn(min = 260.dp, max = 390.dp).heightIn(max = 218.dp),
                 shape = RoundedCornerShape(17.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF0B121B)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF465362))
@@ -262,7 +264,7 @@ fun ChannelOledExpandedDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, accent)
+                        ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, accent, size = 82.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("VOLUME", color = Color(0xFFCBD5E1), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
@@ -291,7 +293,7 @@ fun ChannelOledExpandedDialog(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         ChannelActionChip("TROCAR TIMBRE", accent = accent, modifier = Modifier.weight(1.6f), onClick = onSwapTone)
                         ChannelActionChip(if (enabled) "MUTE" else "LIGAR", active = !enabled, accent = accent, modifier = Modifier.weight(0.9f), onClick = onMute)
-                        ChannelActionChip("SOLO", accent = accent, modifier = Modifier.weight(0.8f), onClick = onSolo)
+                        ChannelActionChip("SOLO", active = soloActive, accent = accent, modifier = Modifier.weight(0.8f), onClick = onSolo)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         ChannelActionChip("FX", accent = accent, modifier = Modifier.weight(1f), onClick = onFx)
