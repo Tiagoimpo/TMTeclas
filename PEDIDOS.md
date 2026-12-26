@@ -59,3 +59,16 @@ A comparação do histórico de `LiveStageUi.kt` mostrou que os commits recentes
 | Teste visual, restauração de sessão e atualização no aparelho | ⬜ Pendente | Exige instalar o APK gerado e validar em aparelho; build verde não comprova comportamento físico. |
 
 **APK gerado:** commit `6eea3e4fe132ecd4d92de4c39f124b4b8c8ca0d4`, run **51882014163** (run 596), build verde. Artefato `TMTeclas-debug-apk`, ID `17885971994` (17.454.439 bytes). Release `tmteclas-build-596`, asset `TMTeclas.apk` (19.848.704 bytes). O pedido 008 está compilado e publicado; permanece pendente a validação no aparelho dos faders/corte SOM 04, restauração da sessão e atualização pelo app.
+
+
+## Auditoria de atualização do APK — 26/12/2026
+
+- Último run do GitHub Actions consultado: **51882741598** (run **597**), workflow **Build TMTeclas APK**, branch `melhorias/audio-midi-completo`, commit `5378c848259803288d9d063eb63b95af8a818d3e`; conclusão **success**.
+- O run 597 gerou o artefato `TMTeclas-debug-apk`, ID **17886228196**, tamanho **17.454.453 bytes**, SHA-256 `a037edf15d96adeef51e00d5237afcfd4937db91242d8c70443d5594482f8343`.
+- Portanto, o APK mais recente é o artefato do **run 597**, e não mais o run 596 citado na auditoria anterior. O run 597 é posterior e recompilou o código da branch; a atualização do documento foi o conteúdo do commit desse run.
+- Itens que dependem de equipamento/aparelho real continuam **pendentes de validação**: MIDI IN/OUT físico, sustain/timbres/pitch bend simultâneos; inspeção visual dos faders/corte no aparelho; restauração da sessão; teste do atualizador dentro do app. Não há evidência de execução física nesta auditoria.
+- O usuário enviou o marcador `[cole aqui a lista acima]` em vez de uma nova lista; esta auditoria usa as solicitações e os itens já registrados neste arquivo. Não foram criados requisitos novos a partir de uma lista ausente.
+
+### Próxima ação prioritária
+
+- **⬜ Validação física do APK 597**: instalar o artefato no aparelho e testar primeiro a seleção de equipamento MIDI e o fluxo Note On/Off/All Notes Off, depois sustain, troca de timbre/banco/programa, Pitch Bend e MIDI IN/OUT simultâneos. Esta etapa não pode ser executada remotamente pelo repositório/GitHub Actions; depende do aparelho e de equipamento MIDI real. Manter pendente até haver resultado observado.
