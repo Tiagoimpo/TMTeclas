@@ -674,3 +674,17 @@ Pedido e implementação:
 - [ ] Só marcar o pacote como concluído após todos os itens integrados, build verde e teste físico.
 
 **Status:** base do núcleo do Arranger criada nos commits `a858d69` e `637ae62`; integração com UI/MIDI/engine e validação ainda pendentes.
+
+
+## Visor circular e fader no pop-up expandido de canal — 26/12/2026
+
+- [x] Redesenhado o cartão com visor circular metálico/escuro, arco de nível proporcional ao volume e indicador de atividade.
+- [x] Visor apresenta ícone ilustrativo do instrumento, CH/F, nome curto do timbre e estado ON/MUTE.
+- [x] Botão X discreto no cabeçalho superior direito.
+- [x] Removida a barra horizontal de volume anterior; agora existe somente um fader vertical compacto com trilho escuro, thumb nítido e valor percentual.
+- [x] PAN compacto com centro zero e preenchimento simétrico.
+- [x] Ações compactas TROCAR TIMBRE, MUTE/LIGAR, SOLO, FX e FECHAR, com destaque apenas no MUTE ativo.
+- [x] Alteração limitada à UI Compose em `ChannelOledComponents.kt`; áudio Oboe/TinySoundFont e roteamento MIDI/CC do Launchkey MK4 não foram alterados.
+- [ ] Confirmar build verde e testar visual, fader, PAN, ações, abertura/fechamento e desempenho em palco no aparelho.
+
+**Status:** interface salva no commit `8a97bf7`; aguardando build verde e validação física.
