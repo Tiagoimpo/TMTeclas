@@ -55,6 +55,9 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         return false;
     }
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED, sampleRate > 0.0f ? sampleRate : 48000.0f, 0.0f);
+    if (sustainDown_) {
+        tsf_channel_midi_control(loaded, 0, 64, 127);
+    }
     tsf_ = loaded;
     loadedPath_ = filePath;
     loaded_.store(true);
@@ -101,6 +104,16 @@ void SoundFontLoader::setPreset(int bank, int preset) {
 #else
     (void)bank;
     (void)preset;
+#endif
+}
+
+void SoundFontLoader::setSustain(bool down) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    sustainDown_ = down;
+#if TM_HAS_TSF
+    if (tsf_ != nullptr) {
+        tsf_channel_midi_control(tsf_, 0, 64, down ? 127 : 0);
+    }
 #endif
 }
 
