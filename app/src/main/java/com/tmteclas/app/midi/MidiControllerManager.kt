@@ -139,16 +139,18 @@ class MidiControllerManager(
                 if (data1 == 0) bankMsb[channel] = data2
                 if (data1 == 32) bankLsb[channel] = data2
                 mainHandler.post {
-                onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
-                    "CC $data1: $data2 • Ch ${channel + 1}"))
-                onMidiControlChange(data1, channel, data2)
+                    onLastMidiEvent(LastMidiEvent("CC", data1, channel, data2,
+                        "CC $data1: $data2 • Ch ${channel + 1}"))
+                    onMidiControlChange(data1, channel, data2)
                 }
             }
-            0xC0 -> mainHandler.post {
+            0xC0 -> {
                 val bank = (bankMsb[channel] shl 7) or bankLsb[channel]
+                mainHandler.post {
                 onLastMidiEvent(LastMidiEvent("PC", data1, channel, data1,
                     "Program Change $data1 • Bank $bank • Ch ${channel + 1}"))
                 onMidiProgramChange(data1, bank, channel)
+                }
             }
             0xE0 -> mainHandler.post {
                 val bend = (data2 shl 7) or data1
