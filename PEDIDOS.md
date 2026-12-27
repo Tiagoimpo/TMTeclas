@@ -865,8 +865,8 @@ Pedido e implementação:
 - Commit da sincronização do intervalo de virada: `a4734a1c8eddad7b44dd65865ae1b5793b060b2a`.
 
 ### Validação pendente
-- [ ] Confirmar build Debug APK verde no GitHub Actions para todos os commits acima.
+- [x] Build Debug APK verde confirmado no GitHub Actions: run 52041116922 (build #772), SHA `8bf7377d3425c3c770ff1454c511a1b185f64136`; compilação, preparação da atualização pública, publicação da release e upload do APK concluídos.
 - [ ] Auditar duração real de notas, cancelamento/parada e prevenção de notas presas na troca de seção ou STOP.
 - [ ] Validar no aparelho o groove 4/4 e 6/8, fills, timbres SF2 de bateria, MIDI OUT nos canais do arranger e estabilidade junto aos oito canais principais.
 
-**Status:** alterações enviadas para compilação. Não marcar bateria concluída até build verde e validação física.
+**Status:** build #772 verde; implementação compilada e publicada. A bateria/arranjador ainda não está concluída: faltam auditoria funcional detalhada e validação física no aparelho/controlador.
