@@ -185,7 +185,11 @@ class IntelligentChordDetector(
         }
         val extraIntervals = if (best == null) emptySet() else pcs.map { Math.floorMod(it - root, 12) }.toSet() - best.template.intervals
         val extension = when {
-            2 in extraIntervals || 14 % 12 in extraIntervals -> "add9"
+            2 in extraIntervals && 10 in best?.template?.intervals.orEmpty() ->
+                when (quality) { ChordQuality.MAJ7 -> "maj9"; ChordQuality.MIN7 -> "m9"; else -> "9" }
+            5 in extraIntervals && 10 in best?.template?.intervals.orEmpty() -> "11"
+            9 in extraIntervals && 10 in best?.template?.intervals.orEmpty() -> "13"
+            2 in extraIntervals -> "add9"
             5 in extraIntervals -> "add11"
             9 in extraIntervals -> "6"
             else -> ""
