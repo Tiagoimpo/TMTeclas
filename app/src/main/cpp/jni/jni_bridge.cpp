@@ -195,23 +195,26 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerPreset(
     gAudio.setPreset(0, static_cast<int>(presetIndex), static_cast<int>(slot));
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(
     JNIEnv* env,
     jobject /*thiz*/,
     jint slot,
     jstring path
 ) {
+    if (slot < 0 || slot >= 10) return JNI_FALSE;
     if (path == nullptr) {
-        gAudio.loadSoundFontSlot(static_cast<int>(slot), "");
-        return;
+        return gAudio.loadSoundFontSlot(static_cast<int>(slot), "") ? JNI_TRUE : JNI_FALSE;
     }
     const char* cStr = env->GetStringUTFChars(path, nullptr);
-    std::string stdPath = cStr != nullptr ? std::string(cStr) : std::string();
-    if (cStr != nullptr) {
-        env->ReleaseStringUTFChars(path, cStr);
+    if (cStr == nullptr) return JNI_FALSE;
+    std::string stdPath(cStr);
+    env->ReleaseStringUTFChars(path, cStr);
+    if (stdPath.empty()) {
+        return gAudio.loadSoundFontSlot(static_cast<int>(slot), "") ? JNI_TRUE : JNI_FALSE;
     }
-    gAudio.loadSoundFontSlot(static_cast<int>(slot), stdPath);
+    const bool loaded = gAudio.loadSoundFontSlot(static_cast<int>(slot), stdPath);
+    return loaded ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
