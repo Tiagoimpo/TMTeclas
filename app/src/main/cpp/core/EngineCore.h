@@ -5,8 +5,12 @@
 
 namespace tmt::core {
 
-// Oito canais principais + Segundo Teclado (índice 8) + pré-escuta (índice 9).
-constexpr int kMaxLayers = 10;
+// Canais existentes preservados: SOM 01–08 (0–7), Segundo Teclado (8), pré-escuta (9).
+// Canais internos exclusivos do Arranger Gospel: baixo (10), bateria (11), PAD (12).
+constexpr int kBassArrangerLayer = 10;
+constexpr int kDrumsArrangerLayer = 11;
+constexpr int kPadArrangerLayer = 12;
+constexpr int kMaxLayers = 13;
 
 struct LayerConfig {
     bool enabled = true;
