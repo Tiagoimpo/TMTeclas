@@ -2478,6 +2478,7 @@ fun TMTeclasStageScreen(
             onChangeSlotVolume = onChangeSlotVolume,
             onChangeSlotPan = onChangeSlotPan,
             onChangeMasterVolume = onChangeMasterVolume,
+            onRequestMidiLearn = onRequestMidiLearn,
             onOpenFx = { showFadersFullScreen = true },
             onSelectToneForSlot = onSelectToneForSlot,
             onDismiss = { showModulesAndFaders = false }
