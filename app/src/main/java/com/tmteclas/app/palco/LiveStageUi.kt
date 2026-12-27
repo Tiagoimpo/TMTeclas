@@ -2162,6 +2162,16 @@ fun TMTeclasStageScreen(
     var showModulesAndFaders by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("show_modules_and_faders", true)) }
     LaunchedEffect(showModulesAndFaders) { uiSessionPrefs.edit().putBoolean("show_modules_and_faders", showModulesAndFaders).apply() }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
+    var wasMidiLearnArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(midiLearnArmed) {
+        if (wasMidiLearnArmed && !midiLearnArmed) {
+            tmTimbresExpanded = false
+            showSecondKeyboard = false
+            showFadersFullScreen = false
+            showModulesAndFaders = false
+        }
+        wasMidiLearnArmed = midiLearnArmed
+    }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
 
     val fxBySlot = remember { mutableStateMapOf<Int, ChannelFxState>() }
