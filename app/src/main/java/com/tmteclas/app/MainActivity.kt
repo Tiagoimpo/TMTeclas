@@ -89,6 +89,7 @@ object AudioBridge {
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
     external fun nativeSetLayerBankPreset(slot: Int, bank: Int, program: Int)
+    external fun nativeListSoundFontPresets(path: String): Array<String>
     external fun nativeSetPitchBend(semitones: Float)
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeSetMasterVolume(volume: Float)
@@ -226,6 +227,8 @@ class MainActivity : ComponentActivity() {
                                     title = "SLOT ${i + 1}",
                                     soundName = sessionPrefs.getString("slot_${i}_name", "") ?: "",
                                     soundPath = sessionPrefs.getString("slot_${i}_path", "") ?: "",
+                                    presetBank = sessionPrefs.getInt("slot_${i}_preset_bank", -1),
+                                    presetProgram = sessionPrefs.getInt("slot_${i}_preset_program", -1),
                                     isEnabled = sessionPrefs.getBoolean("slot_${i}_enabled", true),
                                     volume = sessionPrefs.getFloat("slot_${i}_volume", if (i == 0) 1.0f else 0.85f),
                                     pan = sessionPrefs.getFloat("slot_${i}_pan", 0.0f),
@@ -252,6 +255,8 @@ class MainActivity : ComponentActivity() {
                     layers.forEach { layer ->
                         editor.putString("slot_${layer.index}_name", layer.soundName)
                             .putString("slot_${layer.index}_path", layer.soundPath)
+                            .putInt("slot_${layer.index}_preset_bank", layer.presetBank)
+                            .putInt("slot_${layer.index}_preset_program", layer.presetProgram)
                             .putBoolean("slot_${layer.index}_enabled", layer.isEnabled)
                             .putFloat("slot_${layer.index}_volume", layer.volume)
                             .putFloat("slot_${layer.index}_pan", layer.pan)
@@ -349,6 +354,9 @@ class MainActivity : ComponentActivity() {
                         safeAudio { AudioBridge.nativeSetLayerPan(layer.index, layer.pan) }
                         safeAudio { AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones) }
                         safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath) }
+                        if (layer.presetBank >= 0 && layer.presetProgram >= 0) {
+                            safeAudio { AudioBridge.nativeSetLayerBankPreset(layer.index, layer.presetBank, layer.presetProgram) }
+                        }
                     }
                 }
 
@@ -357,16 +365,23 @@ class MainActivity : ComponentActivity() {
                     if (tone == null) {
                         layers[slotIndex] = layers[slotIndex].copy(
                             soundName = "",
-                            soundPath = ""
+                            soundPath = "",
+                            presetBank = -1,
+                            presetProgram = -1
                         )
                         safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
                         return
                     }
                     layers[slotIndex] = layers[slotIndex].copy(
                         soundName = "${tone.displayName} (${tone.format})",
-                        soundPath = tone.internalPath
+                        soundPath = tone.internalPath,
+                        presetBank = tone.bank,
+                        presetProgram = tone.program
                     )
                     safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
+                    if (tone.bank >= 0 && tone.program >= 0) {
+                        safeAudio { AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program) }
+                    }
                 }
 
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
