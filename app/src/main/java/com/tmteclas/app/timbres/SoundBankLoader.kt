@@ -60,6 +60,24 @@ object SoundBankLoader {
         return if (cleaned.isEmpty()) "Geral" else cleaned
     }
 
+    private fun uniqueDestination(directory: File, requestedName: String): File {
+        val requested = File(requestedName)
+        val extension = requested.extension
+        val baseName = requested.nameWithoutExtension
+        var candidate = File(directory, requestedName)
+        var suffix = 2
+        while (candidate.exists()) {
+            val nextName = if (extension.isBlank()) {
+                "$baseName ($suffix)"
+            } else {
+                "$baseName ($suffix).$extension"
+            }
+            candidate = File(directory, nextName)
+            suffix++
+        }
+        return candidate
+    }
+
     private fun loadSavedToneFiles(context: Context): List<ImportedToneItem> {
         val indexFile = File(getLibraryRoot(context), INDEX_FILE_NAME)
         val result = mutableListOf<ImportedToneItem>()
@@ -202,7 +220,8 @@ object SoundBankLoader {
 
         val destDir = File(getLibraryRoot(context), "Importados").apply { mkdirs() }
         val safeName = sanitizeSegment(displayName)
-        val destFile = File(destDir, safeName)
+        // Nunca sobrescreve outro timbre importado com o mesmo nome.
+        val destFile = uniqueDestination(destDir, safeName)
 
         val sourceStream = context.contentResolver.openInputStream(uri)
             ?: throw IllegalStateException("O Android não conseguiu abrir o arquivo selecionado.")
@@ -367,7 +386,8 @@ object SoundBankLoader {
                 )
             )
             val destFolder = File(getLibraryRoot(context), entry.relativeFolder).apply { mkdirs() }
-            val destFile = File(destFolder, sanitizeSegment(entry.name))
+            // Mantém arquivos homônimos de pastas diferentes sem apagar importações anteriores.
+            val destFile = uniqueDestination(destFolder, sanitizeSegment(entry.name))
             try {
                 val input = resolver.openInputStream(entry.docUri)
                     ?: throw IllegalStateException("O Android não abriu o arquivo.")
