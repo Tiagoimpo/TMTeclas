@@ -455,6 +455,14 @@ class MainActivity : ComponentActivity() {
                             masterVolume = norm
                             safeAudio { AudioBridge.nativeSetMasterVolume(norm) }
                         }
+                        "SECOND_KEYBOARD_VOL" -> {
+                            safeAudio {
+                                AudioBridge.nativeSetLayerEnabled(8, true)
+                                AudioBridge.nativeSetLayerVolume(8, norm)
+                            }
+                            context.getSharedPreferences("tmteclas_second_keyboard", android.content.Context.MODE_PRIVATE)
+                                .edit().putFloat("volume", norm).apply()
+                        }
                         "SUSTAIN" -> {
                             val down = if (rule.controlType == "CC") value0To127 >= 64 else isNoteOn
                             safeAudio { (0..7).forEach { slot -> AudioBridge.nativeSetLayerSustain(slot, down) } }
