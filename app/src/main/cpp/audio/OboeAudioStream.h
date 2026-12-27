@@ -104,6 +104,10 @@ private:
     std::atomic<float> eqBass_{0.0f};
     std::atomic<float> eqMid_{0.0f};
     std::atomic<float> eqTreble_{0.0f};
+    std::atomic<uint64_t> eqRevision_{1};
+    // Estado abaixo é exclusivo do callback de áudio.
+    uint64_t appliedEqRevision_ = 0;
+    int eqConfiguredSampleRate_ = 0;
 
     std::vector<float> sfScratch_;
     std::vector<float> synthScratch_;
