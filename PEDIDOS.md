@@ -870,3 +870,19 @@ Pedido e implementação:
 - [ ] Validar no aparelho o groove 4/4 e 6/8, fills, timbres SF2 de bateria, MIDI OUT nos canais do arranger e estabilidade junto aos oito canais principais.
 
 **Status:** build #772 verde; implementação compilada e publicada. A bateria/arranjador ainda não está concluída: faltam auditoria funcional detalhada e validação física no aparelho/controlador.
+
+## Pedido 012 — Refatorar modal PALCO OLED • CANAL X — 27/12/2026
+
+- [x] Reorganizado o modal em cartão OLED escuro, com backdrop preto semitransparente e clique fora para fechar.
+- [x] Cartão centralizado, largura limitada a 420dp (90% da largura disponível), margens simétricas, cantos de 22dp e altura máxima de 620dp com rolagem interna para telas menores.
+- [x] Cabeçalho compacto com "PALCO OLED • CANAL X" à esquerda e botão X à direita.
+- [x] Identidade do canal em coluna centralizada: dial/ícone, nome do timbre e metadados "CH X • F X • ON/MUTE".
+- [x] Volume vertical: rótulo central, escala dB ao lado do trilho, fader vertical ampliado e leitura percentual/dB abaixo.
+- [x] PAN abaixo do volume, com rótulo e valor alinhados no topo, slider horizontal e marcador central.
+- [x] Ações em grade 2×2: TIMBRE / BIBLIOTECA e MUTE na primeira linha; SOLO e FX na segunda, com alturas uniformes e destaque dos estados ativos.
+- [x] Alteração limitada à UI Compose em `ChannelOledComponents.kt`; motor Oboe/TinySoundFont, JNI, processamento de áudio, MIDI IN/OUT, CC e integração do Novation Launchkey MK4 preservados.
+- [ ] Confirmar build Debug APK verde no GitHub Actions após os commits `5f32e5f966d968736a37c6b0bb07a47db5db932e` e `26718aed7989e99a5bbe6801756220e577c4ca20`.
+- [ ] Validar em aparelho retrato e paisagem: centralização, clique fora, X, rolagem em telas baixas, precisão do fader, leitura dB, PAN, ações e estado visual.
+- [ ] Testar em sessão ao vivo com Launchkey MK4, verificando resposta de áudio/MIDI e ausência de glitches ao operar fader/PAN e ações.
+
+**Status:** refatoração visual enviada; aguardando compilação verde e validação física. Não marcar como concluído antes dessas verificações.
