@@ -3,6 +3,7 @@ package com.tmteclas.app
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.util.AtomicFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -43,7 +44,8 @@ data class MidiMappingRule(
 
 object SoundBankLoader {
     private const val ROOT_DIR_NAME = "tmteclas_library"
-    private const val INDEX_FILE_NAME = "library_index.json"
+    private const val INDEX_FILE_NAME = "soundfont_library.json"
+    private const val LEGACY_INDEX_FILE_NAME = "library_index.json"
     private const val MIDI_FILE_NAME = "midi_mappings.json"
 
     fun getLibraryRoot(context: Context): File {
@@ -79,7 +81,9 @@ object SoundBankLoader {
     }
 
     private fun loadSavedToneFiles(context: Context): List<ImportedToneItem> {
-        val indexFile = File(getLibraryRoot(context), INDEX_FILE_NAME)
+        val primaryIndex = File(context.filesDir, INDEX_FILE_NAME)
+        val legacyIndex = File(getLibraryRoot(context), LEGACY_INDEX_FILE_NAME)
+        val indexFile = if (primaryIndex.exists()) primaryIndex else legacyIndex
         val result = mutableListOf<ImportedToneItem>()
         if (indexFile.exists()) {
             try {
@@ -188,7 +192,18 @@ object SoundBankLoader {
                 }
             )
         }
-        File(getLibraryRoot(context), INDEX_FILE_NAME).writeText(arr.toString(2), Charsets.UTF_8)
+        val destination = File(context.filesDir, INDEX_FILE_NAME)
+        val atomic = AtomicFile(destination)
+        var stream: java.io.FileOutputStream? = null
+        try {
+            stream = atomic.startWrite()
+            stream.write(arr.toString(2).toByteArray(Charsets.UTF_8))
+            stream.fd.sync()
+            atomic.finishWrite(stream)
+        } catch (error: Exception) {
+            if (stream != null) atomic.failWrite(stream)
+            throw error
+        }
     }
 
     suspend fun importSingleFile(

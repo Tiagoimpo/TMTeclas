@@ -1330,3 +1330,15 @@ Pedido e implementação:
 - [ ] Testar no aparelho com múltiplos SLOTs, bateria, reverb e EQ em níveis altos; verificar ausência de clipping audível e xruns.
 
 **Status:** código enviado; build e medição/teste auditivo no Android pendentes.
+
+
+## Pedido 031 — Catálogo SF2 em soundfont_library.json com gravação atômica — 27/12/2026
+
+### Correções aplicadas
+- [x] Catálogo principal passa a ser context.filesDir/soundfont_library.json, conforme o formato/local solicitado.
+- [x] Leitura compatível com o índice antigo tmteclas_library/library_index.json; a próxima gravação migra o conteúdo para o catálogo novo.
+- [x] Escrita protegida por AtomicFile, com sincronização do descritor e rollback em falha, evitando JSON truncado após encerramento inesperado.
+- [ ] Confirmar build Debug APK verde.
+- [ ] Testar upgrade com biblioteca já existente; confirmar migração, importação, remoção/reabertura e persistência após reiniciar.
+
+**Status:** migração e gravação atômica implementadas no código; build e teste físico pendentes.
