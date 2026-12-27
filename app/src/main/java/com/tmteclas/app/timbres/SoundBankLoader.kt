@@ -18,7 +18,10 @@ data class ImportedToneItem(
     val internalPath: String,
     val format: String,
     val status: String = "OK",
-    val sizeBytes: Long = 0L
+    val sizeBytes: Long = 0L,
+    val bank: Int = -1,
+    val program: Int = -1,
+    val sourceName: String = ""
 )
 
 data class ImportProgressState(
@@ -57,7 +60,7 @@ object SoundBankLoader {
         return if (cleaned.isEmpty()) "Geral" else cleaned
     }
 
-    fun loadSavedTones(context: Context): List<ImportedToneItem> {
+    private fun loadSavedToneFiles(context: Context): List<ImportedToneItem> {
         val indexFile = File(getLibraryRoot(context), INDEX_FILE_NAME)
         val result = mutableListOf<ImportedToneItem>()
         if (indexFile.exists()) {
@@ -105,6 +108,38 @@ object SoundBankLoader {
         return result.sortedBy { "${it.folderPath}/${it.displayName}".lowercase(Locale.ROOT) }
     }
 
+    suspend fun loadSavedTones(context: Context): List<ImportedToneItem> = withContext(Dispatchers.IO) {
+        loadSavedToneFiles(context).flatMap { source ->
+            if (!source.internalPath.endsWith(".sf2", ignoreCase = true)) {
+                listOf(source)
+            } else {
+                val presets = runCatching {
+                    AudioBridge.nativeListSoundFontPresets(source.internalPath).toList()
+                }.getOrDefault(emptyList())
+                val expanded = presets.mapNotNull { entry ->
+                    val fields = entry.split("\\t", limit = 3)
+                    if (fields.size < 3) return@mapNotNull null
+                    val bank = fields[0].toIntOrNull() ?: return@mapNotNull null
+                    val program = fields[1].toIntOrNull() ?: return@mapNotNull null
+                    val presetName = fields[2].trim().ifBlank { "Preset ${program + 1}" }
+                    ImportedToneItem(
+                        id = "${source.id}#bank:${bank}:program:${program}",
+                        displayName = presetName,
+                        folderPath = source.folderPath,
+                        internalPath = source.internalPath,
+                        format = "SF2 • B${bank} P${program}",
+                        status = source.status,
+                        sizeBytes = source.sizeBytes,
+                        bank = bank,
+                        program = program,
+                        sourceName = source.displayName
+                    )
+                }
+                if (expanded.isEmpty()) listOf(source) else expanded
+            }
+        }.sortedBy { "${it.displayName}/${it.sourceName}".lowercase(Locale.ROOT) }
+    }
+
     fun saveTonesIndex(context: Context, items: List<ImportedToneItem>) {
         val arr = JSONArray()
         for (item in items) {
@@ -117,6 +152,9 @@ object SoundBankLoader {
                     put("format", item.format)
                     put("status", item.status)
                     put("sizeBytes", item.sizeBytes)
+                    put("bank", item.bank)
+                    put("program", item.program)
+                    put("sourceName", item.sourceName)
                 }
             )
         }
@@ -128,7 +166,7 @@ object SoundBankLoader {
         uri: Uri,
         onProgress: (ImportProgressState) -> Unit
     ): List<ImportedToneItem> = withContext(Dispatchers.IO) {
-        val current = loadSavedTones(context).toMutableList()
+        val current = loadSavedToneFiles(context).toMutableList()
         var displayName = "Timbre"
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
             val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
@@ -264,7 +302,7 @@ object SoundBankLoader {
         scanDir(rootDocId, rootFolderName)
 
         val total = toneEntries.size
-        val existing = loadSavedTones(context).toMutableList()
+        val existing = loadSavedToneFiles(context).toMutableList()
         var done = 0
 
         for (entry in toneEntries) {
