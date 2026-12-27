@@ -1121,7 +1121,7 @@ Pedido e implementação:
 - Nenhum teste físico de áudio, MIDI, instalação, importação ou atualização foi declarado concluído nesta auditoria.
 
 ### Próximas ações obrigatórias
-1. Aguardar e conferir o GitHub Actions disparado por esta atualização; confirmar que o APK do estado atual compila e é publicado.
+1. Build #814 já conferido como verde para o código do commit `953d1f7`; a atualização documental posterior não exige nova compilação do APK.
 2. No Android, testar instalação por cima sem desinstalar, preservação dos dados, nome/ícone e atualizador.
 3. Testar importação de um SF2, um WAV e uma pasta com subpastas; fechar/reabrir o app e confirmar persistência.
 4. Testar preset único e multi-preset, banco/programa e reprodução de cada timbre.
