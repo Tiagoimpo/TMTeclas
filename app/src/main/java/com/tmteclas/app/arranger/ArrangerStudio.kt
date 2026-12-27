@@ -110,8 +110,10 @@ data class ArrangerStylePackage(
 class IntelligentChordDetector(
     private val gracePeriodMs: Long = 150L
 ) {
+    private data class NoteKey(val channel: Int, val note: Int)
     private data class NoteState(val velocity: Int, var releasedAt: Long? = null)
-    private val notes = linkedMapOf<Int, NoteState>()
+    // Uma mesma tecla pode estar pressionada em canais MIDI diferentes.
+    private val notes = linkedMapOf<NoteKey, NoteState>()
     private var inputChannel: Int? = null
     private var lowNote = 36
     private var highNote = 84
@@ -122,23 +124,23 @@ class IntelligentChordDetector(
         lowNote = lowest.coerceIn(0, 127)
         highNote = highest.coerceIn(lowNote, 127)
         bassLock = lockBass
-        notes.keys.removeAll { it !in lowNote..highNote }
+        notes.keys.removeAll { it.note !in lowNote..highNote }
     }
 
     @Synchronized fun noteOn(note: Int, channel: Int, velocity: Int) {
-        if (inputChannel != null && inputChannel != channel) return
+        if (channel !in 0..15 || (inputChannel != null && inputChannel != channel)) return
         if (note !in lowNote..highNote || velocity <= 0) return
-        notes[note] = NoteState(velocity.coerceIn(1, 127))
+        notes[NoteKey(channel, note)] = NoteState(velocity.coerceIn(1, 127))
     }
 
     @Synchronized fun noteOff(note: Int, channel: Int, nowMs: Long = System.currentTimeMillis()) {
-        if (inputChannel != null && inputChannel != channel) return
-        notes[note]?.releasedAt = nowMs
+        if (channel !in 0..15 || (inputChannel != null && inputChannel != channel)) return
+        notes[NoteKey(channel, note)]?.releasedAt = nowMs
     }
 
     @Synchronized fun current(nowMs: Long = System.currentTimeMillis()): DetectedChord? {
         notes.entries.removeAll { (_, state) -> state.releasedAt?.let { nowMs - it > gracePeriodMs } == true }
-        val active = notes.keys.sorted()
+        val active = notes.keys.map { it.note }.sorted()
         if (active.size < 2) return null
         val pcs = active.map { Math.floorMod(it, 12) }.toSet()
         if (pcs.size < 2) return null
@@ -200,7 +202,7 @@ class IntelligentChordDetector(
         return DetectedChord(root, quality, effectiveBass, inversion, active.size, display)
     }
 
-    fun clear() = notes.clear()
+    @Synchronized fun clear() = notes.clear()
 }
 
 /** Event-to-track routing used by the worker scheduler; never called by Oboe. */

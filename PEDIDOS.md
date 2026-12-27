@@ -1368,3 +1368,20 @@ Pedido e implementação:
 - [ ] Testar com controlador: notas/CC nos canais 1–8 devem afetar somente o SLOT correspondente; canais 9–16 não devem disparar nem alterar o SOM 08.
 
 **Status:** correção de roteamento aplicada no código; aguardando build verde e teste físico MIDI.
+
+
+## Pedido 034 — Isolar notas simultâneas por canal no detector de acordes — 27/12/2026
+
+### Problema identificado
+- O detector guardava notas apenas pelo número MIDI. Quando a mesma nota era recebida em canais diferentes, um Note Off de um canal podia liberar indevidamente a nota sustentada por outro canal.
+- O método `clear()` não era sincronizado, embora o detector receba eventos MIDI e seja consultado pelo worker do Arranjador.
+
+### Correção aplicada
+- [x] Identificar cada nota pela combinação canal MIDI + número da nota.
+- [x] Fazer Note On e Note Off alterarem somente a nota do canal de origem.
+- [x] Manter a filtragem de canal e a faixa de notas configuradas.
+- [x] Sincronizar a limpeza do estado compartilhado.
+- [ ] Confirmar build Debug APK verde após a alteração.
+- [ ] Validar no aparelho com dois canais MIDI tocando a mesma nota e soltando-a em momentos diferentes.
+
+**Status:** correção aplicada; aguardando build verde e teste físico MIDI.
