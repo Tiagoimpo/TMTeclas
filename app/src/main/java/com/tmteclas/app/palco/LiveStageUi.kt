@@ -412,6 +412,8 @@ fun CustomizablePianoKeyboard(
 @Composable
 private fun SecondIndependentKeyboardModal(
     toneLibrary: List<ImportedToneItem>,
+    activeSlot: LayerUiState,
+    onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
     onTriggerIndependentNote: (Int, Int, String) -> Unit,
@@ -617,59 +619,24 @@ private fun SecondIndependentKeyboardModal(
 
                 if (showTonePicker) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1420).copy(alpha = 0.95f)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF252D38)),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(128.dp)
+                        modifier = Modifier.fillMaxWidth().height(285.dp)
                     ) {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize().padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            item {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(OledPalette.SurfaceActive)
-                                        .clickable {
-                                            selectedToneName = "Synth Lead Independente"
-                                            selectedToneFormat = "INT"
-                                            showTonePicker = false
-                                        }
-                                        .padding(8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Synth Lead Independente", color = OledPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        SoundFontLibraryBrowser(
+                            toneLibrary = toneLibrary,
+                            activeSlot = activeSlot,
+                            slotIndex = activeSlot.index,
+                            onSelectToneForSlot = { idx, tone ->
+                                if (tone != null) {
+                                    onSelectToneForSlot(idx, tone)
+                                    selectedToneName = tone.presetName.ifBlank { tone.displayName }
+                                    selectedToneFormat = tone.format
                                 }
-                            }
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(OledPalette.Background.copy(alpha = 0.75f))
-                                        .clickable {
-                                            selectedToneName = tone.displayName
-                                            selectedToneFormat = tone.format
-                                            showTonePicker = false
-                                        }
-                                        .padding(8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "${tone.displayName} [${tone.format}]",
-                                        color = OledPalette.TextPrimary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text("USAR", color = OledPalette.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
+                                showTonePicker = false
+                            },
+                            modifier = Modifier.fillMaxSize().padding(8.dp)
+                        )
                     }
                 }
 
@@ -1617,6 +1584,8 @@ fun TMTeclasStageScreen(
     if (showSecondKeyboard) {
         SecondIndependentKeyboardModal(
             toneLibrary = toneLibrary,
+            activeSlot = activeSlot,
+            onSelectToneForSlot = onSelectToneForSlot,
             onImportSingleFile = onImportSingleFile,
             onImportFolder = onImportFolder,
             onTriggerIndependentNote = { note, vel, _ -> onTriggerQuickPad(note, vel) },

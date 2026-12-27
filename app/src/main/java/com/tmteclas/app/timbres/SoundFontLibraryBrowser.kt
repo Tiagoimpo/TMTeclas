@@ -83,7 +83,7 @@ fun SoundFontLibraryBrowser(toneLibrary: List<ImportedToneItem>, activeSlot: Lay
                             if (tone.format.equals("SF2", true) && presets.isNotEmpty()) {
                                 matching.forEach { p ->
                                     val favKey = "${tone.internalPath}|${p.bank}|${p.program}"
-                                    val selected = activeSlot.soundPath == tone.internalPath && activeSlot.presetBank == p.bank && activeSlot.presetNumber == p.program && activeSlot.presetIndex == p.index
+                                    val selected = activeSlot.soundPath == tone.internalPath && activeSlot.presetBank == p.bank && activeSlot.presetNumber == p.program
                                     Row(Modifier.fillMaxWidth().background(if (selected) Color(0xFF18333A) else Color(0xFF1B232E))
                                         .clickable { onSelectToneForSlot(slotIndex, tone.copy(presetBank = p.bank, presetNumber = p.program, presetName = p.name, presetIndex = p.index)) }
                                         .padding(start = 14.dp, end = 10.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {

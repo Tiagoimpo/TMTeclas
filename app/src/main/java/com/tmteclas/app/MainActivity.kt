@@ -413,6 +413,7 @@ class MainActivity : ComponentActivity() {
                             layers.filter { it.midiChannel == channel && it.soundPath.isNotBlank() }.forEach { layer ->
                                 val slot = layer.index
                                 val bank = (midiBankMsb[slot] shl 7) or midiBankLsb[slot]
+                                layers[slot] = layers[slot].copy(presetBank = bank, presetNumber = program, presetIndex = -1)
                                 safeAudio { AudioBridge.nativeSetLayerPresetWithBank(slot, bank, program) }
                             }
                             lastMidiSummary = "Program Change: ${program + 1} (Ch ${channel + 1})"
