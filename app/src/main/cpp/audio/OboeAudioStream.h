@@ -10,6 +10,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -69,6 +70,18 @@ public:
     ) override;
 
 private:
+    struct DrumSynthVoice {
+        std::atomic<int> state{0}; // 0 livre, 1 sendo preenchido, 2 ativo
+        std::atomic<int> note{36};
+        std::atomic<float> velocity{0.0f};
+        std::atomic<float> phase{0.0f};
+        std::atomic<float> ageSeconds{0.0f};
+        std::atomic<uint32_t> noiseState{1u};
+    };
+
+    void triggerDrum(int midiNote, float velocity);
+    void renderDrumFallback(float* stereoOut, int frames, float sampleRate, float masterVolume);
+
     bool openStreamLocked();
     void closeStreamLocked(bool unloadSoundFonts);
 
@@ -85,6 +98,7 @@ private:
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> sfLoaders_;
     std::array<std::atomic<float>, tmt::core::kMaxLayers> layerPitchBend_{};
     std::array<std::atomic<bool>, tmt::core::kMaxLayers> layerSustainDown_{};
+    std::array<DrumSynthVoice, 16> drumVoices_{};
     std::atomic<float> secondKeyboardReleaseSeconds_{0.045f};
 
     std::atomic<float> eqBass_{0.0f};
