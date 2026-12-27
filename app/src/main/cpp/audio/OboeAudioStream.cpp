@@ -203,14 +203,103 @@ void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
     eq_.configure(static_cast<float>(sr), bassDb, midDb, trebleDb);
 }
 
-void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
-    const auto noteConfig = core_.getLayerConfig(layer);
-    const int soundingNote = midiNote + noteConfig.transpose;
-    voices_.noteOn(midiNote, velocity, layer, soundingNote);
-    if (layer >= 0 && layer < tmt::core::kMaxLayers) {
-        const auto cfg = core_.getLayerConfig(layer);
-        if (cfg.enabled) sfLoaders_[static_cast<size_t>(layer)].noteOn(midiNote + cfg.transpose, velocity);
+void OboeAudioStream::triggerDrum(int midiNote, float velocity) {
+    if (midiNote < 0 || midiNote > 127 || velocity <= 0.0f) return;
+    for (auto& voice : drumVoices_) {
+        int expected = 0;
+        if (!voice.state.compare_exchange_strong(expected, 1, std::memory_order_acq_rel)) continue;
+        voice.note.store(midiNote, std::memory_order_relaxed);
+        voice.velocity.store(std::max(0.0f, std::min(1.0f, velocity)), std::memory_order_relaxed);
+        voice.phase.store(0.0f, std::memory_order_relaxed);
+        voice.ageSeconds.store(0.0f, std::memory_order_relaxed);
+        voice.noiseState.store(0x9E3779B9u ^ static_cast<uint32_t>(midiNote * 2654435761u), std::memory_order_relaxed);
+        voice.state.store(2, std::memory_order_release);
+        return;
     }
+    // Se todas as vozes estiverem ocupadas, descarta o novo golpe sem bloquear o áudio.
+}
+
+void OboeAudioStream::renderDrumFallback(float* stereoOut, int frames, float sampleRate, float masterVolume) {
+    const auto config = core_.getLayerConfig(tmt::core::kDrumsArrangerLayer);
+    if (!config.enabled || sampleRate <= 0.0f) return;
+    const float left = std::sqrt(0.5f * (1.0f - std::max(-1.0f, std::min(1.0f, config.pan)))) *
+        config.gain * masterVolume * 0.42f;
+    const float right = std::sqrt(0.5f * (1.0f + std::max(-1.0f, std::min(1.0f, config.pan)))) *
+        config.gain * masterVolume * 0.42f;
+
+    for (auto& voice : drumVoices_) {
+        if (voice.state.load(std::memory_order_acquire) != 2) continue;
+        const int note = voice.note.load(std::memory_order_relaxed);
+        const float velocity = voice.velocity.load(std::memory_order_relaxed);
+        float phase = voice.phase.load(std::memory_order_relaxed);
+        float age = voice.ageSeconds.load(std::memory_order_relaxed);
+        uint32_t noise = voice.noiseState.load(std::memory_order_relaxed);
+        const float decay = (note == 42 ? 58.0f : note == 46 ? 17.0f :
+            note == 49 ? 4.5f : note == 51 ? 8.0f :
+            note == 38 || note == 40 || note == 37 ? 19.0f :
+            note == 45 || note == 47 || note == 50 ? 9.0f : 8.5f);
+
+        bool finished = false;
+        for (int i = 0; i < frames; ++i) {
+            const float envelope = std::exp(-age * decay);
+            if (envelope < 0.0012f) {
+                finished = true;
+                break;
+            }
+
+            noise = noise * 1664525u + 1013904223u;
+            const float white = (static_cast<float>(noise >> 8) / 8388607.5f) - 1.0f;
+            float sample = 0.0f;
+            if (note == 36) { // bumbo: queda rápida de afinação
+                const float frequency = 43.0f + 62.0f * std::exp(-age * 25.0f);
+                sample = std::sin(phase) * envelope;
+                phase += static_cast<float>(kTwoPi) * frequency / sampleRate;
+            } else if (note == 38 || note == 40 || note == 37) { // caixa / aro
+                sample = (white * 0.78f + std::sin(phase) * 0.22f) * envelope;
+                phase += static_cast<float>(kTwoPi) * 185.0f / sampleRate;
+            } else if (note == 42 || note == 46 || note == 49 || note == 51 || note == 82) { // pratos / chimbal / shaker
+                const float metallic = std::sin(phase * 2.71f) * 0.12f;
+                sample = (white * 0.88f + metallic) * envelope;
+                phase += static_cast<float>(kTwoPi) * (note == 51 ? 6200.0f : 8400.0f) / sampleRate;
+            } else { // tons
+                const float baseFrequency = note == 45 ? 150.0f : note == 47 ? 125.0f : 105.0f;
+                const float frequency = baseFrequency * (0.78f + 0.22f * std::exp(-age * 7.0f));
+                sample = std::sin(phase) * envelope;
+                phase += static_cast<float>(kTwoPi) * frequency / sampleRate;
+            }
+
+            const float value = sample * velocity;
+            stereoOut[i * 2] += value * left;
+            stereoOut[i * 2 + 1] += value * right;
+            age += 1.0f / sampleRate;
+            if (phase >= static_cast<float>(kTwoPi)) phase = std::fmod(phase, static_cast<float>(kTwoPi));
+        }
+
+        if (finished) {
+            voice.state.store(0, std::memory_order_release);
+        } else {
+            voice.phase.store(phase, std::memory_order_relaxed);
+            voice.ageSeconds.store(age, std::memory_order_relaxed);
+            voice.noiseState.store(noise, std::memory_order_relaxed);
+        }
+    }
+}
+
+void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
+    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    const auto config = core_.getLayerConfig(layer);
+    if (!config.enabled) return;
+
+    // Bateria interna sem SF2: sons percussivos sintetizados, independentes dos canais principais.
+    if (layer == tmt::core::kDrumsArrangerLayer &&
+        !sfLoaders_[static_cast<size_t>(layer)].isLoaded()) {
+        triggerDrum(midiNote, velocity);
+        return;
+    }
+
+    const int soundingNote = midiNote + config.transpose;
+    voices_.noteOn(midiNote, velocity, layer, soundingNote);
+    sfLoaders_[static_cast<size_t>(layer)].noteOn(midiNote + config.transpose, velocity);
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
@@ -329,6 +418,11 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         const float right = std::sqrt(0.5f * (1.0f + pan)) * cfg.gain * masterVol * 0.85f;
         for (int i = 0; i < frames; ++i) { out[i*2] += sfScratch_[i*2] * left; out[i*2+1] += sfScratch_[i*2+1] * right; }
     }
+    // Kit percussivo interno usado quando a pista de bateria não tem SoundFont.
+    if (!sfLoaders_[static_cast<size_t>(tmt::core::kDrumsArrangerLayer)].isLoaded()) {
+        renderDrumFallback(out, frames, static_cast<float>(sr), masterVol);
+    }
+
     voices_.forEachActiveVoice([&](tmt::voices::SynthVoice& v) {
         if (v.layer < 0 || v.layer >= tmt::core::kMaxLayers) return;
         const auto cfg = core_.getLayerConfig(v.layer);
