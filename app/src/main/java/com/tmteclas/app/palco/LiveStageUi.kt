@@ -402,6 +402,90 @@ private fun WorkstationChannelKnob(
 
 
 @Composable
+private fun VerticalConsoleFader(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    accentColor: Color,
+    palette: StageThemePalette,
+    modifier: Modifier = Modifier,
+    trackWidth: Dp = 34.dp
+) {
+    val clamped = value.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .width(trackWidth)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures { _, dragAmount ->
+                    val h = size.height.coerceAtLeast(1).toFloat()
+                    val delta = -dragAmount / h
+                    onValueChange((clamped + delta).coerceIn(0f, 1f))
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val trackW = 6.dp.toPx()
+            val trackX = (w - trackW) / 2f
+            val padY = 8.dp.toPx()
+            val usableH = (h - padY * 2f).coerceAtLeast(1f)
+
+            for (i in 0..4) {
+                val y = padY + (usableH * i / 4f)
+                drawLine(
+                    color = palette.border,
+                    start = Offset(2.dp.toPx(), y),
+                    end = Offset(trackX - 4.dp.toPx(), y),
+                    strokeWidth = 1.2f
+                )
+                drawLine(
+                    color = palette.textSecondary,
+                    start = Offset(trackX + trackW + 4.dp.toPx(), y),
+                    end = Offset(w - 2.dp.toPx(), y),
+                    strokeWidth = 1.2f
+                )
+            }
+
+            drawRoundRect(
+                color = palette.background,
+                topLeft = Offset(trackX, padY),
+                size = Size(trackW, usableH),
+                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            )
+
+            val fillH = usableH * clamped
+            drawRoundRect(
+                color = accentColor,
+                topLeft = Offset(trackX, padY + (usableH - fillH)),
+                size = Size(trackW, fillH),
+                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            )
+
+            val knobH = 14.dp.toPx()
+            val knobW = minOf(28.dp, trackWidth - 2.dp).toPx()
+            val knobY = (padY + (usableH - fillH) - knobH / 2f).coerceIn(0f, h - knobH)
+            val knobX = (w - knobW) / 2f
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(palette.textPrimary, palette.textSecondary, palette.surfaceElevated)
+                ),
+                topLeft = Offset(knobX, knobY),
+                size = Size(knobW, knobH),
+                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            )
+            drawLine(
+                color = accentColor,
+                start = Offset(knobX + 3.dp.toPx(), knobY + knobH / 2f),
+                end = Offset(knobX + knobW - 3.dp.toPx(), knobY + knobH / 2f),
+                strokeWidth = 2.dp.toPx()
+            )
+        }
+    }
+}
+
+
+@Composable
 private fun CustomizablePianoKeyboard(
     onNoteOn: (Int, Int) -> Unit,
     onNoteOff: (Int) -> Unit,
