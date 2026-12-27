@@ -582,6 +582,10 @@ private fun SecondIndependentKeyboardModal(
         secondKeyboardPrefs.getString("tone_path", "") ?: ""
     }
     var showTonePicker by remember { mutableStateOf(false) }
+    var showImportThemeMenu by remember { mutableStateOf(false) }
+    var fixedNote by remember(secondKeyboardPrefs) { mutableStateOf(secondKeyboardPrefs.getBoolean("fixed_note", false)) }
+    var latchedNote by remember { mutableIntStateOf(-1) }
+    var transposeSemitones by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("transpose_semitones", 0).coerceIn(-12, 12)) }
 
     var vol by remember(secondKeyboardPrefs) { mutableFloatStateOf(secondKeyboardPrefs.getFloat("volume", 0.85f).coerceIn(0f, 1f)) }
     var sustainDown by remember { mutableStateOf(false) }
@@ -593,7 +597,7 @@ private fun SecondIndependentKeyboardModal(
     var delay by remember { mutableFloatStateOf(0.20f) }
     var chorus by remember { mutableFloatStateOf(0.18f) }
 
-    var whiteKeyCount by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("white_key_count", 14).coerceIn(7, 28)) }
+    var whiteKeyCount by remember(secondKeyboardPrefs) { mutableIntStateOf(7) }
     var octaveShift by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("octave_shift", 0).coerceIn(-2, 2)) }
     var keyHeightDp by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("key_height_dp", 148).coerceIn(80, 240)) }
     var keyboardOffsetX by remember(secondKeyboardPrefs) {
@@ -618,12 +622,15 @@ private fun SecondIndependentKeyboardModal(
     }
 
     val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
+    fun adjustedNote(note: Int) = (note + transposeSemitones).coerceIn(0, 127)
 
-    LaunchedEffect(vol, releaseSeconds, whiteKeyCount, octaveShift, keyHeightDp, keyFormat, keyboardOffsetX, keyboardOffsetY) {
+    LaunchedEffect(vol, releaseSeconds, octaveShift, keyHeightDp, keyFormat, keyboardOffsetX, keyboardOffsetY, transposeSemitones, fixedNote) {
         secondKeyboardPrefs.edit()
             .putFloat("volume", vol)
             .putFloat("release_seconds", releaseSeconds)
-            .putInt("white_key_count", whiteKeyCount)
+            .putInt("white_key_count", 7)
+            .putInt("transpose_semitones", transposeSemitones)
+            .putBoolean("fixed_note", fixedNote)
             .putInt("octave_shift", octaveShift)
             .putInt("key_height_dp", keyHeightDp)
             .putFloat("position_x_dp", keyboardOffsetX)
@@ -667,6 +674,7 @@ private fun SecondIndependentKeyboardModal(
         onDispose {
             onChangeIndependentSustain(false)
             onChangeIndependentPitchBend(0f)
+            if (latchedNote >= 0) onReleaseIndependentNote(latchedNote)
         }
     }
 
@@ -731,110 +739,55 @@ private fun SecondIndependentKeyboardModal(
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(palette.surface.copy(alpha = 0.94f))
-                        .border(1.dp, palette.accentPrimary.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .background(palette.surface.copy(alpha = 0.96f))
+                        .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .padding(start = 11.dp, end = 5.dp, top = 7.dp, bottom = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(palette.accentActive.copy(alpha = 0.18f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "INDEPENDENTE (SEM MIDI)",
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    color = palette.accentActive,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 8.sp
-                                )
-                            }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Box(Modifier.clip(RoundedCornerShape(5.dp))
+                            .background(palette.accentActive.copy(alpha = 0.18f))
+                            .padding(horizontal = 6.dp, vertical = 3.dp)) {
+                            Text("INDEPENDENTE (SEM MIDI)", color = palette.accentActive,
+                                fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1, softWrap = false)
                         }
-                        Text(
-                            text = "Timbre ativo: $selectedToneName [$selectedToneFormat]",
-                            color = palette.textPrimary,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text("$selectedToneName [$selectedToneFormat]", color = palette.textPrimary,
+                            fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-
-                    IconButton(modifier = Modifier.expandOnPress(), onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Fechar Segundo Teclado",
-                            tint = palette.textPrimary
-                        )
+                    Box(Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(palette.accentPrimary)
+                        .clickable { showTonePicker = !showTonePicker }
+                        .padding(horizontal = 11.dp, vertical = 9.dp)) {
+                        Text(if (showTonePicker) "Fechar Timbre" else "Abrir Timbre",
+                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1)
+                    }
+                    IconButton(modifier = Modifier.size(34.dp).expandOnPress(), onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Fechar Segundo Teclado", tint = palette.textPrimary)
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        Box(Modifier.clip(RoundedCornerShape(7.dp))
                             .background(palette.surfaceElevated)
-                            .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
-                            .clickable { showTonePicker = !showTonePicker }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = if (showTonePicker) "Fechar Timbres" else "Escolher Timbre (${toneLibrary.size})",
-                            color = palette.accentPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.accentPrimary)
-                            .clickable { onImportSingleFile() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("Importar Arquivo", color = palette.background, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.accentActive)
-                            .clickable { onImportFolder() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("Importar Pasta", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                    }
-
-                    KeyFormat.entries.forEach { fmt ->
-                        val active = keyFormat == fmt
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) palette.accentPrimary else palette.surface)
-                                .border(1.dp, if (active) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
-                                .clickable { keyFormat = fmt }
-                                .padding(horizontal = 9.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = fmt.label,
-                                color = if (active) Color.White else palette.textSecondary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp
-                            )
+                            .border(1.dp, palette.border, RoundedCornerShape(7.dp))
+                            .clickable { showImportThemeMenu = true }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)) {
+                            Text("Importar / Temas...", color = palette.textSecondary, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                        }
+                        DropdownMenu(expanded = showImportThemeMenu, onDismissRequest = { showImportThemeMenu = false }) {
+                            DropdownMenuItem(text = { Text("Importar Arquivo") }, onClick = { showImportThemeMenu = false; onImportSingleFile() })
+                            DropdownMenuItem(text = { Text("Importar Pasta") }, onClick = { showImportThemeMenu = false; onImportFolder() })
+                            DropdownMenuItem(text = { Text("Formato visual do teclado") }, onClick = { showImportThemeMenu = false })
+                            KeyFormat.entries.forEach { fmt ->
+                                DropdownMenuItem(text = { Text("${if (keyFormat == fmt) "✓ " else ""}${fmt.label}") },
+                                    onClick = { keyFormat = fmt; showImportThemeMenu = false })
+                            }
+                            DropdownMenuItem(text = { Text(if (keyboardMoveMode) "Concluir movimento" else "Mover teclado") },
+                                onClick = { keyboardMoveMode = !keyboardMoveMode; showImportThemeMenu = false })
                         }
                     }
                 }
@@ -910,152 +863,54 @@ private fun SecondIndependentKeyboardModal(
                 }
 
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = palette.surface.copy(alpha = 0.92f)),
+                    colors = CardDefaults.cardColors(containerColor = palette.surface.copy(alpha = 0.94f)),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            ConsoleKnob(
-                                label = "VOL",
-                                value = vol,
-                                accentColor = palette.accentPrimary,
-                                palette = palette,
-                                size = 38.dp,
-                                valueText = "${(vol * 100).roundToInt()}%",
-                                onValueChange = { vol = it }
-                            )
-                            Text("VOLUME", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            ConsoleKnob(label = "VOL", value = vol, accentColor = palette.accentPrimary,
+                                palette = palette, size = 34.dp, valueText = "${(vol * 100).roundToInt()}%",
+                                onValueChange = { vol = it })
+                            Text("VOL", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            ConsoleKnob(
-                                label = "REL",
-                                value = (releaseSeconds / 5f).coerceIn(0f, 1f),
-                                accentColor = palette.accentPrimary,
-                                palette = palette,
-                                size = 38.dp,
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            ConsoleKnob(label = "REL", value = (releaseSeconds / 5f).coerceIn(0f, 1f),
+                                accentColor = palette.accentPrimary, palette = palette, size = 34.dp,
                                 valueText = if (releaseSeconds <= 0.001f) "AUTO" else String.format(java.util.Locale.US, "%.2fs", releaseSeconds),
-                                onValueChange = { releaseSeconds = if (it <= 0.01f) 0f else (it * 5f).coerceIn(0.05f, 5f) }
-                            )
-                            Text("RELEASE", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                onValueChange = { releaseSeconds = if (it <= 0.01f) 0f else (it * 5f).coerceIn(0.05f, 5f) })
+                            Text("REL", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (sustainDown) palette.accentActive else palette.surface)
-                                .clickable { sustainDown = !sustainDown }
-                                .padding(horizontal = 8.dp, vertical = 5.dp)
-                        ) {
-                            Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN OFF", color = if (sustainDown) Color.Black else palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Box(Modifier.weight(1.15f).clip(RoundedCornerShape(8.dp))
+                            .background(if (sustainDown) palette.accentActive else palette.surfaceElevated)
+                            .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                            .clickable { sustainDown = !sustainDown }
+                            .padding(horizontal = 2.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+                            Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN", color = if (sustainDown) Color.Black else palette.textPrimary,
+                                fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
-                        listOf(-2f, 0f, 2f).forEach { bend ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (pitchBend == bend) palette.accentPrimary else palette.surface)
-                                    .clickable { pitchBend = bend }
-                                    .padding(horizontal = 7.dp, vertical = 5.dp)
-                            ) {
-                                Text(when (bend) { -2f -> "BEND -"; 0f -> "BEND 0"; else -> "BEND +" }, color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1.55f), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("BEND", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                listOf(-2f, 0f, 2f).forEach { bend ->
+                                    Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                        .background(if (pitchBend == bend) palette.accentPrimary else palette.surfaceElevated)
+                                        .clickable { pitchBend = bend }.padding(vertical = 10.dp),
+                                        contentAlignment = Alignment.Center) {
+                                        Text(when (bend) { -2f -> "−"; 0f -> "0"; else -> "+" },
+                                            color = if (pitchBend == bend) Color.White else palette.textPrimary,
+                                            fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(palette.surface)
-                            .clickable { whiteKeyCount = (whiteKeyCount - 2).coerceAtLeast(7) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Menos Teclas", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        text = "$whiteKeyCount teclas",
-                        color = palette.accentPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(palette.surface)
-                            .clickable { whiteKeyCount = (whiteKeyCount + 2).coerceAtMost(28) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Mais Teclas", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(palette.surface)
-                            .clickable { keyHeightDp = (keyHeightDp - 16).coerceAtLeast(90) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Altura -", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(palette.surface)
-                            .clickable { keyHeightDp = (keyHeightDp + 16).coerceAtMost(240) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("Altura +", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(palette.surface)
-                            .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("-1 OIT", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(palette.surface)
-                            .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Text("+1 OIT", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(if (keyboardMoveMode) palette.accentPrimary else palette.surfaceElevated)
-                            .border(
-                                1.dp,
-                                palette.accentPrimary.copy(alpha = if (keyboardMoveMode) 1f else 0.55f),
-                                RoundedCornerShape(7.dp)
-                            )
-                            .clickable { keyboardMoveMode = !keyboardMoveMode }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = if (keyboardMoveMode) "CONCLUIR" else "MOVER",
-                            color = if (keyboardMoveMode) Color(0xFF061018) else palette.textPrimary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
 
@@ -1078,13 +933,21 @@ private fun SecondIndependentKeyboardModal(
                     ) {
                         CustomizablePianoKeyboard(
                             onNoteOn = { note, vel ->
+                                val outputNote = adjustedNote(note)
                                 val scaledVel = (vel * vol).roundToInt().coerceIn(1, 127)
-                                onTriggerIndependentNote(note, scaledVel, selectedToneName)
+                                if (fixedNote) {
+                                    if (latchedNote >= 0 && latchedNote != outputNote) onReleaseIndependentNote(latchedNote)
+                                    latchedNote = outputNote
+                                }
+                                onTriggerIndependentNote(outputNote, scaledVel, selectedToneName)
                             },
-                            onNoteOff = { note -> onReleaseIndependentNote(note) },
+                            onNoteOff = { note ->
+                                val outputNote = adjustedNote(note)
+                                if (!fixedNote || latchedNote != outputNote) onReleaseIndependentNote(outputNote)
+                            },
                             height = (keyHeightDp - 10).coerceAtLeast(70).dp,
                             startNote = startNote,
-                            whiteKeyCount = whiteKeyCount,
+                            whiteKeyCount = 7,
                             keyFormat = keyFormat,
                             accentColor = palette.accentPrimary,
                             palette = palette,
@@ -1104,6 +967,50 @@ private fun SecondIndependentKeyboardModal(
                                 .fillMaxWidth(0.90f)
                                 .offset(x = keyboardOffsetX.dp, y = keyboardOffsetY.dp)
                         )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.surface)
+                        .border(1.dp, palette.border, RoundedCornerShape(9.dp))
+                        .padding(horizontal = 5.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(palette.surfaceElevated)
+                        .clickable { octaveShift = (octaveShift - 1).coerceIn(-2, 2) }.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text("−1 OIT", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(palette.surfaceElevated)
+                        .clickable { octaveShift = (octaveShift + 1).coerceIn(-2, 2) }.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text("+1 OIT", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                    Column(Modifier.weight(1.55f), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("TRANSPOSE", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("−", Modifier.clickable { transposeSemitones = (transposeSemitones - 1).coerceIn(-12, 12) },
+                                color = palette.accentPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(transposeSemitones.toString(), color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("+", Modifier.clickable { transposeSemitones = (transposeSemitones + 1).coerceIn(-12, 12) },
+                                color = palette.accentPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Box(Modifier.weight(1.35f).clip(RoundedCornerShape(6.dp))
+                        .background(if (fixedNote) palette.accentActive else palette.surfaceElevated)
+                        .clickable {
+                            fixedNote = !fixedNote
+                            if (!fixedNote && latchedNote >= 0) {
+                                onReleaseIndependentNote(latchedNote)
+                                latchedNote = -1
+                            }
+                        }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Text(if (fixedNote) "NOTA FIXA ON" else "FIXAR NOTA",
+                            color = if (fixedNote) Color.Black else palette.textPrimary,
+                            fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }
