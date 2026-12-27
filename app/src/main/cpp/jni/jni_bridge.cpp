@@ -37,8 +37,8 @@ Java_com_tmteclas_app_AudioBridge_nativeListSoundFontPresets(
     for (int i = 0; i < count; ++i) {
         const char* rawName = tsf_get_presetname(font, i);
         const std::string name = rawName != nullptr ? rawName : "Preset " + std::to_string(i + 1);
-        const std::string entry = std::to_string(tsf_get_presetbank(font, i)) + "\\t" +
-            std::to_string(tsf_get_presetnumber(font, i)) + "\\t" + name;
+        const std::string entry = std::to_string(tsf_get_presetbank(font, i)) + "\t" +
+            std::to_string(tsf_get_presetnumber(font, i)) + "\t" + name;
         jstring value = env->NewStringUTF(entry.c_str());
         env->SetObjectArrayElement(result, i, value);
         env->DeleteLocalRef(value);
