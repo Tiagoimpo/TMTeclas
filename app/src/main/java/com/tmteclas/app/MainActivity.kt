@@ -299,6 +299,30 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val tapTempoTimes = remember { mutableListOf<Long>() }
+                var arrangerStyleName by remember { mutableStateOf(arrangerPrefs.getString("style_name", "Meu Arranjo") ?: "Meu Arranjo") }
+                var showArrangerRename by remember { mutableStateOf(false) }
+                var arrangerRenameText by remember { mutableStateOf(arrangerStyleName) }
+                val arrangerSectionSettings = remember(arrangerPrefs) {
+                    androidx.compose.runtime.mutableStateMapOf<ArrangementSection, ArrangerSectionSettings>().apply {
+                        ArrangementSection.entries.forEach { put(it, ArrangerSectionSettings()) }
+                    }
+                }
+                val arrangerExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                    if (uri != null) runCatching {
+                        val json = ArrangerStylePackage(arrangerStyleName, arrangerStyle, arrangerBpm, arrangerSectionSettings.toMap()).toJson()
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
+                    }
+                }
+                val arrangerImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) runCatching {
+                        val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Arquivo vazio")
+                        val imported = ArrangerStylePackage.fromJson(raw)
+                        arrangerStyleName = imported.name
+                        arrangerStyle = imported.style
+                        arrangerBpm = imported.bpm
+                        imported.sections.forEach { (section, settings) -> arrangerSectionSettings[section] = settings }
+                    }.onFailure { android.util.Log.e("TMTECLAS_ARRANGER", "Falha ao importar estilo", it) }
+                }
 
                 LaunchedEffect(Unit) {
                     toneLibrary.clear()
@@ -510,19 +534,21 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(arrangerTracks.toMap()) {
-                    arrangerTracks.forEach { (track, settings) ->
-                        arrangerPrefs.edit()
-                            .putBoolean("${track.name}_enabled", settings.enabled)
-                            .putFloat("${track.name}_volume", settings.volume)
-                            .putString("${track.name}_path", settings.soundFontPath)
-                            .putInt("${track.name}_bank", settings.bank)
-                            .putInt("${track.name}_preset", settings.preset)
-                            .apply()
-                        safeAudio {
-                            AudioBridge.nativeSetLayerEnabled(track.layer, settings.enabled)
-                            AudioBridge.nativeSetLayerVolume(track.layer, settings.volume)
-                            AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath)
-                            AudioBridge.nativeSetLayerBankPreset(track.layer, settings.bank, settings.preset)
+                    withContext(Dispatchers.IO) {
+                        arrangerTracks.forEach { (track, settings) ->
+                            arrangerPrefs.edit()
+                                .putBoolean("${track.name}_enabled", settings.enabled)
+                                .putFloat("${track.name}_volume", settings.volume)
+                                .putString("${track.name}_path", settings.soundFontPath)
+                                .putInt("${track.name}_bank", settings.bank)
+                                .putInt("${track.name}_preset", settings.preset)
+                                .apply()
+                            safeAudio {
+                                AudioBridge.nativeSetLayerEnabled(track.layer, settings.enabled)
+                                AudioBridge.nativeSetLayerVolume(track.layer, settings.volume)
+                                AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath)
+                                AudioBridge.nativeSetLayerBankPreset(track.layer, settings.bank, settings.preset)
+                            }
                         }
                     }
                 }
@@ -653,6 +679,22 @@ class MainActivity : ComponentActivity() {
                                 Text("Limpar e continuar")
                             }
                         }
+                    )
+                }
+
+                if (showArrangerRename) {
+                    AlertDialog(
+                        onDismissRequest = { showArrangerRename = false },
+                        title = { Text("Renomear estilo") },
+                        text = { OutlinedTextField(value = arrangerRenameText, onValueChange = { arrangerRenameText = it.take(48) }, label = { Text("Nome do arranjo") }, singleLine = true) },
+                        confirmButton = {
+                            Button(onClick = {
+                                arrangerStyleName = arrangerRenameText.trim().ifBlank { "Meu Arranjo" }
+                                arrangerPrefs.edit().putString("style_name", arrangerStyleName).apply()
+                                showArrangerRename = false
+                            }) { Text("SALVAR") }
+                        },
+                        dismissButton = { Button(onClick = { showArrangerRename = false }) { Text("CANCELAR") } }
                     )
                 }
 
@@ -810,6 +852,52 @@ class MainActivity : ComponentActivity() {
                                 selectedAudioOutputKey = selectedAudioOutputKey,
                                 audioRouteStatus = audioRouteStatus,
                                 onSelectAudioOutput = { option -> applyAudioOutput(option) },
+                                arrangerUi = ArrangerUiState(
+                                    playing = arrangerPlaying,
+                                    bpm = arrangerBpm,
+                                    style = arrangerStyle,
+                                    section = arrangerSection,
+                                    bar = arrangerBar,
+                                    chord = arrangerChord,
+                                    bassLock = bassLockEnabled
+                                ),
+                                arrangerTracks = arrangerTracks.toMap(),
+                                arrangerSectionSettings = arrangerSectionSettings.toMap(),
+                                onArrangerPlay = { arrangerPlaying = !arrangerPlaying },
+                                onArrangerStyle = { style -> arrangerStyle = style; arrangerBpm = style.defaultBpm },
+                                onArrangerSection = { section -> arrangerSection = section },
+                                onArrangerTempo = { bpm -> arrangerBpm = bpm.coerceIn(40, 220) },
+                                onArrangerBassLock = { enabled -> bassLockEnabled = enabled; chordDetector.bassLock = enabled; arrangerPrefs.edit().putBoolean("bass_lock", enabled).apply() },
+                                onArrangerTrackChange = { track, settings -> arrangerTracks[track] = settings },
+                                onArrangerAssignTone = { track, tone ->
+                                    if (tone != null) {
+                                        val current = arrangerTracks[track] ?: ArrangerTrackSettings()
+                                        arrangerTracks[track] = current.copy(soundFontPath = tone.internalPath, enabled = true)
+                                    }
+                                },
+                                onArrangerSectionSettings = { section, settings -> arrangerSectionSettings[section] = settings.normalized() },
+                                onArrangerTapTempo = {
+                                    val now = System.currentTimeMillis()
+                                    tapTempoTimes.add(now)
+                                    while (tapTempoTimes.size > 7) tapTempoTimes.removeAt(0)
+                                    arrangerEngine.tapTempo(tapTempoTimes.zipWithNext { a, b -> b - a })?.let { arrangerBpm = it }
+                                },
+                                onArrangerSaveStyle = {
+                                    arrangerPrefs.edit()
+                                        .putString("saved_style", ArrangerStylePackage(arrangerStyleName, arrangerStyle, arrangerBpm, arrangerSectionSettings.toMap()).toJson())
+                                        .putString("style_name", arrangerStyleName)
+                                        .apply()
+                                },
+                                onArrangerDuplicateStyle = {
+                                    arrangerStyleName = "${arrangerStyleName} - cópia".take(48)
+                                    arrangerPrefs.edit()
+                                        .putString("style_name", arrangerStyleName)
+                                        .putString("saved_style", ArrangerStylePackage(arrangerStyleName, arrangerStyle, arrangerBpm, arrangerSectionSettings.toMap()).toJson())
+                                        .apply()
+                                },
+                                onArrangerRenameStyle = { arrangerRenameText = arrangerStyleName; showArrangerRename = true },
+                                onArrangerExportStyle = { arrangerExportLauncher.launch("${arrangerStyleName.replace(Regex("[^A-Za-z0-9_-]"), "_")}.tmarranger.json") },
+                                onArrangerImportStyle = { arrangerImportLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream")) }
                         )
                     }
                 }
