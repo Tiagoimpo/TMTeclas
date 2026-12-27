@@ -951,7 +951,7 @@ private fun SecondIndependentKeyboardModal(
                                     Text("USAR", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
+                            items(toneLibrary, key = { it.id }) { tone ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1244,6 +1244,32 @@ private fun TmTimbresConfigSheet(
             .thenBy { it.bank }
             .thenBy { it.program }
     )
+    var expandedSoundFontPath by remember { mutableStateOf<String?>(null) }
+    val soundFontGroups = allLibraryTones.groupBy { it.internalPath }
+    val visibleLibraryTones = if (expandedSoundFontPath != null) {
+        val selectedGroup = soundFontGroups[expandedSoundFontPath].orEmpty()
+        val first = selectedGroup.firstOrNull()
+        if (first == null) allLibraryTones else listOf(
+            first.copy(
+                id = "group:" + first.internalPath,
+                displayName = "← " + first.sourceName.ifBlank { first.displayName },
+                format = "VOLTAR • " + selectedGroup.size + " instrumentos",
+                bank = -2,
+                program = -2
+            )
+        ) + selectedGroup
+    } else {
+        soundFontGroups.values.map { group ->
+            val first = group.first()
+            if (group.size > 1) first.copy(
+                id = "group:" + first.internalPath,
+                displayName = first.sourceName.ifBlank { first.displayName },
+                format = "SF2 • " + group.size + " instrumentos",
+                bank = -2,
+                program = -2
+            ) else first
+        }.sortedBy { it.displayName.lowercase() }
+    }
     val internalBaseTone = ImportedToneItem(
         id = "internal:sinus-base",
         displayName = "Sinus / Base",
@@ -1366,9 +1392,12 @@ private fun TmTimbresConfigSheet(
                                     .padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.MusicNote, contentDescription = null,
-                                    tint = if (selected) palette.accentActive else palette.accentPrimary,
-                                    modifier = Modifier.size(14.dp))
+                                Icon(
+                                    if (isSoundFontGroup) Icons.Default.FolderOpen else Icons.Default.MusicNote,
+                                    contentDescription = null,
+                                    tint = if (selected || isSoundFontGroup) palette.accentActive else palette.accentPrimary,
+                                    modifier = Modifier.size(14.dp)
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Text("Sinus / Base (Interno)", color = palette.textPrimary,
                                     fontWeight = FontWeight.SemiBold, fontSize = 9.sp,
@@ -1383,15 +1412,23 @@ private fun TmTimbresConfigSheet(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
                             }
                         }
-                        gridItems(allLibraryTones, key = { it.id }) { item ->
-                            val selected = activeSlot.soundPath == item.internalPath &&
+                        gridItems(visibleLibraryTones, key = { it.id }) { item ->
+                            val isSoundFontGroup = item.bank == -2 && item.program == -2
+                            val selected = !isSoundFontGroup && activeSlot.soundPath == item.internalPath &&
                                 activeSlot.soundName == "${item.displayName} (${item.format})"
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(if (selected) palette.surfaceElevated else palette.background)
                                     .border(1.dp, if (selected) palette.accentActive else palette.border, RoundedCornerShape(7.dp))
-                                    .clickable { handleLibraryToneTap(item) }
+                                    .clickable {
+                                        if (isSoundFontGroup) {
+                                            expandedSoundFontPath = if (expandedSoundFontPath == item.internalPath) null else item.internalPath
+                                            lastTappedToneId = null
+                                        } else {
+                                            handleLibraryToneTap(item)
+                                        }
+                                    }
                                     .padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1417,7 +1454,8 @@ private fun TmTimbresConfigSheet(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                if (selected) Text("ATIVO", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                if (isSoundFontGroup) Text("ABRIR", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                else if (selected) Text("ATIVO", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
