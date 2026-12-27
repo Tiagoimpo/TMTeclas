@@ -1247,7 +1247,7 @@ private fun TmTimbresConfigSheet(
     var expandedSoundFontPath by remember { mutableStateOf<String?>(null) }
     val soundFontGroups = allLibraryTones.groupBy { it.internalPath }
     val visibleLibraryTones = if (expandedSoundFontPath != null) {
-        val selectedGroup = soundFontGroups[expandedSoundFontPath].orEmpty()
+        val selectedGroup = expandedSoundFontPath?.let { soundFontGroups[it] }.orEmpty()
         val first = selectedGroup.firstOrNull()
         if (first == null) allLibraryTones else listOf(
             first.copy(
