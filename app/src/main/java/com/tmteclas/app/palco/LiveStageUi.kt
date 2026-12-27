@@ -597,7 +597,6 @@ private fun SecondIndependentKeyboardModal(
     var delay by remember { mutableFloatStateOf(0.20f) }
     var chorus by remember { mutableFloatStateOf(0.18f) }
 
-    var whiteKeyCount by remember(secondKeyboardPrefs) { mutableIntStateOf(7) }
     var octaveShift by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("octave_shift", 0).coerceIn(-2, 2)) }
     var keyHeightDp by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("key_height_dp", 148).coerceIn(80, 240)) }
     var keyboardOffsetX by remember(secondKeyboardPrefs) {
@@ -628,7 +627,6 @@ private fun SecondIndependentKeyboardModal(
         secondKeyboardPrefs.edit()
             .putFloat("volume", vol)
             .putFloat("release_seconds", releaseSeconds)
-            .putInt("white_key_count", 7)
             .putInt("transpose_semitones", transposeSemitones)
             .putBoolean("fixed_note", fixedNote)
             .putInt("octave_shift", octaveShift)
@@ -919,6 +917,7 @@ private fun SecondIndependentKeyboardModal(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    Text("C3–B3", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     if (keyboardMoveMode) {
                         Text(
                             text = "TOQUE E ARRASTE O TECLADO PARA POSICIONAR",
