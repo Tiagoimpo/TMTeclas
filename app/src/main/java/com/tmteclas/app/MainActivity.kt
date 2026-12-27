@@ -291,7 +291,7 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.runtime.mutableStateMapOf<ArrangerTrack, ArrangerTrackSettings>().apply {
                         ArrangerTrack.entries.forEach { track ->
                             put(track, ArrangerTrackSettings(
-                                enabled = arrangerPrefs.getBoolean("${track.name}_enabled", false),
+                                enabled = arrangerPrefs.getBoolean("${track.name}_enabled", track == ArrangerTrack.DRUMS),
                                 volume = arrangerPrefs.getFloat("${track.name}_volume", 0.8f).coerceIn(0f, 1f),
                                 soundFontPath = arrangerPrefs.getString("${track.name}_path", "") ?: "",
                                 bank = arrangerPrefs.getInt("${track.name}_bank", 0),
@@ -617,7 +617,7 @@ class MainActivity : ComponentActivity() {
                                     stepEvents.forEach { event ->
                                         val track = event.role.track()
                                         val settings = activeTracks[track] ?: return@forEach
-                                        if (!settings.enabled || settings.soundFontPath.isBlank()) return@forEach
+                                        if (!settings.enabled || (settings.soundFontPath.isBlank() && track != ArrangerTrack.DRUMS)) return@forEach
                                         val velocity = (event.velocity * settings.volume).toInt().coerceIn(1, 127)
                                         AudioBridge.nativeNoteOn(track.layer, event.midiNote, velocity)
                                         midiManager.sendNoteOn(event.midiNote, velocity, track.midiChannel)
