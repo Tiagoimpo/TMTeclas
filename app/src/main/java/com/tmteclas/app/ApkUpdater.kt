@@ -40,7 +40,7 @@ object ApkUpdater {
             connectTimeout = 10000
             readTimeout = 15000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "TMTeclas-Android-Updater")
+            setRequestProperty("User-Agent", "TeclasAoSenhor-Android-Updater")
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
         }
         try {
@@ -95,7 +95,7 @@ object ApkUpdater {
             ?: context.externalCacheDir
             ?: throw IOException("O armazenamento externo do app está indisponível.")
         if (!directory.exists() && !directory.mkdirs()) throw IOException("Não foi possível criar a pasta de atualização.")
-        val output = File(directory, "TMTeclas-build-${version.versionCode}.apk")
+        val output = File(directory, "TeclasAoSenhor-build-${version.versionCode}.apk")
         val partial = File(directory, output.name + ".part")
         output.delete()
         partial.delete()
@@ -105,8 +105,8 @@ object ApkUpdater {
         var completed = false
         try {
             val request = DownloadManager.Request(Uri.parse(version.apkUrl))
-                .setTitle("TM TECLAS — build ${version.versionCode}")
-                .setDescription("Baixando atualização do aplicativo")
+                .setTitle("Teclas ao Senhor — build ${version.versionCode}")
+                .setDescription("Baixando atualização do Teclas ao Senhor")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationUri(Uri.fromFile(partial))
                 .setAllowedOverMetered(true)
