@@ -769,3 +769,18 @@ Pedido e implementação:
 - [ ] Testar simultaneamente o Segundo Teclado, os oito canais principais e o Novation Launchkey MK4; confirmar áudio estável e que o segundo teclado continua sem receber MIDI externo.
 
 **Status:** refatoração enviada à branch `melhorias/audio-midi-completo`; aguardando build verde e validação física. Não marcar como concluído antes dessas verificações.
+
+## Pedido 010 — Knobs rotativos LED nos canais CH 1–CH 8 — 27/12/2026
+
+- [x] Substituído o fader vertical dos oito canais da tela principal por knob rotativo estilo workstation, com topo mate grafite e sem acabamento metálico escovado.
+- [x] Anel LED verde #19C37D acompanha o volume nos canais ON; canais MUTE exibem anel discreto/apagado.
+- [x] Indicador central ciano #25B8E6, fundo grafite e cartões existentes preservados.
+- [x] Mantidos teclado superior, mini-visores OLED com instrumento/percentagem, botões ON/MUTE, coluna MASTER e atalho 2º.
+- [x] Arraste rotativo processado na UI com emissão de atualização limitada a aproximadamente 16 ms; nenhuma rotina de controle foi movida para a thread de áudio.
+- [x] Alteração limitada à UI em `LiveStageUi.kt`; callbacks existentes de volume por canal continuam alimentando Oboe/TinySoundFont e MIDI/CC do Launchkey MK4. Nenhuma alteração no motor de áudio, arranger ou protocolo SysEx.
+- [ ] Confirmar compilação Debug APK verde no GitHub Actions.
+- [ ] Testar no aparelho: precisão/suavidade dos knobs, leitura percentual, estados ON/MUTE, ausência de cortes laterais em retrato/paisagem e resposta simultânea do OLED Launchkey MK4.
+- [ ] Teste prolongado de notas/sustain, arranger Gospel Atual, SysEx e estabilidade de áudio ao movimentar vários knobs.
+
+**Status:** knobs implementados e enviados à branch `melhorias/audio-midi-completo`; aguardando build verde e validação física.
+
