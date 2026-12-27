@@ -166,7 +166,7 @@ object SoundBankLoader {
                     }
                 }
                 presets.mapNotNull { entry ->
-                    val fields = entry.split('\\t', limit = 3)
+                    val fields = entry.split('\t', limit = 3)
                     if (fields.size < 3) return@mapNotNull null
                     val bank = fields[0].toIntOrNull() ?: return@mapNotNull null
                     val program = fields[1].toIntOrNull() ?: return@mapNotNull null
