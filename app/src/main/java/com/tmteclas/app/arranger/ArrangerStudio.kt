@@ -24,7 +24,7 @@ data class ArrangerUiState(
 )
 
 data class ArrangerTrackSettings(
-    val enabled: Boolean = true,
+    val enabled: Boolean = false,
     val volume: Float = 0.8f,
     val soundFontPath: String = "",
     val bank: Int = 0,
