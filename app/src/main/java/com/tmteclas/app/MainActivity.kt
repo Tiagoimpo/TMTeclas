@@ -588,6 +588,7 @@ class MainActivity : ComponentActivity() {
                             val chord = withContext(Dispatchers.Default) { chordDetector.current() }
                             arrangerChord = chord?.displayName ?: "—"
                             val sectionConfig = (arrangerSectionSettings[arrangerSection] ?: ArrangerSectionSettings()).normalized()
+                            engine.setAutoFillBars(sectionConfig.bars)
                             val events = withContext(Dispatchers.Default) {
                                 engine.generateBar(chord, currentBar.toInt()).filter { event ->
                                     val essential = event.role == com.tmteclas.app.arranger.ArrangerEvent.Role.BASS ||
