@@ -12,7 +12,7 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 006 | 26/12/2026 | Reforçar a reconexão MIDI: impedir callbacks assíncronos antigos de reabrirem dispositivos removidos, evitar registros duplicados e fechar portas/dispositivos ao desconectar. | Concluído — build Debug APK aprovado no run 51879404100 (run 581), SHA 203415d; artefato TMTeclas-debug-apk ID 17885575811. |
 | 007 | 26/12/2026 | Permitir escolher explicitamente qual equipamento MIDI usar quando houver vários dispositivos conectados, mantendo a opção automática. | Build Debug APK aprovado no run 51879724315 (run 587), SHA 03b44557; artefato TMTeclas-debug-apk ID 17885645241. Implementação e compilação concluídas; falta validação física com múltiplos equipamentos. |
 | 008 | 26/12/2026 | Corrigir regressão visual do PALCO: retirar bloco SLOT/Timbre/transpose intermediário, compactar MASTER em knob, ampliar faders e evitar corte lateral; remover timbres fictícios nos slots vazios; persistir sessão; centralizar Home com toggle; corrigir URL de atualização HTTP 404. | Implementações compiladas com sucesso no run 596, commit `6eea3e4fe132ecd4d92de4c39f124b4b8c8ca0d4`, artefato `TMTeclas-debug-apk` ID `17885971994` e release `tmteclas-build-596`. Pendente somente validação visual/física no aparelho, restauração real da sessão e teste do atualizador. |
-| 011 | 26/12/2026 | Integrar o Arranger Gospel Atual ao áudio: detecção de acordes, baixo com glide/portamento, bateria com padrões e viradas, PAD, canais/timbres/volumes independentes e controles de execução. | Em análise — motor de geração Kotlin existente; integração de áudio, alocação de canais e interface ainda pendentes. |
+| 011 | 26/12/2026 | Integrar e expandir o Arranjador Inteligente: seis pistas independentes, detecção de acordes/inversões/extensões/Bass Lock, estilos Gospel, seções, Tap Tempo, editor de estilos e sincronização OLED. | Implementação inicial enviada; build e validação física pendentes. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -812,3 +812,32 @@ Pedido e implementação:
 **Primeiro passo de implementação:** canais internos 10 (baixo), 11 (bateria) e 12 (PAD) reservados em `EngineCore.h`, elevando `kMaxLayers` de 10 para 13. `OboeAudioStream` inicializa esses três canais desativados, com volume próprio inicial, sem alterar os índices 0–9. Commits: `d280161f96dba523f69d78029ff9929ddb638f2a` e `54907de84538734fb1d5af24de67cc115b363b31`. Build GitHub Actions run `52034642377` (run 746) está pendente; nenhum checklist de implementação foi marcado como concluído.
 
 **Regra de segurança:** não modificar o comportamento aprovado dos layers 0–9, o roteamento MIDI externo ou a qualidade atual do áudio. Novos canais devem ser aditivos e isolados. A geração de padrões e o agendamento ficam fora do callback de áudio. Nenhum item de implementação será marcado como concluído antes do commit e build verde; testes físicos permanecem pendentes até confirmação do usuário.
+
+
+## Pedido 011 — Arranjador Inteligente: primeira integração
+
+**Implementado nesta etapa**
+- Canais internos exclusivos ampliados para seis pistas sem alterar os canais 0–9: baixo 10, bateria 11, PAD 12, Guitar/Arp 13, Keys 14 e Percussão 15. kMaxLayers=16.
+- Pistas começam silenciadas; volume, mute, caminho SF2 e banco/programa são independentes. A carga de SF2 é feita em Dispatchers.IO, nunca na callback Oboe.
+- IntelligentChordDetector: zona MIDI, janela de liberação, acordes maiores/menores/suspensos/diminutos/aumentados, inversões, acordes com sétima e extensões 6/add9/add11/9/11/13; Bass Lock mantém a nota mais grave como baixo.
+- Geração por estilo para baixo, bateria, PAD, Guitar/Arp, Keys e percussão; variações de velocity, viradas, seções e transição por compassos.
+- Scheduler Kotlin executa em coroutine/worker, fora da callback Oboe; envia notas ao áudio nativo e MIDI OUT nos canais 11–16. OLED Launchkey recebe estilo, acorde e compasso com o atualizador existente.
+- Menu PALCO > ARRANJADOR com Play/Stop, BPM, Tap Tempo, Bass Lock, seleção de estilo e seção, volume/mute e seleção de timbre SF2 por pista.
+- Editor por seção com compassos, densidade, swing, kit e preset de baixo; salvar, duplicar, renomear, importar e exportar pacote JSON .tmarranger.json.
+
+**Arquivos alterados**
+- app/src/main/cpp/core/EngineCore.h
+- app/src/main/cpp/audio/OboeAudioStream.h
+- app/src/main/java/com/tmteclas/app/arranger/GospelArrangerEngine.kt
+- app/src/main/java/com/tmteclas/app/arranger/ArrangerStudio.kt
+- app/src/main/java/com/tmteclas/app/MainActivity.kt
+- app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt
+
+**Limitações ainda pendentes de validação**
+- O banco SF2 de cada pista deve ser atribuído no painel; sem timbre atribuído a pista permanece sem som.
+- Testar em Launchkey MK4 físico, incluindo os canais 11–16, CC7/CC11/CC80 e atualização OLED.
+- Confirmar sincronismo de seções, Tap Tempo, áudio simultâneo e ausência de glitches em aparelhos reais.
+- Portamento/glide contínuo do baixo e fallback dedicado de bateria acústica ainda precisam de implementação/validação específica.
+- Nenhum teste físico foi presumido.
+
+**Commits desta etapa:** 7b3b815, 86d394c, d36a40b, 748c56f, 0cab604, 6d418f2, 23e8057, 05c4105, 7c8a887, e9d646a.
