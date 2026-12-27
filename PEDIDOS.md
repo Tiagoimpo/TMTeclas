@@ -14,6 +14,7 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 008 | 26/12/2026 | Corrigir regressão visual do PALCO: retirar bloco SLOT/Timbre/transpose intermediário, compactar MASTER em knob, ampliar faders e evitar corte lateral; remover timbres fictícios nos slots vazios; persistir sessão; centralizar Home com toggle; corrigir URL de atualização HTTP 404. | Implementações compiladas com sucesso no run 596, commit `6eea3e4fe132ecd4d92de4c39f124b4b8c8ca0d4`, artefato `TMTeclas-debug-apk` ID `17885971994` e release `tmteclas-build-596`. Pendente somente validação visual/física no aparelho, restauração real da sessão e teste do atualizador. |
 | 011 | 26/12/2026 | Integrar e expandir o Arranjador Inteligente: seis pistas independentes, detecção de acordes/inversões/extensões/Bass Lock, estilos Gospel, seções, Tap Tempo, editor de estilos e sincronização OLED. | Implementação inicial enviada; build e validação física pendentes. |
 | 013 | 27/12/2026 | Limpar a tela de performance e concentrar navegação, temas, status MIDI, atualização e pausa no menu Home integrado à coluna MASTER. | Em implementação — alterações de UI enviadas; aguardando build verde e validação no aparelho. |
+| 014 | 27/12/2026 | Refatorar o modal PALCO OLED • CANAL X para hub radial com núcleo de instrumento central clicável, knobs Montage de VOLUME/PAN e ações compactas na base. | Em implementação — UI enviada; aguardando build verde e validação física. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -910,3 +911,27 @@ Pedido e implementação:
 - [ ] Validar no aparelho que o MASTER, CH 1–CH 8, MUTE/ON, áudio e MIDI continuam funcionando sem alteração.
 
 **Status:** interface refatorada e enviada à branch de desenvolvimento. A compilação e a validação física ainda são obrigatórias; não marcar como concluído antes dessas etapas.
+
+
+## Pedido 014 — Modal OLED radial / hub centrado — 27/12/2026
+
+### Requisitos
+- Núcleo do instrumento maior e no centro absoluto do cartão, com anel iluminado, ícone, nome do timbre e metadados do canal integrados.
+- Toque no núcleo abre diretamente a biblioteca de timbres.
+- Knob radial iluminado de VOLUME em uma lateral, com leitura percentual/dB próxima.
+- Knob radial iluminado de PAN na lateral oposta, com leitura L/C/R próxima.
+- Conexões visuais sutis entre núcleo e knobs, usando a paleta OLED.
+- TIMBRE/BIBLIOTECA, MUTE, SOLO e FX agrupados compactamente na base.
+- Preservar os callbacks e o comportamento existente de volume, PAN, biblioteca, MUTE, SOLO e FX; não alterar áudio, MIDI, estado de canais nem MASTER.
+
+### Implementação enviada
+- [x] Substituído o layout vertical por composição radial com VOLUME à esquerda, instrumento central e PAN à direita.
+- [x] Criado knob Montage com arco iluminado, indicador e interação por toque/arraste.
+- [x] Integrados ícone, nome do timbre e metadados CH/F/ON no núcleo clicável.
+- [x] Toque no núcleo e botão TIMBRE/BIBLIOTECA acionam o callback existente de troca de timbre.
+- [x] Mantidas as quatro ações na base em grade 2 × 2.
+- [x] Alteração restrita a `app/src/main/java/com/tmteclas/app/ChannelOledComponents.kt`; nenhum código de áudio, MIDI, JNI, Oboe, TinySoundFont ou MASTER foi alterado.
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Validar visualmente dimensões e simetria em retrato/paisagem e testar knobs/callbacks no aparelho.
+
+**Status:** refatoração visual enviada; compilação e validação física pendentes.
