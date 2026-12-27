@@ -931,7 +931,7 @@ Pedido e implementação:
 - [x] Toque no núcleo e botão TIMBRE/BIBLIOTECA acionam o callback existente de troca de timbre.
 - [x] Mantidas as quatro ações na base em grade 2 × 2.
 - [x] Alteração restrita a `app/src/main/java/com/tmteclas/app/ChannelOledComponents.kt`; nenhum código de áudio, MIDI, JNI, Oboe, TinySoundFont ou MASTER foi alterado.
-- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [x] Confirmar build Debug APK verde no GitHub Actions — Build #804, run 52129247935, conclusão success.
 - [ ] Validar visualmente dimensões e simetria em retrato/paisagem e testar knobs/callbacks no aparelho.
 
 **Status:** refatoração visual enviada; compilação e validação física pendentes.
@@ -1041,4 +1041,4 @@ Pedido e implementação:
 - [ ] Validar em aparelho landscape: leitura VOL/REL sem duplicação, botão Importar / Temas inteiro e alinhado, barra inferior sem clipping.
 - [ ] Confirmar que o teclado continua tocável e testar sustain, pitch bend, oitavas, transpose, nota fixa e áudio.
 
-**Status:** alterações enviadas à branch de desenvolvimento; build e validação física pendentes. Não marcar como concluído antes da confirmação no aparelho.
+**Status:** implementação enviada e Build #804 concluído com sucesso; validação física ainda pendente. Não marcar como concluído antes da confirmação no aparelho.
