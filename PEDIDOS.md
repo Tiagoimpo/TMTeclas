@@ -1228,3 +1228,26 @@ Pedido e implementação:
 - [ ] Testar separadamente os oito knobs, MASTER e volume do Segundo Teclado.
 
 **Status:** implementação enviada à branch de desenvolvimento. Aguardando build verde e validação física com o controlador MIDI. A captura de eventos MIDI depende de um controlador conectado e reconhecido pelo aplicativo.
+
+
+## Pedido 026 — Biblioteca permanente, restauração da última cena e tela exclusiva de timbres — 27/12/2026
+
+### Comportamento solicitado
+- Todo SF2 importado deve permanecer armazenado na biblioteca interna do aplicativo; não exigir nova importação ao reiniciar.
+- Ao fechar e abrir o aplicativo, restaurar a última configuração de instrumentos/cena, incluindo os timbres atribuídos aos SLOTs.
+- Ao abrir TIMBRES, mostrar somente a biblioteca e suas funções, sem teclado, knobs, mixer ou elementos do palco.
+- Manter o comportamento existente de duplo toque no mesmo timbre para fechar a biblioteca.
+
+### Auditoria e implementação
+- [x] Confirmado que a biblioteca já copia os arquivos para `filesDir/tmteclas_library`, mantém o índice `library_index.json` e reconstrói a lista a partir dos arquivos internos na inicialização.
+- [x] Corrigida a importação para não sobrescrever arquivos anteriores quando arquivos diferentes têm o mesmo nome; aplica sufixo incremental no destino.
+- [x] Confirmado que a sessão de áudio já persiste os oito SLOTs, caminhos SF2, banco/programa, estado ON/OFF, volume, pan, transposição, SLOT selecionado e volume MASTER em preferências locais; a inicialização tenta restaurar cada SF2 no motor.
+- [x] Biblioteca/configuração passou a ocupar a área inteira disponível; o conteúdo do palco deixa de ser composto enquanto a tela está aberta.
+- [x] Abrir TIMBRES/MIDI/AJUSTES fecha previamente as outras telas sobrepostas para evitar teclado, faders ou módulos aparecendo por trás.
+- [x] Mantido o fechamento por duplo toque no mesmo timbre.
+- [ ] Confirmar build Debug APK verde para este pedido.
+- [ ] Testar importação de dois SF2 com mesmo nome, fechar o app, reiniciar e confirmar que ambos continuam na biblioteca.
+- [ ] Testar restauração dos oito SLOTs, timbres/presets, volumes, pan, transposição e MASTER após encerramento forçado e reabertura.
+- [ ] Testar abertura da biblioteca em retrato e paisagem: somente biblioteca visível; nenhum teclado/knob/mixer; duplo toque fecha e mantém a atribuição escolhida.
+
+**Status:** implementação enviada à branch de desenvolvimento. A persistência do catálogo e dos SLOTs já existia e foi reforçada contra nomes duplicados; a tela exclusiva foi corrigida. Build e testes físicos ainda pendentes.
