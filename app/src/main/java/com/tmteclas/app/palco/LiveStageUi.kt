@@ -2221,7 +2221,7 @@ fun TMTeclasStageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 228.dp else 300.dp),
+                    .height(if (isLandscape) 190.dp else 224.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 2.dp)
             ) {
                 Row(
@@ -2247,9 +2247,9 @@ fun TMTeclasStageScreen(
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) palette.surfaceElevated else palette.surface)
                                 .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
-                                .padding(vertical = if (isLandscape) 4.dp else 6.dp, horizontal = 3.dp),
+                                .padding(vertical = 3.dp, horizontal = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceBetween
+                            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 4.dp)
                         ) {
                             ChannelOledMini(
                                 slot = layer.index,
@@ -2267,14 +2267,14 @@ fun TMTeclasStageScreen(
                             )
 
                             Box(
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 WorkstationChannelKnob(
                                     value = layer.volume,
                                     enabled = layer.isEnabled,
                                     onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                    dialSize = if (isLandscape) 58.dp else 44.dp
+                                    dialSize = if (isLandscape) 64.dp else 48.dp
                                 )
                             }
 
@@ -2315,20 +2315,18 @@ fun TMTeclasStageScreen(
                         .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(10.dp))
                         .padding(vertical = 6.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
                 ) {
+                    Text("MASTER", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                     ConsoleKnob(
-                        label = "MASTER",
+                        label = "GERAL",
                         value = masterVolume,
                         onValueChange = onChangeMasterVolume,
                         accentColor = palette.accentPrimary,
                         palette = palette,
-                        size = if (isLandscape) 40.dp else 34.dp,
+                        size = if (isLandscape) 48.dp else 42.dp,
                         valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
-
-                    Box(Modifier.size(10.dp).clip(CircleShape)
-                        .background(if (masterVolume > 0.02f) palette.accentActive else palette.danger))
                     Box(
                         modifier = Modifier.width(40.dp).height(28.dp).clip(RoundedCornerShape(6.dp))
                             .background(if (showMenuBar) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
