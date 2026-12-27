@@ -2696,7 +2696,7 @@ private fun ArrangerStudioDialog(
                     }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(ArrangementSection.INTRO, ArrangementSection.VERSE, ArrangementSection.CHORUS, ArrangementSection.BRIDGE, ArrangementSection.FILL_IN, ArrangementSection.BREAK, ArrangementSection.ENDING).forEach { section ->
+                    listOf(ArrangementSection.INTRO, ArrangementSection.VERSE, ArrangementSection.CHORUS, ArrangementSection.BRIDGE, ArrangementSection.FILL, ArrangementSection.FILL_IN, ArrangementSection.BREAK, ArrangementSection.ENDING).forEach { section ->
                         Button(onClick = { onSection(section); editorSection = section }, colors = ButtonDefaults.buttonColors(containerColor = if (state.section == section) palette.accentActive else palette.surfaceElevated)) {
                             Text(section.name.replace('_', ' '), fontSize = 9.sp)
                         }
@@ -2745,6 +2745,14 @@ private fun ArrangerStudioDialog(
                     Text("SWING", color = palette.textSecondary, fontSize = 9.sp)
                     Slider(value = (editor.swing + 0.5f), onValueChange = { onSectionSettings(editorSection, editor.copy(swing = it - 0.5f)) }, modifier = Modifier.weight(1f))
                     Text("${(editor.swing * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Button(onClick = { onSectionSettings(editorSection, editor.copy(drumKit = (editor.drumKit - 1).coerceAtLeast(0))) }) { Text("KIT −") }
+                    Text("KIT ${editor.drumKit}", color = palette.textPrimary, fontSize = 9.sp)
+                    Button(onClick = { onSectionSettings(editorSection, editor.copy(drumKit = (editor.drumKit + 1).coerceAtMost(127))) }) { Text("KIT +") }
+                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bassPreset = (editor.bassPreset - 1).coerceAtLeast(0))) }) { Text("BAIXO −") }
+                    Text("SF2 ${editor.bassPreset}", color = palette.textPrimary, fontSize = 9.sp)
+                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bassPreset = (editor.bassPreset + 1).coerceAtMost(127))) }) { Text("BAIXO +") }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Button(onClick = onSave) { Text("SALVAR") }
