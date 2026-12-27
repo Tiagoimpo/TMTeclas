@@ -90,23 +90,27 @@ object SoundBankLoader {
         // Sempre reconcilia o índice com os arquivos reais. Isso recupera SF2/WAV
         // antigos quando o índice ficou incompleto após uma atualização do app.
         val root = getLibraryRoot(context)
+        val scanRoots = listOfNotNull(root, context.filesDir, context.getExternalFilesDir(null))
+            .distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
         val knownPaths = result.map { runCatching { File(it.internalPath).canonicalPath }.getOrDefault(it.internalPath) }.toMutableSet()
-        root.walkTopDown().filter { it.isFile && isSupportedToneFile(it.name) && it.length() > 0L }.forEach { file ->
-            val canonical = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
-            if (knownPaths.add(canonical)) {
-                val relParent = runCatching { file.parentFile?.relativeTo(root)?.path }.getOrNull()
-                    ?.takeIf { it.isNotBlank() } ?: "Raiz"
-                result.add(
-                    ImportedToneItem(
-                        id = file.absolutePath,
-                        displayName = file.nameWithoutExtension,
-                        folderPath = relParent,
-                        internalPath = file.absolutePath,
-                        format = file.extension.uppercase(Locale.ROOT),
-                        status = "OK",
-                        sizeBytes = file.length()
+        scanRoots.forEach { scanRoot ->
+            scanRoot.walkTopDown().filter { it.isFile && isSupportedToneFile(it.name) && it.length() > 0L }.forEach { file ->
+                val canonical = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+                if (knownPaths.add(canonical)) {
+                    val relParent = runCatching { file.parentFile?.relativeTo(root)?.path }.getOrNull()
+                        ?.takeIf { it.isNotBlank() } ?: "Importados/Recuperados"
+                    result.add(
+                        ImportedToneItem(
+                            id = file.absolutePath,
+                            displayName = file.nameWithoutExtension,
+                            folderPath = relParent,
+                            internalPath = file.absolutePath,
+                            format = file.extension.uppercase(Locale.ROOT),
+                            status = "OK",
+                            sizeBytes = file.length()
+                        )
                     )
-                )
+                }
             }
         }
         // Regrava índice saneado para que a próxima abertura já encontre tudo.
