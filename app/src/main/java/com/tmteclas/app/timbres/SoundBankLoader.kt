@@ -145,7 +145,9 @@ object SoundBankLoader {
                         sourceName = source.displayName
                     )
                 }
-                if (expanded.isEmpty()) listOf(source) else expanded
+                // Um SF2 sem presets enumeráveis não é um timbre utilizável.
+                // Não o mostramos como se fosse um instrumento válido.
+                expanded
             }
         }.sortedBy { "${it.displayName}/${it.sourceName}".lowercase(Locale.ROOT) }
     }
