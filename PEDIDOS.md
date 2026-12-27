@@ -1106,3 +1106,25 @@ Pedido e implementação:
 - [ ] Confirmar que os arquivos foram copiados para o armazenamento interno, aparecem na biblioteca e continuam disponíveis após fechar e reabrir o app.
 
 **Status:** correções enviadas à branch `melhorias/audio-midi-completo`; aguardando build verde e validação física no Android. Não declarar a importação funcionalmente validada até testar no aparelho.
+
+
+## Auditoria automática — 27/12/2026
+
+### Estado conferido nesta execução
+- Branch de desenvolvimento encontrada: `melhorias/audio-midi-completo`.
+- Workflow `.github/workflows/build-apk.yml` confirmado: executa `assembleDebug` em push para a branch de desenvolvimento, publica o APK na release `tmteclas-build-N` e envia o artefato `TMTeclas-debug-apk`.
+- Identidade Android conferida: `app_name = Teclas ao Senhor`; `applicationId` e `namespace` permanecem `com.tmteclas.app`; FileProvider continua usando `${applicationId}.fileprovider`.
+- Pedido 020: strings/manifest e configuração Gradle conferem o nome novo e a preservação do identificador técnico. Instalação por cima, assinatura efetiva, ícone em launcher e atualização real continuam dependendo de teste no Android.
+- Pedido 021: MainActivity chama `SoundBankLoader.importSingleFile` e `importFolderTree`, executa as importações em coroutine, atualiza a biblioteca e apresenta mensagens de erro. A validação real de cópia, persistência e leitura de SF2/WAV ainda depende de teste no Android.
+- O workflow está configurado para disparar build em push; esta atualização do registro também solicitará uma compilação do estado atual da branch.
+- A última compilação verde mencionada no histórico é o Build #814 (run 52131388703). Não foi possível confirmar nesta consulta que esse run incluiu todas as alterações finais dos pedidos 020 e 021; portanto, não tratar esse build como validação definitiva do estado atual.
+- Nenhum teste físico de áudio, MIDI, instalação, importação ou atualização foi declarado concluído nesta auditoria.
+
+### Próximas ações obrigatórias
+1. Aguardar e conferir o GitHub Actions disparado por esta atualização; confirmar que o APK do estado atual compila e é publicado.
+2. No Android, testar instalação por cima sem desinstalar, preservação dos dados, nome/ícone e atualizador.
+3. Testar importação de um SF2, um WAV e uma pasta com subpastas; fechar/reabrir o app e confirmar persistência.
+4. Testar preset único e multi-preset, banco/programa e reprodução de cada timbre.
+5. Testar áudio interno, MIDI IN/OUT e Novation Launchkey MK4; conferir estabilidade e ausência de interferência entre teclados.
+
+**Resultado desta auditoria:** identidade e chamadas de importação conferidas no código; workflow configurado para build por push. Compilação do estado atual e validações físicas permanecem pendentes até evidência específica.
