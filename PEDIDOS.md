@@ -1023,3 +1023,22 @@ Pedido e implementação:
 - [ ] Testar áudio e MIDI com Novation Launchkey MK4 no aparelho; build verde não substitui teste físico.
 
 **Status:** implementação enviada à branch de desenvolvimento; compilação e validação física pendentes. Não marcar como concluído antes dessas etapas.
+
+
+## Pedido 018 — Refinar modal do 2.º Teclado em landscape — 27/12/2026
+
+### Requisitos
+- VOL e REL sem repetição de rótulos: manter nome no topo do knob e leitura percentual/segundos em destaque abaixo.
+- Importar / Temas na mesma faixa visual de SUSTAIN e BEND, com padding horizontal simétrico e sem corte à direita.
+- Reduzir ligeiramente a altura do teclado C3–B3 para manter a barra inferior de oitavas, TRANSPOSE e FIXAR NOTA integralmente visível.
+- Preservar o layout portrait, áudio, Oboe/TinySoundFont, notas independentes e MIDI IN/OUT.
+
+### Implementação enviada
+- [x] Removidos os textos VOL e REL duplicados abaixo das leituras dos knobs.
+- [x] Importar / Temas movido para a faixa de controlos junto de VOL, REL, SUSTAIN e BEND; distribuição por pesos e padding horizontal simétrico.
+- [x] Altura landscape do teclado reduzida de forma moderada (limite máximo 145dp para 130dp e cálculo com reserva vertical adicional de 15dp).
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Validar em aparelho landscape: leitura VOL/REL sem duplicação, botão Importar / Temas inteiro e alinhado, barra inferior sem clipping.
+- [ ] Confirmar que o teclado continua tocável e testar sustain, pitch bend, oitavas, transpose, nota fixa e áudio.
+
+**Status:** alterações enviadas à branch de desenvolvimento; build e validação física pendentes. Não marcar como concluído antes da confirmação no aparelho.
