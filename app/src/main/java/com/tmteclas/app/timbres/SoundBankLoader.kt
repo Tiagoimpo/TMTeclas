@@ -217,7 +217,9 @@ object SoundBankLoader {
         current.add(item)
         saveTonesIndex(context, current)
 
-        val updated = loadSavedTones(context)
+        val expandedLibrary = loadSavedTones(context)
+        val importedPresets = expandedLibrary.filter { it.internalPath == item.internalPath }
+        val updated = expandedLibrary.filterNot { it.internalPath == item.internalPath } + importedPresets
         onProgress(
             ImportProgressState(
                 isImporting = false,
