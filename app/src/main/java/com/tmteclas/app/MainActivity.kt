@@ -588,8 +588,15 @@ class MainActivity : ComponentActivity() {
                                 arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64) else current.copy(volume = value / 127f)
                             }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
-                            // Os canais 9–16 podem controlar pistas do arranjador, mas não
-                            // devem ser comprimidos no SLOT 08 do mixer principal.
+                            // O aprendizado e os mapeamentos podem usar qualquer canal MIDI (1–16).
+                            // Só os comandos padrão de voz/sustain ficam limitados aos SLOTs 1–8.
+                            if (midiLearnArmed && cc != 64) {
+                                handleMidiLearnCapture("CC", cc, channel)
+                                return@MidiControllerManager
+                            }
+                            midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
+                                executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
+                            }
                             if (channel !in 0..7) return@MidiControllerManager
                             val midiSlot = channel
                             if (cc == 64) {
@@ -600,20 +607,12 @@ class MainActivity : ComponentActivity() {
                             if (cc == 120 || cc == 123) {
                                 safeAudio { AudioBridge.nativeSetLayerSustain(midiSlot, false) }
                             }
-                            if (midiLearnArmed && value > 10 && cc != 64) {
-                                handleMidiLearnCapture("CC", cc, channel)
-                                return@MidiControllerManager
-                            }
-                            midiRules.filter { it.controlType == "CC" && it.controlNumber == cc && it.channel == channel }.forEach { rule ->
-                                executeMappedRule(rule, isNoteOn = value >= 64, value0To127 = value)
-                            }
                         },
                         onMidiNoteOn = { note, channel, velocity ->
-                            // O mixer principal tem oito SLOTs; CH 9–16 não podem cair no SLOT 08.
-                            if (channel !in 0..7) return@MidiControllerManager
                             chordDetector.noteOn(note, channel, velocity)
                             lastMidiSummary = "Nota $note • Vel $velocity (Ch ${channel + 1})"
-                            if (velocity > 0) activeNoteSlot = channel.coerceIn(0, 7)
+                            if (channel in 0..7 && velocity > 0) activeNoteSlot = channel
+                            // MIDI Learn e regras explícitas continuam válidos nos 16 canais.
                             if (midiLearnArmed && velocity > 0) {
                                 handleMidiLearnCapture("NOTE", note, channel)
                                 return@MidiControllerManager
@@ -623,20 +622,20 @@ class MainActivity : ComponentActivity() {
                                 noteRules.forEach { rule ->
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
                                 }
-                            } else {
-                                val targetLayer = layers.getOrNull(channel.coerceIn(0, 7))
+                            } else if (channel in 0..7) {
+                                // Sem mapeamento, somente CH 1–8 acionam os SLOTs principais.
+                                val targetLayer = layers.getOrNull(channel)
                                 if (targetLayer != null && targetLayer.isEnabled && targetLayer.volume > 0.005f) {
                                     safeAudio { AudioBridge.nativeNoteOn(targetLayer.index, note, velocity) }
                                 }
                             }
                         },
                         onMidiNoteOff = { note, channel ->
-                            if (channel !in 0..7) return@MidiControllerManager
                             chordDetector.noteOff(note, channel)
-                            activeNoteSlot = -1
+                            if (channel in 0..7) activeNoteSlot = -1
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
-                            if (noteRules.isEmpty()) {
-                                safeAudio { AudioBridge.nativeNoteOff(channel.coerceIn(0, 7), note) }
+                            if (noteRules.isEmpty() && channel in 0..7) {
+                                safeAudio { AudioBridge.nativeNoteOff(channel, note) }
                             }
                         },
                         onMidiProgramChange = { program, bank, channel ->

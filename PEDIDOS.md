@@ -1400,3 +1400,20 @@ Pedido e implementação:
 - [ ] Confirmar exibição dos presets e reprodução real após reiniciar o aparelho.
 
 **Status:** código enviado para validação de compilação; testes físicos pendentes.
+
+
+## Pedido 036 — Restaurar resposta dos knobs e dos controles MIDI — 27/12/2026
+
+### Regressões identificadas
+- A proteção dos canais MIDI 9–16 retornava antes do MIDI Learn e dos mapeamentos explícitos, impedindo controles aprendidos nesses canais.
+- O knob MASTER (ConsoleKnob) usava um valor capturado no início do gesto, podendo aplicar incrementos a partir de um valor desatualizado.
+
+### Correções aplicadas
+- [x] Permitir MIDI Learn e regras MIDI CC/NOTE explícitas nos 16 canais.
+- [x] Manter o bloqueio de roteamento padrão dos canais 9–16 para os SLOTs 1–8, sem alias para SLOT 08.
+- [x] Atualizar o valor e callback lidos pelo gesto do knob MASTER durante o arraste.
+- [ ] Confirmar build Debug APK verde.
+- [ ] Testar knobs CH1–CH8 e MASTER na tela.
+- [ ] Testar MIDI CC/NOTE mapeado nos canais 1–16 e garantir que CH 9–16 não acionem SLOT 08 sem mapeamento.
+
+**Status:** correções enviadas para compilação; validação física pendente.
