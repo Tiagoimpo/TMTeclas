@@ -1086,3 +1086,23 @@ Pedido e implementação:
 - [ ] Verificar em aparelho Android anterior ao 8.0 o ícone PNG legado; os ícones adaptativos foram atualizados nesta etapa.
 
 **Status:** alterações de identidade enviadas à branch `melhorias/audio-midi-completo`; build e validação física pendentes. Não marcar como concluído até build verde e teste de atualização por cima.
+
+
+## Pedido 021 — Corrigir importação de arquivos e pastas SF2/WAV — 27/12/2026
+
+### Problema relatado
+- Ao selecionar um arquivo para importar, ele não era carregado na biblioteca.
+- Ao selecionar uma pasta, o conteúdo também não era lido nem importado para dentro do aplicativo.
+
+### Correções implementadas
+- [x] Validação explícita do formato de arquivo: aceitar somente .SF2 e .WAV, sem renomear arquivos incompatíveis para .SF2.
+- [x] Reestruturada a varredura SAF de pastas: cada cursor é fechado antes da leitura recursiva das subpastas, evitando incompatibilidades de provedores de documentos do Android.
+- [x] Erro explícito quando o Android não consegue consultar a pasta ou abrir um arquivo.
+- [x] Removida a solicitação de permissão de escrita da pasta de origem; a importação precisa somente de leitura.
+- [x] Falhas individuais de cópia agora são contabilizadas, arquivos parciais são removidos e o resumo informa quantos arquivos foram importados.
+- [x] Callbacks de arquivo e pasta protegidos contra exceções; a biblioteca não deve falhar silenciosamente e passa a exibir a mensagem de erro.
+- [ ] Confirmar build Debug APK verde no GitHub Actions após as alterações finais.
+- [ ] Testar no aparelho a importação de um SF2, um WAV e uma pasta com arquivos nas subpastas.
+- [ ] Confirmar que os arquivos foram copiados para o armazenamento interno, aparecem na biblioteca e continuam disponíveis após fechar e reabrir o app.
+
+**Status:** correções enviadas à branch `melhorias/audio-midi-completo`; aguardando build verde e validação física no Android. Não declarar a importação funcionalmente validada até testar no aparelho.
