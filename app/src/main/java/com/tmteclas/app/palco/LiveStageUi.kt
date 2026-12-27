@@ -1897,6 +1897,18 @@ private fun HomeMenuDialog(
                 if (importProgress.isImporting) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("IMPORTANDO TIMBRES", color = palette.accentActive, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = importProgress.currentLabel.ifBlank { importProgress.statusSummary },
+                            color = palette.textPrimary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        if (importProgress.totalFound > 0) {
+                            Text(
+                                text = "${importProgress.processedCount.coerceAtMost(importProgress.totalFound)}/${importProgress.totalFound} • ${importProgress.statusSummary}",
+                                color = palette.textSecondary, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(importProgress.statusSummary, color = palette.textSecondary, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                         LinearProgressIndicator(progress = {
                             if (importProgress.totalFound > 0)
                                 (importProgress.processedCount.toFloat() / importProgress.totalFound.toFloat()).coerceIn(0f, 1f)
