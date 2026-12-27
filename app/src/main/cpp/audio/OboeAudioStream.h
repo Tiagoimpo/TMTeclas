@@ -23,6 +23,13 @@ public:
     OboeAudioStream() {
         for (auto& value : layerPitchBend_) value.store(0.0f, std::memory_order_relaxed);
         for (auto& value : layerSustainDown_) value.store(false, std::memory_order_relaxed);
+        // Os três canais do Arranger começam isolados e silenciados até serem ativados.
+        for (int layer = tmt::core::kBassArrangerLayer; layer < tmt::core::kMaxLayers; ++layer) {
+            tmt::core::LayerConfig config;
+            config.enabled = false;
+            config.gain = 0.8f;
+            core_.setLayerConfig(layer, config);
+        }
     }
 
     bool start();
