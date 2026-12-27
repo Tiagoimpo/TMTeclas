@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -248,11 +249,12 @@ private fun ChannelMontageKnob(
     value: Float, title: String, readout: String, accent: Color,
     onValueChange: (Float) -> Unit, modifier: Modifier = Modifier
 ) {
+    val latestValue by rememberUpdatedState(value)
     val smooth by animateFloatAsState(value.coerceIn(0f, 1f), animationSpec = tween(120), label = "montage-knob")
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Canvas(Modifier.size(88.dp)
-            .pointerInput(value) { detectTapGestures { p -> onValueChange((1f - p.y / size.height).coerceIn(0f, 1f)) } }
-            .pointerInput(value) { detectDragGestures { change, drag -> change.consume(); onValueChange((value - drag.y / size.height * 1.7f).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) { detectTapGestures { p -> onValueChange((1f - p.y / size.height).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); onValueChange((latestValue - drag.y / size.height * 1.7f).coerceIn(0f, 1f)) } }
         ) {
             val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
             val r = size.minDimension * 0.39f
