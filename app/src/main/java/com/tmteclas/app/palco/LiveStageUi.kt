@@ -1014,7 +1014,7 @@ private fun SecondIndependentKeyboardModal(
                             ConsoleKnob(label = "VOL", value = vol, accentColor = palette.accentPrimary,
                                 palette = palette, size = if (isLandscape) 28.dp else 34.dp, valueText = "${(vol * 100).roundToInt()}%",
                                 onValueChange = { vol = it },
-                                onLongPress = { onRequestMidiLearn("SLOT_VOL", 7) })
+                                onLongPress = { onRequestMidiLearn("SECOND_KEYBOARD_VOL", 8) })
                         }
                         Column(Modifier.weight(0.82f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)) {
