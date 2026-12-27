@@ -502,7 +502,9 @@ class MainActivity : ComponentActivity() {
                                 toneLibrary.clear()
                                 toneLibrary.addAll(updated)
                                 if (layers[selectedSlot].soundPath.isEmpty() && updated.isNotEmpty()) {
-                                    applyToneToSlot(selectedSlot, updated.first())
+                                    // importFolderTree devolve os ficheiros recém-importados
+                                    // no fim para evitar selecionar um timbre antigo.
+                                    applyToneToSlot(selectedSlot, updated.last())
                                 }
                             } catch (error: Exception) {
                                 android.util.Log.e("TMTECLAS_IMPORT", "Falha ao importar pasta", error)
