@@ -861,6 +861,8 @@ Pedido e implementação:
 
 - [x] Corrigido o encerramento das notas do Arranger: cada nota agendada agora tem liberação em `finally`, e o scheduler libera notas ainda ativas quando STOP, troca de estilo/BPM ou cancelamento interrompe a execução.
 - Commit da proteção contra notas presas: `b8712c4b80b1d2ec25f2a4d6b618636e1ade0f62`.
+- [x] O scheduler agora aplica ao motor a configuração de virada de 4 ou 8 compassos do editor, evitando que o padrão automático fique sempre preso ao padrão interno de 4 compassos.
+- Commit da sincronização do intervalo de virada: `a4734a1c8eddad7b44dd65865ae1b5793b060b2a`.
 
 ### Validação pendente
 - [ ] Confirmar build Debug APK verde no GitHub Actions para todos os commits acima.
