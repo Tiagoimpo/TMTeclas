@@ -1053,8 +1053,9 @@ Pedido e implementação:
 - Preservar seleção por banco/programa MIDI e compatibilidade com áudio/TinySoundFont.
 
 ### Implementação enviada
-- [x] Biblioteca reconcilia o índice com uma varredura dos arquivos reais em `tmteclas_library`, recuperando arquivos que ficaram fora do índice.
+- [x] Biblioteca reconcilia o índice com varredura de `tmteclas_library`, `filesDir` e diretório externo específico do app, recuperando arquivos que ficaram fora do índice ou em caminhos antigos.
 - [x] Índice saneado é regravado após a reconciliação.
+- [x] Importação individual valida acesso ao fluxo e rejeita arquivos vazios antes de cadastrá-los.
 - [x] Biblioteca principal agrupa SF2 com múltiplos presets em uma entrada de pasta; tocar abre os presets e a opção de voltar retorna à lista.
 - [x] SF2 com apenas um preset e arquivos WAV continuam como entradas diretas.
 - [x] Corrigida chave de identidade do seletor do 2.º Teclado para usar ID único por preset, evitando colisão entre presets do mesmo arquivo.
