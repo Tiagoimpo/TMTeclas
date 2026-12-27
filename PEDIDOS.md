@@ -1128,3 +1128,12 @@ Pedido e implementação:
 5. Testar áudio interno, MIDI IN/OUT e Novation Launchkey MK4; conferir estabilidade e ausência de interferência entre teclados.
 
 **Resultado desta auditoria:** rebranding e correções de importação estão compilados no Build #814 e o APK foi publicado. Permanecem pendentes apenas as validações físicas e de instalação/atualização no aparelho.
+
+
+### Atualização da auditoria — Build #832 — 27/12/2026
+- Repositório/branch conferidos: `Tiagoimpo/TMTeclas` — `melhorias/audio-midi-completo` (projeto **Teclas ao Senhor**).
+- Build #832: run `52139744956`, commit `1e1ee6d197bbb94b9b4938f5a4d4401d545c2dbf`, conclusão `success`.
+- Etapas confirmadas: Build Debug APK, preparação do APK público, publicação da release de atualização e upload do artefato concluídos.
+- Artefato `TMTeclas-debug-apk`, ID `17987944100`, tamanho `17.677.565` bytes; SHA-256 `8d3e7cf3d6f33befa4d8948ce40e026d46607254d7bc201c63d20d5523a2ffc5`.
+- A execução #831 foi cancelada durante a atualização documental; a #832 é a execução posterior concluída com sucesso. Não confundir com o repositório separado `Tiagoimpo/TECLAS-TM`.
+- Pendências que exigem aparelho: testar instalação por cima sem desinstalar e preservação dos dados; validar nome/ícone e atualizador; importar SF2, WAV e pasta com subpastas; confirmar persistência após reiniciar; testar presets único/múltiplos e reprodução; testar áudio/MIDI IN/OUT com Novation Launchkey MK4. Nenhum desses testes físicos foi marcado como concluído.
