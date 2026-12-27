@@ -785,3 +785,28 @@ Pedido e implementação:
 
 **Status:** primeira compilação (run `52031729590`) falhou porque a função `VerticalConsoleFader`, ainda usada na tela Módulos/Faders, havia sido removida junto da refatoração. A função foi restaurada sem alterar os knobs da tela principal. Correção enviada nos commits `06f6e3185784eeec39a1ec3553fa31602b8cdb42` e `b3f2817aeca1b75b7c2a524933ae08a4fed50826`; nova compilação run `52032216477` está pendente. Validação física continua pendente.
 
+
+
+## Pedido 011 — Integração do Arranger Gospel Atual — 26/12/2026
+
+### Auditoria inicial
+
+- [x] Localizado o motor Kotlin existente em `app/src/main/java/com/tmteclas/app/arranger/GospelArrangerEngine.kt`.
+- [x] Confirmado que o motor já contém detector de acordes, cinco estilos, relógio musical, geração de eventos de baixo, bateria e PAD, além de viradas automáticas a cada 4 ou 8 compassos.
+- [x] Confirmado que o motor ainda não está conectado aos callbacks MIDI/teclado nem ao áudio Oboe/TinySoundFont.
+- [x] Mapeamento dos canais atuais: layers 0–7 são os oito canais principais; layer 8 é o Segundo Teclado; layer 9 é a pré-escuta.
+- [x] Identificada a limitação atual do motor nativo: `kMaxLayers = 10`, portanto não existem canais livres para baixo, bateria e PAD sem expandir a alocação nativa.
+- [ ] Definir e implementar três layers internos dedicados ao Arranger (baixo, bateria e PAD), preservando integralmente os índices 0–9 e os fluxos MIDI atuais.
+- [ ] Implementar scheduler musical em dispatcher/thread de controle, nunca no callback de tempo real do Oboe; tratar BPM, compasso, subdivisão, Note On/Off e parada sem notas presas.
+- [ ] Ligar a detecção de acordes à entrada do teclado principal e MIDI IN, respeitando a zona/canal configurados e evitando que notas de acompanhamento sejam detectadas como acordes.
+- [ ] Implementar baixo monofônico com glide/portamento real, presets Finger, Slap, Acústico/Upright e Synth, tempo de glide ajustável, volume próprio e timbre SF2 independente.
+- [ ] Implementar bateria com padrões por estilo, velocity humanizada, viradas a cada 4 ou 8 compassos e timbre/banco de bateria independente.
+- [ ] Implementar PAD harmônico independente, seguindo acorde e inversões conforme configuração.
+- [ ] Disponibilizar controles de iniciar/parar, estilo, BPM, seção, virada automática, volumes, mute, timbres e configuração dos canais do Arranger.
+- [ ] Persistir configurações e timbres do Arranger sem sobrescrever preferências dos canais 0–9.
+- [ ] Build Debug APK verde no GitHub Actions.
+- [ ] Validar no aparelho o som, troca de acordes, glide do baixo, viradas, volumes/mutes e coexistência com os oito canais, Segundo Teclado e MIDI físico.
+
+**Arquivos auditados:** `GospelArrangerEngine.kt`, `MainActivity.kt`, `EngineCore.h/.cpp`, `OboeAudioStream.h/.cpp`, `jni_bridge.cpp` e `VoiceManager.h`.
+
+**Regra de segurança:** não modificar o comportamento aprovado dos layers 0–9, o roteamento MIDI externo ou a qualidade atual do áudio. Novos canais devem ser aditivos e isolados. A geração de padrões e o agendamento ficam fora do callback de áudio. Nenhum item de implementação será marcado como concluído antes do commit e build verde; testes físicos permanecem pendentes até confirmação do usuário.
