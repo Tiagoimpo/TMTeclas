@@ -1193,7 +1193,7 @@ Pedido e implementação:
 ### Correções implementadas
 - [x] SF2 sem presets reconhecíveis deixa de aparecer como instrumento válido na biblioteca.
 - [x] A restauração dos SLOTs verifica o retorno real do carregador nativo; se o SF2 salvo falhar, limpa a atribuição inválida e registra diagnóstico em vez de manter um timbre fantasma.
-- [x] A importação de pasta seleciona automaticamente apenas um preset SF2 reproduzível, nunca um WAV.
+- [x] As importações individual e de pasta selecionam automaticamente apenas um preset SF2 reproduzível, nunca um WAV.
 - [x] Os seletores do 2º teclado e dos módulos usam IDs únicos de preset, evitando colisões de chave quando um mesmo SF2 possui vários instrumentos.
 - [x] WAV permanece armazenado, mas não aparece como opção de instrumento enquanto o motor não oferecer reprodução WAV.
 - [x] As opções das pistas do Arranjador passam a mostrar a origem e o banco/programa do preset para diferenciar instrumentos com nomes iguais.
