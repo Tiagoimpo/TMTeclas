@@ -91,7 +91,7 @@ object AudioBridge {
     external fun nativeSetLayerBankPreset(slot: Int, bank: Int, program: Int)
     external fun nativeListSoundFontPresets(path: String): Array<String>
     external fun nativeSetPitchBend(semitones: Float)
-    external fun nativeSetLayerSoundPath(slot: Int, path: String)
+    external fun nativeSetLayerSoundPath(slot: Int, path: String): Boolean
     external fun nativeSetMasterVolume(volume: Float)
     external fun nativeSetOutputDevice(deviceId: Int): Boolean
 }
@@ -363,13 +363,33 @@ class MainActivity : ComponentActivity() {
                 fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
                     if (tone == null) {
+                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
                         layers[slotIndex] = layers[slotIndex].copy(
                             soundName = "",
                             soundPath = "",
                             presetBank = -1,
                             presetProgram = -1
                         )
-                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
+                        return
+                    }
+                    if (!tone.format.startsWith("SF2", ignoreCase = true)) {
+                        importProgress = ImportProgressState(
+                            isImporting = false,
+                            currentLabel = tone.displayName,
+                            statusSummary = "Arquivo salvo na biblioteca, mas este formato não pode ser reproduzido pelo motor SF2."
+                        )
+                        return
+                    }
+                    val loaded = runCatching {
+                        AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
+                    }.getOrDefault(false)
+                    if (!loaded) {
+                        importProgress = ImportProgressState(
+                            isImporting = false,
+                            currentLabel = tone.displayName,
+                            statusSummary = "Falha ao carregar o SF2 no motor de áudio. O timbre não foi atribuído ao SLOT."
+                        )
+                        android.util.Log.e("TMTECLAS_SF2", "Falha ao carregar SF2: ${tone.internalPath}")
                         return
                     }
                     layers[slotIndex] = layers[slotIndex].copy(
@@ -378,10 +398,16 @@ class MainActivity : ComponentActivity() {
                         presetBank = tone.bank,
                         presetProgram = tone.program
                     )
-                    safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
                     if (tone.bank >= 0 && tone.program >= 0) {
                         safeAudio { AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program) }
                     }
+                    importProgress = ImportProgressState(
+                        isImporting = false,
+                        totalFound = 1,
+                        processedCount = 1,
+                        currentLabel = tone.displayName,
+                        statusSummary = "SF2 carregado no SLOT ${slotIndex + 1}."
+                    )
                 }
 
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
