@@ -299,7 +299,7 @@ fun DirectApkUpdateButton(
                 if (isDownloading) cancelDownload()
                 showUpdateDialog = false
             },
-            title = { Text(if (latestVersion != null) "Atualização disponível" else "Atualização do TMTeclas") },
+            title = { Text(if (latestVersion != null) "Atualização disponível" else "Atualização do Teclas ao Senhor") },
             text = {
                 Column {
                     if (latestVersion != null) {
