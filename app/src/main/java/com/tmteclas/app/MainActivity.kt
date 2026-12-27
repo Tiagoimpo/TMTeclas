@@ -738,7 +738,7 @@ class MainActivity : ComponentActivity() {
                 diagText?.let { errMsg ->
                     AlertDialog(
                         onDismissRequest = { diagText = null },
-                        title = { Text("Diagnóstico TMTeclas") },
+                        title = { Text("Diagnóstico — Teclas ao Senhor") },
                         text = {
                             Box(
                                 modifier = Modifier.verticalScroll(rememberScrollState())
@@ -1002,7 +1002,7 @@ class MainActivity : ComponentActivity() {
                 val tv = android.widget.TextView(this).apply {
                     setPadding(48, 96, 48, 48)
                     textSize = 14f
-                    text = "Erro ao iniciar TM TECLAS:\n\n" + t.stackTraceToString()
+                    text = "Erro ao iniciar Teclas ao Senhor:\n\n" + t.stackTraceToString()
                 }
                 super.setContentView(tv)
             } catch (_: Throwable) {
