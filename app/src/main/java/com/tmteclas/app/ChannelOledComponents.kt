@@ -51,8 +51,11 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tmteclas.app.stage.StageThemePalette
@@ -247,12 +250,12 @@ private fun ChannelActionChip(
 @Composable
 private fun ChannelMontageKnob(
     value: Float, title: String, readout: String, accent: Color,
-    onValueChange: (Float) -> Unit, modifier: Modifier = Modifier
+    onValueChange: (Float) -> Unit, modifier: Modifier = Modifier, knobSize: Dp = 88.dp
 ) {
     val latestValue by rememberUpdatedState(value)
     val smooth by animateFloatAsState(value.coerceIn(0f, 1f), animationSpec = tween(120), label = "montage-knob")
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Canvas(Modifier.size(88.dp)
+        Canvas(Modifier.size(knobSize)
             .pointerInput(Unit) { detectTapGestures { p -> onValueChange((1f - p.y / size.height).coerceIn(0f, 1f)) } }
             .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); onValueChange((latestValue - drag.y / size.height * 1.7f).coerceIn(0f, 1f)) } }
         ) {
@@ -286,6 +289,8 @@ fun ChannelOledExpandedDialog(
 ) {
     val accent = Color(0xFF19C37D)
     val cyan = Color(0xFF25B8E6)
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val panPercent = ((pan.coerceIn(0f, 1f) - 0.5f) * 200f).roundToInt()
     val db = if (volume <= 0.001f) "−∞" else String.format(java.util.Locale("pt", "BR"), "%.1f", 20f * kotlin.math.log10(volume))
     val panText = when {
@@ -294,46 +299,63 @@ fun ChannelOledExpandedDialog(
         else -> "C"
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
-        Box(Modifier.fillMaxSize().background(Color(0xB8000000)).clickable(onClick = onDismiss).padding(horizontal = 12.dp, vertical = 16.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Color(0xB8000000)).clickable(onClick = onDismiss)
+            .padding(horizontal = if (isLandscape) 8.dp else 12.dp, vertical = if (isLandscape) 5.dp else 16.dp),
+            contentAlignment = Alignment.Center) {
             Card(
-                Modifier.fillMaxWidth(0.96f).widthIn(min = 300.dp, max = 440.dp).heightIn(max = 600.dp).clickable { },
+                Modifier.fillMaxWidth(if (isLandscape) 0.98f else 0.96f)
+                    .widthIn(min = 300.dp, max = if (isLandscape) 760.dp else 440.dp)
+                    .heightIn(max = if (isLandscape) (configuration.screenHeightDp - 8).coerceAtLeast(220).dp else 600.dp)
+                    .clickable { },
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF101923)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF344B5D))
             ) {
-                Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .then(if (isLandscape) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                        .padding(horizontal = if (isLandscape) 9.dp else 12.dp, vertical = if (isLandscape) 5.dp else 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 9.dp)
+                ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("PALCO OLED • CANAL ${slot + 1}", color = cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+                        Text("PALCO OLED • CANAL ${slot + 1}", color = cyan,
+                            fontSize = if (isLandscape) 9.sp else 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color(0xFFCBD5E1), modifier = Modifier.size(17.dp))
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(if (isLandscape) 24.dp else 28.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color(0xFFCBD5E1),
+                                modifier = Modifier.size(17.dp))
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(202.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(if (isLandscape) 138.dp else 202.dp), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.fillMaxWidth().height(2.dp)) {
                             drawLine(cyan.copy(alpha = 0.25f), androidx.compose.ui.geometry.Offset(0f, size.height / 2f),
                                 androidx.compose.ui.geometry.Offset(size.width, size.height / 2f), 1.dp.toPx())
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            ChannelMontageKnob(volume, "VOLUME", "${(volume * 100).roundToInt()}% • ${db} dB", accent, onVolumeChange, Modifier.weight(1f))
+                            ChannelMontageKnob(volume, "VOLUME", "${(volume * 100).roundToInt()}% • ${db} dB", accent, onVolumeChange,
+                                Modifier.weight(1f), knobSize = if (isLandscape) 64.dp else 88.dp)
                             Box(Modifier.weight(1.42f), contentAlignment = Alignment.Center) {
-                                ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, cyan, 132.dp, onSwapTone)
+                                ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, cyan,
+                                    if (isLandscape) 104.dp else 132.dp, onSwapTone)
                             }
-                            ChannelMontageKnob(pan, "PAN", panText, cyan, onPanChange, Modifier.weight(1f))
+                            ChannelMontageKnob(pan, "PAN", panText, cyan, onPanChange,
+                                Modifier.weight(1f), knobSize = if (isLandscape) 64.dp else 88.dp)
                         }
                     }
-                    Text("Toque no núcleo para abrir a biblioteca de timbres", color = Color(0xFF8FA4B5), fontSize = 8.sp,
-                        fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ChannelActionChip("TIMBRE / BIBLIOTECA", accent = cyan, modifier = Modifier.weight(1f).height(38.dp), onClick = onSwapTone)
-                            ChannelActionChip("MUTE", active = !enabled, accent = accent, modifier = Modifier.weight(1f).height(38.dp), onClick = onMute)
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ChannelActionChip("SOLO", active = soloActive, accent = cyan, modifier = Modifier.weight(1f).height(38.dp), onClick = onSolo)
-                            ChannelActionChip("FX", accent = cyan, modifier = Modifier.weight(1f).height(38.dp), onClick = onFx)
-                        }
+                    if (!isLandscape) {
+                        Text("Toque no núcleo para abrir a biblioteca de timbres", color = Color(0xFF8FA4B5), fontSize = 8.sp,
+                            fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 5.dp else 6.dp)) {
+                        ChannelActionChip("TIMBRE / BIBLIOTECA", accent = cyan,
+                            modifier = Modifier.weight(1.45f).height(if (isLandscape) 32.dp else 38.dp), onClick = onSwapTone)
+                        ChannelActionChip("MUTE", active = !enabled, accent = accent,
+                            modifier = Modifier.weight(0.8f).height(if (isLandscape) 32.dp else 38.dp), onClick = onMute)
+                        ChannelActionChip("SOLO", active = soloActive, accent = cyan,
+                            modifier = Modifier.weight(0.8f).height(if (isLandscape) 32.dp else 38.dp), onClick = onSolo)
+                        ChannelActionChip("FX", accent = cyan,
+                            modifier = Modifier.weight(0.65f).height(if (isLandscape) 32.dp else 38.dp), onClick = onFx)
                     }
                 }
             }
