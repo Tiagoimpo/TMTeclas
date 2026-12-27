@@ -1,4 +1,4 @@
-name: Build TMTeclas APK
+name: Build Teclas ao Senhor APK
 
 permissions:
   contents: write
@@ -49,8 +49,8 @@ jobs:
         with:
           tag_name: tmteclas-build-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: TM Teclas build ${{ github.run_number }}
-          body: APK gerado automaticamente pelo GitHub Actions na branch de desenvolvimento.
+          name: Teclas ao Senhor — build ${{ github.run_number }}
+          body: APK do Teclas ao Senhor gerado automaticamente pelo GitHub Actions na branch de desenvolvimento.
           files: TMTeclas.apk
           make_latest: true
         env:
