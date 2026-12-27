@@ -179,89 +179,142 @@ class GospelArrangerEngine(
 
     /** Builds one bar of MIDI-like events. Call from a worker/control dispatcher, not audio callback. */
     fun generateBar(chord: DetectedChord?, seed: Int = bar.toInt()): List<ArrangerEvent> {
+        // Grade em semicolcheias: 16 passos em 4/4 e 12 em 6/8.
+        // Em 6/8, cada um dos seis tempos de colcheia ocupa dois passos.
         val sixEight = style == GospelStyle.WORSHIP_68
-        val steps = if (sixEight) 24 else 16
+        val steps = if (sixEight) 12 else 16
         val events = mutableListOf<ArrangerEvent>()
-        val variation = Math.floorMod(seed, 7)
+        val variation = Math.floorMod(seed, 8)
         fun add(step: Int, role: ArrangerEvent.Role, note: Int, velocity: Int, duration: Int = 1) {
-            if (step in 0 until steps) events += ArrangerEvent(step, role, note, velocity.coerceIn(1, 127), duration)
-        }
-        val kick = when (style) {
-            GospelStyle.WORSHIP_68 -> listOf(0, 12)
-            GospelStyle.POP_WORSHIP -> listOf(0, 8)
-            GospelStyle.BLACK_GOSPEL -> listOf(0, 6, 10)
-            GospelStyle.PENTECOSTAL -> listOf(0, 8)
-            else -> listOf(0)
-        }
-        kick.forEach { add(it, ArrangerEvent.Role.DRUM_KICK, 36, 94 + (variation % 4) * 4) }
-        when (style) {
-            GospelStyle.WORSHIP_68 -> {
-                listOf(6, 18).forEach { add(it, ArrangerEvent.Role.DRUM_SNARE, 38, 72) }
-                (0 until 24 step 4).forEach { add(it, ArrangerEvent.Role.DRUM_RIDE, 51, 48 + (it % 3) * 5) }
-            }
-            GospelStyle.BLACK_GOSPEL -> {
-                listOf(4, 12).forEach { add(it, ArrangerEvent.Role.DRUM_RIM, 37, 74) }
-                listOf(3, 7, 11, 15).forEach { add(it, ArrangerEvent.Role.DRUM_HIHAT, 42, 38 + variation * 3) }
-                if (variation % 2 == 0) add(14, ArrangerEvent.Role.DRUM_SNARE, 40, 42)
-            }
-            else -> {
-                listOf(4, 12).forEach { add(it, ArrangerEvent.Role.DRUM_SNARE, 38, 76) }
-                (0 until 16 step 2).forEach { add(it, ArrangerEvent.Role.DRUM_HIHAT, 42, 42 + (it % 4) * 5) }
+            if (step in 0 until steps) {
+                events += ArrangerEvent(step, role, note, velocity.coerceIn(1, 127), duration.coerceAtLeast(1))
             }
         }
-        if (section == ArrangementSection.FILL || section == ArrangementSection.FILL_IN || section == ArrangementSection.ENDING) {
-            val fillSteps = if (sixEight) listOf(16, 18, 20, 22) else listOf(12, 13, 14, 15)
+
+        // Bateria com grooves diferentes por estilo; BREAK abre espaço para a banda.
+        if (section != ArrangementSection.BREAK) {
+            if (sixEight) {
+                listOf(0, 6).forEachIndexed { i, step ->
+                    add(step, ArrangerEvent.Role.DRUM_KICK, 36, if (i == 0) 102 else 88)
+                }
+                listOf(3, 9).forEach { add(it, ArrangerEvent.Role.DRUM_SNARE, 38, 70 + variation % 3 * 3) }
+                (0 until 12 step 2).forEach { step ->
+                    add(step, ArrangerEvent.Role.DRUM_RIDE, 51, if (step == 0 || step == 6) 62 else 43 + (step % 4) * 3)
+                }
+                if (variation % 3 == 1) add(11, ArrangerEvent.Role.DRUM_HIHAT, 46, 58)
+            } else {
+                when (style) {
+                    GospelStyle.WORSHIP_44 -> {
+                        listOf(0, 8).forEach { add(it, ArrangerEvent.Role.DRUM_KICK, 36, if (it == 0) 100 else 86) }
+                        listOf(4, 12).forEach { add(it, ArrangerEvent.Role.DRUM_SNARE, 38, 76) }
+                        (0 until 16 step 2).forEach { add(it, ArrangerEvent.Role.DRUM_HIHAT, 42, 42 + (it % 4) * 4) }
+                        if (variation % 4 == 2) add(10, ArrangerEvent.Role.DRUM_KICK, 36, 66)
+                    }
+                    GospelStyle.POP_WORSHIP -> {
+                        listOf(0, 6, 8, 14).forEachIndexed { i, step ->
+                            add(step, ArrangerEvent.Role.DRUM_KICK, 36, if (i == 0) 102 else 78 + (i % 2) * 8)
+                        }
+                        listOf(4, 12).forEach { add(it, ArrangerEvent.Role.DRUM_SNARE, 38, 82) }
+                        (0 until 16 step 2).forEach { add(it, ArrangerEvent.Role.DRUM_HIHAT, 42, 45 + (it % 4) * 5) }
+                        if (variation % 2 == 0) add(15, ArrangerEvent.Role.DRUM_SNARE, 38, 42)
+                    }
+                    GospelStyle.BLACK_GOSPEL -> {
+                        listOf(0, 3, 8, 11).forEachIndexed { i, step ->
+                            add(step, ArrangerEvent.Role.DRUM_KICK, 36, if (i == 0) 106 else 72 + (i % 2) * 10)
+                        }
+                        listOf(4, 12).forEach { add(it, ArrangerEvent.Role.DRUM_SNARE, 38, 86) }
+                        listOf(2, 10).forEach { add(it, ArrangerEvent.Role.DRUM_RIM, 37, 58) }
+                        (0 until 16 step 2).forEach { step ->
+                            add(step, ArrangerEvent.Role.DRUM_HIHAT, 42, if (step % 4 == 0) 58 else 39)
+                        }
+                        if (variation % 2 == 1) add(14, ArrangerEvent.Role.DRUM_SNARE, 40, 48)
+                    }
+                    GospelStyle.PENTECOSTAL -> {
+                        listOf(0, 6, 8, 14).forEachIndexed { i, step ->
+                            add(step, ArrangerEvent.Role.DRUM_KICK, 36, if (i == 0) 108 else 80)
+                        }
+                        listOf(4, 12).forEach { add(it, ArrangerEvent.Role.DRUM_SNARE, 38, 88) }
+                        (0 until 16 step 2).forEach { add(it, ArrangerEvent.Role.DRUM_HIHAT, 42, 48 + (it % 4) * 5) }
+                        if (variation % 3 == 0) add(7, ArrangerEvent.Role.DRUM_KICK, 36, 62)
+                    }
+                    GospelStyle.WORSHIP_68 -> Unit
+                }
+            }
+
+            if (section == ArrangementSection.CHORUS || section == ArrangementSection.MAIN_B ||
+                section == ArrangementSection.INTRO) {
+                add(0, ArrangerEvent.Role.DRUM_CRASH, 49, if (section == ArrangementSection.INTRO) 72 else 88)
+            }
+            if (section == ArrangementSection.CHORUS || section == ArrangementSection.MAIN_B) {
+                add(steps - 2, ArrangerEvent.Role.DRUM_HIHAT, 46, 62)
+            }
+        } else {
+            // BREAK mantém somente a marcação de prato no início, sem bumbo/caixa contínuos.
+            add(0, ArrangerEvent.Role.DRUM_CRASH, 49, 56)
+        }
+
+        if (section == ArrangementSection.FILL || section == ArrangementSection.FILL_IN ||
+            section == ArrangementSection.ENDING) {
+            val fillSteps = if (sixEight) listOf(8, 9, 10, 11) else listOf(12, 13, 14, 15)
+            val toms = listOf(45, 47, 50, 38)
             fillSteps.forEachIndexed { index, step ->
-                add(step, ArrangerEvent.Role.DRUM_SNARE, 38, 62 + index * 12)
+                val role = if (index == 3) ArrangerEvent.Role.DRUM_SNARE else ArrangerEvent.Role.DRUM_RIM
+                add(step, role, toms[index], 62 + index * 13)
             }
-            add(steps - 1, ArrangerEvent.Role.DRUM_CRASH, 49, 88)
-        } else if (section == ArrangementSection.MAIN_B || section == ArrangementSection.CHORUS || section == ArrangementSection.INTRO) {
-            add(0, ArrangerEvent.Role.DRUM_CRASH, 49, 82)
+            add(steps - 1, ArrangerEvent.Role.DRUM_CRASH, 49, 92)
         }
+
         val root = chord?.rootPitchClass ?: 0
         val third = when (chord?.quality) {
-            ChordQuality.MINOR, ChordQuality.MIN7, ChordQuality.MIN7_FLAT5, ChordQuality.DIMINISHED, ChordQuality.DIM7 -> 3
+            ChordQuality.MINOR, ChordQuality.MIN7, ChordQuality.MIN7_FLAT5,
+            ChordQuality.DIMINISHED, ChordQuality.DIM7 -> 3
             ChordQuality.SUS2 -> 2
             ChordQuality.SUS4 -> 5
             else -> 4
         }
-        val bassMidi = 36 + root
         val bassSteps = when (style) {
-            GospelStyle.BLACK_GOSPEL, GospelStyle.POP_WORSHIP -> listOf(0, 4, 8, 12)
-            GospelStyle.WORSHIP_68 -> listOf(0, 8, 16)
+            GospelStyle.BLACK_GOSPEL, GospelStyle.POP_WORSHIP -> listOf(0, 4, 8, 12).filter { it < steps }
+            GospelStyle.WORSHIP_68 -> listOf(0, 4, 8)
             else -> listOf(0, 8)
         }
         bassSteps.forEachIndexed { index, step ->
             val approach = if (index == bassSteps.lastIndex && chord != null) (root + 11) % 12 else root
             add(step, ArrangerEvent.Role.BASS, 36 + approach, if (index == 0) 96 else 76, 3)
         }
+
         if (section != ArrangementSection.BREAK) {
             val padNotes = listOf(48 + root, 48 + root + third, 55 + root)
-            padNotes.forEach { add(0, ArrangerEvent.Role.PAD, it, if (section == ArrangementSection.MAIN_B || section == ArrangementSection.CHORUS) 62 else 44, steps) }
-            // Guitar/Arp e Keys são pistas próprias; densidade varia conforme a seção e o estilo.
+            padNotes.forEach {
+                add(0, ArrangerEvent.Role.PAD, it,
+                    if (section == ArrangementSection.MAIN_B || section == ArrangementSection.CHORUS) 62 else 44,
+                    steps)
+            }
             val arpDensity = when (section) {
                 ArrangementSection.CHORUS, ArrangementSection.MAIN_B -> 1.0
-                ArrangementSection.BRIDGE, ArrangementSection.BREAK -> 0.25
+                ArrangementSection.BRIDGE -> 0.25
                 else -> 0.65
             }
             val arpIntervals = listOf(0, third, 7, 12)
             for (step in 0 until steps) {
-                val pulse = if (sixEight) step % 3 == 0 else step % 2 == 0
+                val pulse = if (sixEight) step % 2 == 0 else step % 2 == 0
                 if (pulse && ((step + variation) % 10) / 10.0 < arpDensity) {
                     val degree = arpIntervals[(step / 2 + variation) % arpIntervals.size]
-                    add(step, ArrangerEvent.Role.GUITAR_ARP, 60 + root + degree, 42 + (step % 4) * 5, 1)
+                    add(step, ArrangerEvent.Role.GUITAR_ARP, 60 + root + degree, 42 + (step % 4) * 5)
                 }
             }
             val keysVelocity = if (section == ArrangementSection.CHORUS || section == ArrangementSection.MAIN_B) 68 else 48
-            listOf(0, if (sixEight) 12 else 8).forEach { step ->
-                add(step, ArrangerEvent.Role.KEYS, 60 + root, keysVelocity, if (sixEight) 10 else 7)
-                add(step, ArrangerEvent.Role.KEYS, 60 + root + third, keysVelocity - 5, if (sixEight) 10 else 7)
+            listOf(0, if (sixEight) 6 else 8).forEach { step ->
+                add(step, ArrangerEvent.Role.KEYS, 60 + root, keysVelocity, if (sixEight) 5 else 7)
+                add(step, ArrangerEvent.Role.KEYS, 60 + root + third, keysVelocity - 5, if (sixEight) 5 else 7)
             }
         }
-        // Percussão auxiliar discreta, separada da bateria principal.
-        val percussionSteps = if (sixEight) listOf(4, 10, 16, 22) else listOf(2, 6, 10, 14)
+
+        // Shaker auxiliar em contratempo, separado do kit principal.
+        val percussionSteps = if (sixEight) listOf(2, 6, 10) else listOf(2, 6, 10, 14)
         percussionSteps.forEachIndexed { index, step ->
-            if ((index + variation) % 3 != 0) add(step, ArrangerEvent.Role.PERCUSSION,  shakerNote(), 28 + (index % 3) * 7)
+            if (section != ArrangementSection.BREAK && (index + variation) % 3 != 0) {
+                add(step, ArrangerEvent.Role.PERCUSSION, shakerNote(), 28 + (index % 3) * 7)
+            }
         }
         return events.sortedBy { it.step }
     }
