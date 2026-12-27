@@ -841,3 +841,26 @@ Pedido e implementação:
 - Nenhum teste físico foi presumido.
 
 **Commits desta etapa:** 7b3b815, 86d394c, d36a40b, 748c56f, 0cab604, 6d418f2, 23e8057, 05c4105, 7c8a887, e9d646a.
+
+
+## Continuação do Pedido 011 — Bateria e grade musical — 27/12/2026
+
+### Auditoria e correções enviadas
+- [x] Confirmado o repositório correto: `Tiagoimpo/TMTeclas`, branch `melhorias/audio-midi-completo`; não confundir com o projeto separado `TECLAS-TM`.
+- [x] Auditoria identificou erro de duração no 6/8: o gerador e o scheduler usavam 24 passos de semicolcheia, fazendo o compasso durar o dobro. A grade foi corrigida para 12 passos (duas semicolcheias por cada uma das seis colcheias), mantendo 16 passos no 4/4.
+- [x] Refeitos os grooves de bateria por estilo (Worship 4/4, Pop Worship, Black Gospel, Pentecostal e Worship 6/8), com bumbo, caixa, aro, chimbal fechado/aberto, ride e variações de velocity.
+- [x] Viradas FILL/FILL_IN/ENDING passaram a usar sequência de tons/caixa nos últimos passos do compasso e crash de fechamento.
+- [x] Ajustados baixo, keys, pad, arpejo e percussão auxiliar à grade de 12 passos no 6/8; BREAK deixa de disparar bateria contínua e baixo.
+- [x] Scheduler da Activity alinhado à nova grade 6/8; os canais 0–9, motor Oboe/TinySoundFont e roteamento MIDI existente não foram alterados por estas mudanças.
+
+### Commits desta etapa
+- Motor e padrões: `6a789b565eca83be0d67295f17289b615f7abb3b`.
+- Scheduler 6/8: `368470d2cd8301245e1cf3ae058fbecaa28e765a`.
+- Ajuste BREAK/grade do arpejo: `a confirmar após retorno do GitHub`.
+
+### Validação pendente
+- [ ] Confirmar build Debug APK verde no GitHub Actions para todos os commits acima.
+- [ ] Auditar duração real de notas, cancelamento/parada e prevenção de notas presas na troca de seção ou STOP.
+- [ ] Validar no aparelho o groove 4/4 e 6/8, fills, timbres SF2 de bateria, MIDI OUT nos canais do arranger e estabilidade junto aos oito canais principais.
+
+**Status:** alterações enviadas para compilação. Não marcar bateria concluída até build verde e validação física.
