@@ -782,5 +782,5 @@ Pedido e implementação:
 - [ ] Testar no aparelho: precisão/suavidade dos knobs, leitura percentual, estados ON/MUTE, ausência de cortes laterais em retrato/paisagem e resposta simultânea do OLED Launchkey MK4.
 - [ ] Teste prolongado de notas/sustain, arranger Gospel Atual, SysEx e estabilidade de áudio ao movimentar vários knobs.
 
-**Status:** knobs implementados e enviados à branch `melhorias/audio-midi-completo`; aguardando build verde e validação física.
+**Status:** primeira compilação (run `52031729590`) falhou porque a função `VerticalConsoleFader`, ainda usada na tela Módulos/Faders, havia sido removida junto da refatoração. A função foi restaurada sem alterar os knobs da tela principal. Correção enviada nos commits `06f6e3185784eeec39a1ec3553fa31602b8cdb42` e `b3f2817aeca1b75b7c2a524933ae08a4fed50826`; nova compilação run `52032216477` está pendente. Validação física continua pendente.
 
