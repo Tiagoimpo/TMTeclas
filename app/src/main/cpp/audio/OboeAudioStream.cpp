@@ -171,6 +171,12 @@ void OboeAudioStream::processQueuedCommands() {
                 voices_.allNotesOffForLayer(slot);
                 break;
             }
+            case CommandType::LayerPresetIndex: {
+                const int slot = command.a;
+                if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
+                soundFonts_[slot].setPresetIndex(command.b);
+                break;
+            }
             case CommandType::LayerPreset: {
                 const int slot = command.a;
                 if (slot < 0 || slot >= tmt::core::kMaxLayers) break;
@@ -371,6 +377,11 @@ void OboeAudioStream::allNotesOff() {
     enqueueCommand({CommandType::AllNotesOff, 0, 0, 0.0f});
 }
 int OboeAudioStream::getActiveVoiceCount() { return voices_.activeVoiceCount(); }
+
+void OboeAudioStream::setLayerPresetIndex(int slot, int presetIndex) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return;
+    enqueueCommand({CommandType::LayerPresetIndex, slot, presetIndex, 0.0f});
+}
 
 bool OboeAudioStream::loadSoundFontSlot(int slot,const std::string& path) {
     if(slot<0||slot>=tmt::core::kMaxLayers)return false;

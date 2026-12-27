@@ -105,6 +105,19 @@ void SoundFontLoader::setPreset(int bank, int preset) {
 #endif
 }
 
+void SoundFontLoader::setPresetIndex(int presetIndex) {
+    std::lock_guard<std::mutex> lock(mutex_);
+#if TM_HAS_TSF
+    if (tsf_) {
+        const int count = tsf_get_presetcount(tsf_);
+        const int safeIndex = (presetIndex >= 0 && presetIndex < count) ? presetIndex : 0;
+        if (count > 0) tsf_channel_set_presetindex(tsf_, kTsfChannel, safeIndex);
+    }
+#else
+    (void)presetIndex;
+#endif
+}
+
 void SoundFontLoader::setTranspose(float semitones) {
     std::lock_guard<std::mutex> lock(mutex_);
     baseTranspose_ = std::clamp(semitones, -48.0f, 48.0f);

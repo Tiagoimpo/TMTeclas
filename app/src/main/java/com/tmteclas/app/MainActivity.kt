@@ -73,6 +73,7 @@ object AudioBridge {
     external fun nativeSetLayerGlide(slot: Int, enabled: Boolean, glideTimeMs: Float)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
     external fun nativeSetLayerPresetWithBank(slot: Int, bank: Int, presetIndex: Int)
+    external fun nativeSetLayerPresetIndex(slot: Int, presetIndex: Int)
     external fun nativeInspectSoundFontPresets(path: String): String
     external fun nativeSetLayerSoundPath(slot: Int, path: String)
     external fun nativeSetMasterVolume(volume: Float)
@@ -198,12 +199,13 @@ class MainActivity : ComponentActivity() {
                         soundPath = tone.internalPath,
                         presetBank = tone.presetBank,
                         presetNumber = tone.presetNumber,
+                        presetIndex = tone.presetIndex,
                         isEnabled = true
                     )
                     safeAudio { AudioBridge.nativeSetLayerEnabled(slotIndex, true) }
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath) }
-                        if (tone.format.equals("SF2", ignoreCase = true)) safeAudio { AudioBridge.nativeSetLayerPresetWithBank(slotIndex, tone.presetBank, tone.presetNumber) }
+                        if (tone.format.equals("SF2", ignoreCase = true)) safeAudio { AudioBridge.nativeSetLayerPresetIndex(slotIndex, tone.presetIndex) }
                     }
                 }
 

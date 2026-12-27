@@ -115,7 +115,8 @@ data class LayerUiState(
     val transposeSemitones: Int,
     val midiChannel: Int = 0,
     val presetBank: Int = 0,
-    val presetNumber: Int = 0
+    val presetNumber: Int = 0,
+    val presetIndex: Int = 0
 )
 
 private enum class ConfigSection(val label: String) {
@@ -1489,7 +1490,7 @@ private fun ModulesAndFadersScreen(
                             toneLibrary = toneLibrary,
                             activeSlot = layers.getOrNull(slot) ?: LayerUiState(slot, "SLOT ${slot+1}", "", "", false, 1f, 0f, 0),
                             slotIndex = slot,
-                            onSelectToneForSlot = onSelectToneForSlot,
+                            onSelectToneForSlot = { idx, tone -> onSelectToneForSlot(idx, tone); pickerSlot = null },
                             modifier = Modifier.weight(1f).fillMaxWidth()
                         )
                     }

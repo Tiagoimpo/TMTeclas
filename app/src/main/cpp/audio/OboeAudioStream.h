@@ -40,6 +40,7 @@ public:
     void setLayerTranspose(int slot, float semitones);
     void setLayerGlide(int slot, bool enabled, float glideTimeMs);
     void setLayerPreset(int slot, int bank, int preset);
+    void setLayerPresetIndex(int slot, int presetIndex);
     void noteOn(int midiNote, float velocity, int layer = 0);
     void noteOff(int layer, int midiNote);
     void allNotesOff();
@@ -52,7 +53,7 @@ public:
 private:
     static constexpr int kMaxCallbackFrames = 8192;
     static constexpr std::size_t kCommandQueueCapacity = 1024;
-    enum class CommandType : std::uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff, LayerEnabled, LayerTranspose, LayerGlide, LayerPreset, LayerSustain, LayerPitchBend, LayerControlChange, LayerAllNotesOff };
+    enum class CommandType : std::uint8_t { NoteOn, NoteOff, Sustain, PitchBend, ControlChange, AllNotesOff, LayerEnabled, LayerTranspose, LayerGlide, LayerPreset, LayerSustain, LayerPitchBend, LayerControlChange, LayerAllNotesOff, LayerPresetIndex };
     struct AudioCommand { CommandType type = CommandType::AllNotesOff; int a = 0; int b = 0; float value = 0.0f; };
     struct CommandCell { std::atomic<std::size_t> sequence{0}; AudioCommand command{}; };
     bool enqueueCommand(const AudioCommand& command);

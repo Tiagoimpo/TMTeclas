@@ -25,6 +25,7 @@ public:
     void unload();
     bool isLoaded() const;
     void setPreset(int bank, int preset);
+    void setPresetIndex(int presetIndex);
     void setTranspose(float semitones);
     void setMonophonicGlide(bool enabled, float glideTimeMs);
     void setSustain(bool down);
