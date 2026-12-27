@@ -1059,9 +1059,9 @@ Pedido e implementação:
 - [x] Biblioteca principal agrupa SF2 com múltiplos presets em uma entrada de pasta; tocar abre os presets e a opção de voltar retorna à lista.
 - [x] SF2 com apenas um preset e arquivos WAV continuam como entradas diretas.
 - [x] Corrigida chave de identidade do seletor do 2.º Teclado para usar ID único por preset, evitando colisão entre presets do mesmo arquivo.
-- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [x] Confirmar build Debug APK verde no GitHub Actions — Build #814, run 52131388703, conclusão success; commit de registro `953d1f7` na branch de desenvolvimento.
 - [ ] Testar importação de SF2 individual e pasta com SF2/WAV no aparelho.
 - [ ] Testar SF2 de preset único e SF2 multi-preset; conferir nome, banco/programa e som de cada instrumento.
 - [ ] Confirmar que arquivos antigos reaparecem após reabrir o app e que continuam presentes após reiniciar.
 
-**Status:** correções enviadas à branch de desenvolvimento; compilação e validação física pendentes. Arquivos apagados do armazenamento do Android não podem ser recuperados automaticamente; a varredura recupera arquivos que ainda estejam no diretório do app.
+**Status:** correções implementadas e compiladas com sucesso no Build #814 (run 52131388703; commit de registro `953d1f7`). A validação física continua pendente: importação de SF2/WAV, presets únicos e multi-preset, recuperação após reiniciar e teste com Novation Launchkey MK4. Arquivos apagados do armazenamento do Android não podem ser recuperados automaticamente; a varredura recupera arquivos que ainda estejam no diretório do app.
