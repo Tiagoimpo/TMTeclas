@@ -1219,6 +1219,7 @@ private fun TmTimbresConfigSheet(
     val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val landscapeGridColumns = if (LocalConfiguration.current.screenWidthDp >= 700) 3 else 2
     val allLibraryTones = toneLibrary.sortedWith(
         compareBy<ImportedToneItem> { it.displayName.lowercase() }
             .thenBy { it.sourceName.lowercase() }
@@ -1308,8 +1309,17 @@ private fun TmTimbresConfigSheet(
                         Text("PASTA", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(30.dp).expandOnPress()) {
-                    Icon(Icons.Default.Close, contentDescription = "Fechar Biblioteca de Timbres", tint = palette.textPrimary)
+                Row(
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                        .background(palette.surfaceElevated)
+                        .clickable(onClick = onClose)
+                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Fechar Biblioteca de Timbres",
+                        tint = palette.textPrimary, modifier = Modifier.size(15.dp))
+                    Text("FECHAR", color = palette.textPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -1317,7 +1327,7 @@ private fun TmTimbresConfigSheet(
                 ConfigSection.TIMBRES -> {
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                         columns = if (isLandscape) {
-                            androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 150.dp)
+                            androidx.compose.foundation.lazy.grid.GridCells.Fixed(landscapeGridColumns)
                         } else {
                             androidx.compose.foundation.lazy.grid.GridCells.Fixed(1)
                         },
