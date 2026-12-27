@@ -341,6 +341,7 @@ object SoundBankLoader {
 
         val existing = loadSavedToneFiles(context).toMutableList()
         var imported = 0
+        val importedPaths = mutableSetOf<String>()
         val failures = mutableListOf<String>()
         val total = toneEntries.size
 
@@ -384,6 +385,7 @@ object SoundBankLoader {
                 )
                 existing.removeAll { it.internalPath == item.internalPath }
                 existing.add(item)
+                importedPaths.add(item.internalPath)
                 imported++
             } catch (error: Exception) {
                 destFile.delete()
@@ -407,7 +409,11 @@ object SoundBankLoader {
                 statusSummary = summary
             )
         )
-        finalList
+        // Mantém os arquivos desta importação no final da lista. O chamador
+        // pode selecionar o último item sem acabar carregando um timbre antigo
+        // que já estava na biblioteca.
+        val justImported = finalList.filter { it.internalPath in importedPaths }
+        finalList.filterNot { it.internalPath in importedPaths } + justImported
     }
 
     fun loadMidiMappings(context: Context): List<MidiMappingRule> {
