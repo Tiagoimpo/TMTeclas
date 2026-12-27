@@ -2257,7 +2257,7 @@ fun TMTeclasStageScreen(
                                     value = layer.volume,
                                     enabled = layer.isEnabled,
                                     onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                    dialSize = if (isLandscape) 58.dp else 40.dp
+                                    dialSize = if (isLandscape) 58.dp else 36.dp
                                 )
                             }
 
