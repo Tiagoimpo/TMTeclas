@@ -809,4 +809,6 @@ Pedido e implementação:
 
 **Arquivos auditados:** `GospelArrangerEngine.kt`, `MainActivity.kt`, `EngineCore.h/.cpp`, `OboeAudioStream.h/.cpp`, `jni_bridge.cpp` e `VoiceManager.h`.
 
+**Primeiro passo de implementação:** canais internos 10 (baixo), 11 (bateria) e 12 (PAD) reservados em `EngineCore.h`, elevando `kMaxLayers` de 10 para 13. `OboeAudioStream` inicializa esses três canais desativados, com volume próprio inicial, sem alterar os índices 0–9. Commits: `d280161f96dba523f69d78029ff9929ddb638f2a` e `54907de84538734fb1d5af24de67cc115b363b31`. Build GitHub Actions run `52034642377` (run 746) está pendente; nenhum checklist de implementação foi marcado como concluído.
+
 **Regra de segurança:** não modificar o comportamento aprovado dos layers 0–9, o roteamento MIDI externo ou a qualidade atual do áudio. Novos canais devem ser aditivos e isolados. A geração de padrões e o agendamento ficam fora do callback de áudio. Nenhum item de implementação será marcado como concluído antes do commit e build verde; testes físicos permanecem pendentes até confirmação do usuário.
