@@ -1302,3 +1302,19 @@ Pedido e implementação:
 - [ ] Testar troca entre dois SF2 válidos e confirmar que o novo timbre entra sem travar nem gerar silêncio prolongado.
 
 **Status:** correção implementada na branch `melhorias/audio-midi-completo`; aguardando build verde e teste auditivo no Android.
+
+
+## Pedido 029 — MIDI por canal e liberação segura de notas na desconexão — 27/12/2026
+
+### Correções aplicadas nesta revisão
+- [x] O controlador MIDI mantém o conjunto de notas pressionadas separado por canal.
+- [x] Ao remover ou substituir o dispositivo USB, libera as notas ainda pressionadas, envia Sustain OFF por canal e limpa o estado parcial do parser (running status/SysEx/bancos).
+- [x] CC120 e CC123 limpam as notas rastreadas do canal e emitem Note Off para cada nota ativa.
+- [x] Note On com velocity zero é tratado como Note Off também no rastreamento interno.
+- [x] MIDI IN dos canais 1–8 passa a endereçar a camada correspondente para Note On/Off, Sustain, Pitch Bend e Program Change, evitando que um evento de um canal altere os outros sete.
+- [ ] Confirmar build Debug APK verde após esta revisão.
+- [ ] Testar no aparelho com Launchkey MK4: manter teclas pressionadas e desconectar USB; confirmar que não há notas presas.
+- [ ] Testar canais MIDI 1–8 independentemente, Sustain, Pitch Bend, Program Change, CC120 e CC123.
+- [ ] Confirmar áudio real e ausência de notas duplicadas em reconexões sucessivas.
+
+**Status:** correção de código preparada nesta revisão; validação de compilação e teste físico pendentes. Não marcar a camada de áudio/MIDI como 100% até esses testes.

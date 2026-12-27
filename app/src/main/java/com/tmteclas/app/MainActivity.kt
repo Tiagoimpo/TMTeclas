@@ -588,15 +588,15 @@ class MainActivity : ComponentActivity() {
                                 arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64) else current.copy(volume = value / 127f)
                             }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
-                            // CC64 é o pedal Sustain físico: deve atuar mesmo durante o MIDI Learn.
-                            // O pedal controla os 8 canais principais, sem afetar o Segundo Teclado (layer 8)
-                            // nem o preview de timbres (layer 9).
+                            // Sustain e comandos de voz seguem o canal MIDI recebido (CH 1..8).
+                            val midiSlot = channel.coerceIn(0, 7)
                             if (cc == 64) {
-                                safeAudio {
-                                    (0..7).forEach { slot ->
-                                        AudioBridge.nativeSetLayerSustain(slot, value >= 64)
-                                    }
-                                }
+                                safeAudio { AudioBridge.nativeSetLayerSustain(midiSlot, value >= 64) }
+                            }
+                            // CC120 (All Sound Off) e CC123 (All Notes Off) limpam também
+                            // o sustain do canal para impedir notas retidas após PANIC/USB.
+                            if (cc == 120 || cc == 123) {
+                                safeAudio { AudioBridge.nativeSetLayerSustain(midiSlot, false) }
                             }
                             if (midiLearnArmed && value > 10 && cc != 64) {
                                 handleMidiLearnCapture("CC", cc, channel)
@@ -620,34 +620,31 @@ class MainActivity : ComponentActivity() {
                                     executeMappedRule(rule, isNoteOn = true, value0To127 = velocity)
                                 }
                             } else {
-                                for (layer in layers) {
-                                    if (layer.isEnabled && layer.volume > 0.005f) {
-                                        safeAudio { AudioBridge.nativeNoteOn(layer.index, note, velocity) }
-                                    }
+                                val targetLayer = layers.getOrNull(channel.coerceIn(0, 7))
+                                if (targetLayer != null && targetLayer.isEnabled && targetLayer.volume > 0.005f) {
+                                    safeAudio { AudioBridge.nativeNoteOn(targetLayer.index, note, velocity) }
                                 }
                             }
                         },
                         onMidiNoteOff = { note, channel ->
                             chordDetector.noteOff(note, channel)
                             activeNoteSlot = -1
-                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
+                            val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
-                                for (layer in layers) {
-                                    safeAudio { AudioBridge.nativeNoteOff(layer.index, note) }
-                                }
+                                safeAudio { AudioBridge.nativeNoteOff(channel.coerceIn(0, 7), note) }
                             }
                         },
                         onMidiProgramChange = { program, bank, channel ->
                             lastMidiSummary = "Timbre MIDI: Programa ${program + 1} • Banco $bank (Ch ${channel + 1})"
-                            for (layer in layers) {
-                                if (layer.isEnabled && layer.soundPath.isNotBlank()) {
-                                    safeAudio { AudioBridge.nativeSetLayerBankPreset(layer.index, bank, program) }
-                                }
+                            val midiSlot = channel.coerceIn(0, 7)
+                            val targetLayer = layers.getOrNull(midiSlot)
+                            if (targetLayer != null && targetLayer.isEnabled && targetLayer.soundPath.isNotBlank()) {
+                                safeAudio { AudioBridge.nativeSetLayerBankPreset(midiSlot, bank, program) }
                             }
                         },
                         onMidiPitchBend = { value14, channel ->
                             val semitones = ((value14 - 8192) / 8192f) * 2.0f
-                            safeAudio { (0..7).forEach { slot -> AudioBridge.nativeSetLayerPitchBend(slot, semitones) } }
+                            safeAudio { AudioBridge.nativeSetLayerPitchBend(channel.coerceIn(0, 7), semitones) }
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
                     )
