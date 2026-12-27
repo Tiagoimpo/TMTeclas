@@ -1285,3 +1285,20 @@ Pedido e implementação:
 - Build #868, run `52161345736`, SHA `5dd53f9150914ccd557f30029091bf131dccb7c2`: **success**, incluindo Build Debug APK, preparação/publicação do APK e upload do artefato.
 - Build #867 foi cancelada por commit posterior; não é a versão de referência.
 - A correção do Pedido 027 foi enviada depois da #868; portanto, ainda precisa de nova build.
+
+
+## Pedido 028 — Preservar o timbre atual quando a troca de SF2 falhar — 27/12/2026
+
+### Problema identificado
+- `SoundFontLoader::loadSoundFont` fechava e descarregava o SF2 atual antes de tentar abrir o novo arquivo.
+- Se o novo caminho estivesse inválido, corrompido ou inacessível, o SLOT perdia o timbre anterior apesar de a troca ter falhado.
+
+### Correção implementada
+- [x] Carregar e configurar o novo SF2 em uma instância temporária.
+- [x] Manter o banco atual intacto quando a abertura do novo arquivo falhar.
+- [x] Substituir e fechar o SF2 anterior somente depois que o novo banco for carregado e configurado com sucesso.
+- [ ] Confirmar build Debug APK verde após esta alteração nativa.
+- [ ] Testar no aparelho: carregar um SF2 válido, tentar substituir por arquivo inválido e confirmar que o timbre anterior continua reproduzindo.
+- [ ] Testar troca entre dois SF2 válidos e confirmar que o novo timbre entra sem travar nem gerar silêncio prolongado.
+
+**Status:** correção implementada na branch `melhorias/audio-midi-completo`; aguardando build verde e teste auditivo no Android.
