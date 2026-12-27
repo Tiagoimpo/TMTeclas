@@ -1259,3 +1259,29 @@ Pedido e implementação:
 - [x] Movido o efeito para depois das declarações de estado, preservando seu comportamento.
 - [ ] Confirmar nova build verde após a correção.
 - [ ] Manter testes físicos do Pedido 026 pendentes até validação no Android.
+
+
+## Pedido 027 — Ativar o processamento real de EQ e reverb no áudio — 27/12/2026
+
+### Problema identificado na auditoria do motor
+- Os parâmetros de equalização de 3 bandas e reverb já eram recebidos e armazenados, mas o callback `OboeAudioStream::onAudioReady` não aplicava os processadores ao sinal final.
+- O reverb também não tinha seus buffers preparados explicitamente ao abrir/reabrir o stream.
+- A configuração direta do EQ pela thread de interface podia disputar acesso aos coeficientes com a thread de áudio.
+
+### Correções implementadas
+- [x] Preparar os buffers do reverb após descobrir a taxa real do dispositivo e antes de iniciar o callback.
+- [x] Aplicar reverb ao bus estéreo depois da soma de todos os layers (SF2, sintetizador interno e bateria).
+- [x] Aplicar EQ de graves/médios/agudos ao sinal já processado pelo reverb.
+- [x] Mover a atualização dos coeficientes do EQ para o callback, usando revisão atômica dos parâmetros para evitar escrita concorrente.
+- [x] Limitar os parâmetros do EQ ao intervalo suportado de -18 dB a +18 dB.
+- [ ] Confirmar build Debug APK verde após as alterações nativas.
+- [ ] Testar no aparelho: reverb em 0%, 25%, 50% e 100%; confirmar mudança audível sem estalos.
+- [ ] Testar graves, médios e agudos individualmente em valores negativos, neutros e positivos.
+- [ ] Testar os efeitos com vários SLOTs SF2 simultâneos, sintetizador interno e bateria; verificar estabilidade e ausência de xruns.
+
+**Status:** correção implementada na branch `melhorias/audio-midi-completo`; aguardando build verde e teste auditivo/físico. A compilação não comprova o resultado sonoro.
+
+### Auditoria de build — 27/12/2026
+- Build #868, run `52161345736`, SHA `5dd53f9150914ccd557f30029091bf131dccb7c2`: **success**, incluindo Build Debug APK, preparação/publicação do APK e upload do artefato.
+- Build #867 foi cancelada por commit posterior; não é a versão de referência.
+- A correção do Pedido 027 foi enviada depois da #868; portanto, ainda precisa de nova build.
