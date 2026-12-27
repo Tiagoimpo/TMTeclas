@@ -569,13 +569,28 @@ class MainActivity : ComponentActivity() {
                         engine.setSection(arrangerSection)
                         val chord = withContext(Dispatchers.Default) { chordDetector.current() }
                         arrangerChord = chord?.displayName ?: "—"
-                        val events = withContext(Dispatchers.Default) { engine.generateBar(chord, currentBar.toInt()) }
+                        val sectionConfig = (arrangerSectionSettings[arrangerSection] ?: ArrangerSectionSettings()).normalized()
+                        val events = withContext(Dispatchers.Default) {
+                            engine.generateBar(chord, currentBar.toInt()).filter { event ->
+                                val essential = event.role == com.tmteclas.app.arranger.ArrangerEvent.Role.BASS ||
+                                    event.role == com.tmteclas.app.arranger.ArrangerEvent.Role.PAD ||
+                                    event.role == com.tmteclas.app.arranger.ArrangerEvent.Role.DRUM_KICK ||
+                                    event.role == com.tmteclas.app.arranger.ArrangerEvent.Role.DRUM_SNARE
+                                essential || Math.floorMod(event.step * 17 + currentBar.toInt() * 13 + event.midiNote, 100) < (sectionConfig.density * 100).toInt()
+                            }
+                        }
                         val steps = if (arrangerStyle == GospelStyle.WORSHIP_68) 24 else 16
                         val stepMs = (60_000.0 / arrangerBpm.coerceIn(40, 220) / 4.0).toLong().coerceAtLeast(1L)
                         val startAt = System.currentTimeMillis()
+                        // Kit e timbre de baixo são aplicados na fronteira do compasso, sem trabalho no callback Oboe.
+                        withContext(Dispatchers.IO) {
+                            safeAudio { AudioBridge.nativeSetLayerBankPreset(ArrangerTrack.DRUMS.layer, 128, sectionConfig.drumKit) }
+                            safeAudio { AudioBridge.nativeSetLayerBankPreset(ArrangerTrack.BASS.layer, 0, sectionConfig.bassPreset) }
+                        }
                         for (step in 0 until steps) {
                             if (!isActive || !arrangerPlaying) break
-                            val target = startAt + step * stepMs
+                            val swingDelay = if (step % 2 == 1) (stepMs * sectionConfig.swing).toLong() else 0L
+                            val target = startAt + step * stepMs + swingDelay
                             val wait = target - System.currentTimeMillis()
                             if (wait > 0) delay(wait)
                             val activeTracks = arrangerTracks.toMap()
