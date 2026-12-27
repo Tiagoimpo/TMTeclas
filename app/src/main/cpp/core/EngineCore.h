@@ -10,7 +10,10 @@ namespace tmt::core {
 constexpr int kBassArrangerLayer = 10;
 constexpr int kDrumsArrangerLayer = 11;
 constexpr int kPadArrangerLayer = 12;
-constexpr int kMaxLayers = 13;
+constexpr int kGuitarArpArrangerLayer = 13;
+constexpr int kKeysArrangerLayer = 14;
+constexpr int kPercussionArrangerLayer = 15;
+constexpr int kMaxLayers = 16;
 
 struct LayerConfig {
     bool enabled = true;
