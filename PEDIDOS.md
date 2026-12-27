@@ -935,3 +935,29 @@ Pedido e implementação:
 - [ ] Validar visualmente dimensões e simetria em retrato/paisagem e testar knobs/callbacks no aparelho.
 
 **Status:** refatoração visual enviada; compilação e validação física pendentes.
+
+
+## Pedido 015 — Compactar mixer CH 1–CH 8 e alinhar MASTER — 27/12/2026
+
+### Requisitos
+- Eliminar espaçamento elástico entre mini OLED, knob e botão ON/MUTE nas oito colunas.
+- Aproximar os controles com espaçamento vertical curto e uniforme, sem sobra escura na base.
+- Ampliar o knob iluminado respeitando a largura real de cada canal.
+- Reduzir a altura total do mixer para devolver espaço vertical ao teclado principal.
+- Alinhar MASTER, Home e 2º teclado à altura do mixer, sem indicador solto sem função.
+- Preservar Oboe/TinySoundFont, áudio, roteamento MIDI e integração Novation Launchkey MK4.
+
+### Implementação enviada
+- [x] Reduzida a altura do conjunto de canais para 190dp em paisagem e 224dp em retrato.
+- [x] Removido o espaçamento elástico das colunas CH; mini OLED, knob e ON/MUTE agora usam espaçamento curto e uniforme.
+- [x] Removido o peso elástico que ocupava a altura restante entre mini OLED, knob e ON/MUTE.
+- [x] Knob aumentado em paisagem e dimensionado pela largura disponível de cada canal para evitar corte em telas estreitas.
+- [x] Coluna MASTER reorganizada com MASTER, knob geral, Home e 2º teclado em grupo centralizado; removido o ponto indicador isolado.
+- [x] Alterações restritas à interface Compose em LiveStageUi.kt; nenhum código de áudio, Oboe, TinySoundFont, JNI ou roteamento MIDI foi alterado.
+
+### Validação pendente
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Validar em retrato e paisagem: dimensões do knob, leitura e gesto de volume, ON/MUTE, alinhamento MASTER/Home/2º teclado e espaço ganho pelo teclado principal.
+- [ ] Testar áudio e MIDI com Novation Launchkey MK4 no aparelho.
+
+**Status:** ajuste visual enviado à branch de desenvolvimento; build e validação física pendentes. Não marcar como concluído antes dessas etapas.
