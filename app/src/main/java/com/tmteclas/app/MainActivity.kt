@@ -270,6 +270,9 @@ class MainActivity : ComponentActivity() {
                 var lastMidiEvent by remember { mutableStateOf<LastMidiEvent?>(null) }
 
                 var midiLearnArmed by remember { mutableStateOf(false) }
+                var showMidiLearnConfirm by remember { mutableStateOf(false) }
+                var pendingLearnAction by remember { mutableStateOf("SLOT_VOL") }
+                var pendingLearnSlot by remember { mutableIntStateOf(0) }
                 var learnTargetAction by remember { mutableStateOf("SLOT_VOL") }
                 var learnTargetSlot by remember { mutableIntStateOf(0) }
 
@@ -865,6 +868,32 @@ class MainActivity : ComponentActivity() {
                     color = OledPalette.Background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        if (showMidiLearnConfirm) {
+                            AlertDialog(
+                                onDismissRequest = { showMidiLearnConfirm = false },
+                                title = { Text("Mapear controle MIDI?") },
+                                text = {
+                                    Text(
+                                        if (pendingLearnAction == "MASTER_VOL")
+                                            "Deseja mapear o volume MASTER? Depois de confirmar, mova o knob ou fader correspondente no segundo teclado."
+                                        else
+                                            "Deseja mapear o volume do SLOT ${pendingLearnSlot + 1}? Depois de confirmar, mova o knob ou fader correspondente no segundo teclado."
+                                    )
+                                },
+                                confirmButton = {
+                                    Button(onClick = {
+                                        learnTargetAction = pendingLearnAction
+                                        learnTargetSlot = pendingLearnSlot
+                                        midiLearnArmed = true
+                                        showMidiLearnConfirm = false
+                                        lastMidiSummary = "Aguardando controle do segundo teclado..."
+                                    }) { Text("SIM, MAPEAR") }
+                                },
+                                dismissButton = {
+                                    Button(onClick = { showMidiLearnConfirm = false }) { Text("CANCELAR") }
+                                }
+                            )
+                        }
                         TMTeclasStageScreen(
                                 midiStatus = midiStatus,
                                 availableMidiDevices = availableMidiDevices,
@@ -944,6 +973,11 @@ class MainActivity : ComponentActivity() {
                                         midiManager.sendControlChange(7, midiVolume, channel)
                                     }
                                 },
+                                onRequestMidiLearn = { action, slotIdx ->
+                                    pendingLearnAction = action
+                                    pendingLearnSlot = slotIdx.coerceIn(0, 7)
+                                    showMidiLearnConfirm = true
+                                },
                                 onCheckForUpdates = checkForUpdates,
                                 onPanic = {
                                     activeKeyboardNoteSlots.clear()
@@ -989,7 +1023,7 @@ class MainActivity : ComponentActivity() {
                                     learnTargetAction = action
                                     learnTargetSlot = slotIdx.coerceIn(0, 7)
                                     midiLearnArmed = true
-                                    lastMidiSummary = "MIDI Learn ativo: toque/mova um controle..."
+                                    lastMidiSummary = "MIDI Learn ativo: mova o controle no segundo teclado..."
                                 },
                                 onCancelMidiLearn = {
                                     midiLearnArmed = false
