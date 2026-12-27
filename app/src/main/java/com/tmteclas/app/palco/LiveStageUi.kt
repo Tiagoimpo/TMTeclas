@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -169,7 +170,8 @@ private fun ConsoleKnob(
     accentColor: Color,
     palette: StageThemePalette,
     size: Dp = 44.dp,
-    valueText: String? = null
+    valueText: String? = null,
+    onLongPress: () -> Unit = {}
 ) {
     val channelCustomTimbres = remember { androidx.compose.runtime.mutableStateMapOf<Int, String>() }
     val hiddenChannelIndices = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
@@ -192,6 +194,9 @@ private fun ConsoleKnob(
                         val delta = -dragAmount / 180f
                         onValueChange((clamped + delta).coerceIn(0f, 1f))
                     }
+                }
+                .pointerInput(onLongPress) {
+                    detectTapGestures(onLongPress = { onLongPress() })
                 },
             contentAlignment = Alignment.Center
         ) {
@@ -285,7 +290,8 @@ private fun WorkstationChannelKnob(
     enabled: Boolean,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    dialSize: Dp = 42.dp
+    dialSize: Dp = 42.dp,
+    onLongPress: () -> Unit = {}
 ) {
     val clamped = value.coerceIn(0f, 1f)
     var displayedValue by remember { mutableFloatStateOf(clamped) }
@@ -329,6 +335,9 @@ private fun WorkstationChannelKnob(
                     pendingValue = (pendingValue + delta).coerceIn(0f, 1f)
                     displayedValue = pendingValue
                 }
+            }
+            .pointerInput(onLongPress) {
+                detectTapGestures(onLongPress = { onLongPress() })
             },
         contentAlignment = Alignment.Center
     ) {
@@ -694,6 +703,7 @@ private fun SecondIndependentKeyboardModal(
     onReleaseIndependentNote: (Int) -> Unit,
     onSelectIndependentTone: (ImportedToneItem?) -> Unit,
     onChangeIndependentVolume: (Float) -> Unit,
+    onRequestMidiLearn: (String, Int) -> Unit,
     onChangeIndependentSustain: (Boolean) -> Unit,
     onChangeIndependentPitchBend: (Float) -> Unit,
     onChangeIndependentRelease: (Float) -> Unit,
@@ -1003,7 +1013,8 @@ private fun SecondIndependentKeyboardModal(
                             verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             ConsoleKnob(label = "VOL", value = vol, accentColor = palette.accentPrimary,
                                 palette = palette, size = if (isLandscape) 28.dp else 34.dp, valueText = "${(vol * 100).roundToInt()}%",
-                                onValueChange = { vol = it })
+                                onValueChange = { vol = it },
+                                onLongPress = { onRequestMidiLearn("SLOT_VOL", 7) })
                         }
                         Column(Modifier.weight(0.82f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1977,6 +1988,7 @@ private fun ModulesAndFadersScreen(
     onChangeSlotVolume: (Int, Float) -> Unit,
     onChangeSlotPan: (Int, Float) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
+    onRequestMidiLearn: (String, Int) -> Unit,
     onOpenFx: () -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
     onDismiss: () -> Unit
@@ -2031,7 +2043,8 @@ private fun ModulesAndFadersScreen(
                         accentColor = palette.accentPrimary,
                         palette = palette,
                         size = 54.dp,
-                        valueText = "${(masterVolume * 100).roundToInt()}%"
+                        valueText = "${(masterVolume * 100).roundToInt()}%",
+                        onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
                     )
                     Text("VOLUME GERAL", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                 }
@@ -2105,6 +2118,7 @@ fun TMTeclasStageScreen(
     onChangeSlotPan: (Int, Float) -> Unit,
     onChangeSlotTranspose: (Int, Int) -> Unit,
     onChangeMasterVolume: (Float) -> Unit,
+    onRequestMidiLearn: (String, Int) -> Unit,
     onCheckForUpdates: () -> Unit,
     onPanic: () -> Unit,
     onTriggerQuickPad: (Int, Int) -> Unit,
@@ -2201,6 +2215,7 @@ fun TMTeclasStageScreen(
                 }
             } },
             onChangeIndependentVolume = { volume -> runCatching { AudioBridge.nativeSetLayerEnabled(8, true); AudioBridge.nativeSetLayerVolume(8, volume) } },
+            onRequestMidiLearn = onRequestMidiLearn,
             onChangeIndependentSustain = { down -> runCatching { AudioBridge.nativeSetLayerSustain(8, down) } },
             onChangeIndependentPitchBend = { semitones -> runCatching { AudioBridge.nativeSetLayerPitchBend(8, semitones) } },
             onChangeIndependentRelease = { seconds -> runCatching { AudioBridge.nativeSetSecondKeyboardRelease(seconds) } },
@@ -2218,6 +2233,7 @@ fun TMTeclasStageScreen(
             onToggleSlot = onToggleSlot,
             onChangeSlotVolume = onChangeSlotVolume,
             onChangeMasterVolume = onChangeMasterVolume,
+            onRequestMidiLearn = onRequestMidiLearn,
             onUpdateChannelFx = { slotIdx, updatedFx -> fxBySlot[slotIdx] = updatedFx },
             onPanic = onPanic,
             onDismiss = { showFadersFullScreen = false }
@@ -2405,7 +2421,8 @@ fun TMTeclasStageScreen(
                         accentColor = palette.accentPrimary,
                         palette = palette,
                         size = if (isLandscape) 48.dp else 42.dp,
-                        valueText = "${(masterVolume * 100).roundToInt()}%"
+                        valueText = "${(masterVolume * 100).roundToInt()}%",
+                        onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
                     )
                     Box(
                         modifier = Modifier.width(40.dp).height(28.dp).clip(RoundedCornerShape(6.dp))
