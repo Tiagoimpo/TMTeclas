@@ -1417,3 +1417,24 @@ Pedido e implementação:
 - [ ] Testar MIDI CC/NOTE mapeado nos canais 1–16 e garantir que CH 9–16 não acionem SLOT 08 sem mapeamento.
 
 **Status:** correções enviadas para compilação; validação física pendente.
+
+
+## Pedido 037 — Tocar simultaneamente todos os timbres ativos (modo CAMADAS) — 27/12/2026
+
+### Comportamento solicitado
+- Uma tecla do teclado virtual ou do controlador MIDI externo deve poder tocar simultaneamente todos os timbres/SLOTs ativos.
+- Cada SLOT deve manter seu volume, pan, transposição e estado individual.
+- O modo deve poder ser ligado/desligado sem perder o roteamento MIDI individual por canal.
+
+### Implementação aplicada
+- [x] Adicionado controle CAMADAS no palco, com estado persistido entre aberturas do aplicativo.
+- [x] Teclado virtual dispara Note On para todos os SLOTs ativos quando CAMADAS está ligado; no modo desligado mantém o SLOT selecionado.
+- [x] MIDI IN dispara para todos os SLOTs ativos quando CAMADAS está ligado, independentemente do canal de entrada; MIDI Learn e regras explícitas continuam com prioridade.
+- [x] Note Off usa a lista de SLOTs capturada no Note On, evitando depender do estado/seleção atual ao soltar a tecla.
+- [x] Saída MIDI do teclado virtual envia a nota nos canais correspondentes aos SLOTs acionados.
+- [ ] Confirmar build Debug APK verde após esta alteração.
+- [ ] Testar no aparelho com dois, quatro e oito timbres ativos; conferir volumes individuais e liberação de notas.
+- [ ] Testar controlador MIDI externo nos canais 1–16, alternando CAMADAS ligado/desligado e conferindo ausência de notas presas.
+- [ ] Testar com SLOTs mutados/desativados e com modo SOLO; somente os SLOTs ativos devem responder.
+
+**Status:** implementação enviada à branch de desenvolvimento. Build e teste físico ainda pendentes; não considerar a reprodução simultânea validada até testar no Android com teclado MIDI.

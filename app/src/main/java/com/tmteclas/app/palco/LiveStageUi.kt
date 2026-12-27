@@ -2123,6 +2123,8 @@ fun TMTeclasStageScreen(
     masterVolume: Float,
     layers: List<LayerUiState>,
     selectedSlotIndex: Int,
+    layerModeEnabled: Boolean,
+    onToggleLayerMode: () -> Unit,
     toneLibrary: List<ImportedToneItem>,
     importProgress: ImportProgressState,
     midiLearnArmed: Boolean,
@@ -2327,6 +2329,27 @@ fun TMTeclasStageScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
         ) {
+            // Modo Layer: uma tecla pode acionar todos os timbres ativos.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = onToggleLayerMode,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (layerModeEnabled) palette.accentActive else palette.surfaceElevated,
+                        contentColor = if (layerModeEnabled) palette.background else palette.textPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        if (layerModeEnabled) "CAMADAS • LIGADO" else "CAMADAS • DESLIGADO",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
             // Controles individuais de SLOT ficam nos próprios módulos.
             // Piano / Teclado integrado no PALCO
             CustomizablePianoKeyboard(
