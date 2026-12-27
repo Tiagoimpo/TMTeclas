@@ -2622,8 +2622,11 @@ private fun ArrangerStudioDialog(
                                         Button(onClick = { onTrackChange(track, setting.copy(enabled = !setting.enabled)) }, colors = ButtonDefaults.buttonColors(containerColor = if (setting.enabled) palette.accentActive else palette.surfaceElevated)) { Text(if (setting.enabled) "ON" else "MUTE", fontSize = 9.sp) }
                                         Button(onClick = { toneMenu = track; expanded = true }, colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceElevated)) { Text(if (setting.soundFontPath.isBlank()) "SF2 +" else "Timbre", fontSize = 9.sp) }
                                         DropdownMenu(expanded = expanded && toneMenu == track, onDismissRequest = { expanded = false; toneMenu = null }) {
-                                            toneLibrary.forEach { tone ->
-                                                DropdownMenuItem(text = { Text(tone.displayName) }, onClick = { onAssignTone(track, tone); expanded = false; toneMenu = null })
+                                            toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }.forEach { tone ->
+                                                DropdownMenuItem(
+                                                    text = { Text("${tone.displayName} • ${tone.sourceName.ifBlank { tone.displayName }} • B${tone.bank}/P${tone.program}") },
+                                                    onClick = { onAssignTone(track, tone); expanded = false; toneMenu = null }
+                                                )
                                             }
                                         }
                                     }
