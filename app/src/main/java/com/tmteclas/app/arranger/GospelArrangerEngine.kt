@@ -12,7 +12,7 @@ enum class GospelStyle(val title: String, val defaultBpm: Int, val numerator: In
     PENTECOSTAL("Pentecostal Moderno", 132, 4, 4)
 }
 
-enum class ArrangementSection { INTRO, MAIN_A, MAIN_B, FILL, BREAK, ENDING }
+enum class ArrangementSection { INTRO, VERSE, CHORUS, MAIN_A, MAIN_B, BRIDGE, FILL, FILL_IN, BREAK, ENDING }
 enum class ChordQuality { MAJOR, MINOR, DIMINISHED, AUGMENTED, SUS2, SUS4, DOM7, MAJ7, MIN7, MIN7_FLAT5, DIM7, UNKNOWN }
 
 data class DetectedChord(
@@ -40,7 +40,7 @@ data class ArrangerEvent(
     val velocity: Int,
     val durationSteps: Int = 1
 ) {
-    enum class Role { DRUM_KICK, DRUM_SNARE, DRUM_RIM, DRUM_HIHAT, DRUM_RIDE, DRUM_CRASH, BASS, PAD }
+    enum class Role { DRUM_KICK, DRUM_SNARE, DRUM_RIM, DRUM_HIHAT, DRUM_RIDE, DRUM_CRASH, BASS, PAD, GUITAR_ARP, KEYS, PERCUSSION }
 }
 
 /** Tracks the configured chord zone and holds released notes briefly to avoid chord flicker. */
@@ -169,9 +169,9 @@ class GospelArrangerEngine(
 
     fun advanceBar(): ArrangementSection {
         bar++
-        if (section == ArrangementSection.MAIN_A || section == ArrangementSection.MAIN_B) {
+        if (section == ArrangementSection.MAIN_A || section == ArrangementSection.MAIN_B || section == ArrangementSection.VERSE || section == ArrangementSection.CHORUS) {
             if (bar > 1L && (bar - 1L) % autoFillBars == 0L) section = ArrangementSection.FILL
-        } else if (section == ArrangementSection.FILL) {
+        } else if (section == ArrangementSection.FILL || section == ArrangementSection.FILL_IN) {
             section = ArrangementSection.MAIN_B
         }
         return section
@@ -209,13 +209,13 @@ class GospelArrangerEngine(
                 (0 until 16 step 2).forEach { add(it, ArrangerEvent.Role.DRUM_HIHAT, 42, 42 + (it % 4) * 5) }
             }
         }
-        if (section == ArrangementSection.FILL || section == ArrangementSection.ENDING) {
+        if (section == ArrangementSection.FILL || section == ArrangementSection.FILL_IN || section == ArrangementSection.ENDING) {
             val fillSteps = if (sixEight) listOf(16, 18, 20, 22) else listOf(12, 13, 14, 15)
             fillSteps.forEachIndexed { index, step ->
                 add(step, ArrangerEvent.Role.DRUM_SNARE, 38, 62 + index * 12)
             }
             add(steps - 1, ArrangerEvent.Role.DRUM_CRASH, 49, 88)
-        } else if (section == ArrangementSection.MAIN_B || section == ArrangementSection.INTRO) {
+        } else if (section == ArrangementSection.MAIN_B || section == ArrangementSection.CHORUS || section == ArrangementSection.INTRO) {
             add(0, ArrangerEvent.Role.DRUM_CRASH, 49, 82)
         }
         val root = chord?.rootPitchClass ?: 0
@@ -237,10 +237,43 @@ class GospelArrangerEngine(
         }
         if (section != ArrangementSection.BREAK) {
             val padNotes = listOf(48 + root, 48 + root + third, 55 + root)
-            padNotes.forEach { add(0, ArrangerEvent.Role.PAD, it, if (section == ArrangementSection.MAIN_B) 62 else 44, steps) }
+            padNotes.forEach { add(0, ArrangerEvent.Role.PAD, it, if (section == ArrangementSection.MAIN_B || section == ArrangementSection.CHORUS) 62 else 44, steps) }
+            // Guitar/Arp e Keys são pistas próprias; densidade varia conforme a seção e o estilo.
+            val arpDensity = when (section) {
+                ArrangementSection.CHORUS, ArrangementSection.MAIN_B -> 1.0
+                ArrangementSection.BRIDGE, ArrangementSection.BREAK -> 0.25
+                else -> 0.65
+            }
+            val arpIntervals = listOf(0, third, 7, 12)
+            for (step in 0 until steps) {
+                val pulse = if (sixEight) step % 3 == 0 else step % 2 == 0
+                if (pulse && ((step + variation) % 10) / 10.0 < arpDensity) {
+                    val degree = arpIntervals[(step / 2 + variation) % arpIntervals.size]
+                    add(step, ArrangerEvent.Role.GUITAR_ARP, 60 + root + degree, 42 + (step % 4) * 5, 1)
+                }
+            }
+            val keysVelocity = if (section == ArrangementSection.CHORUS || section == ArrangementSection.MAIN_B) 68 else 48
+            listOf(0, if (sixEight) 12 else 8).forEach { step ->
+                add(step, ArrangerEvent.Role.KEYS, 60 + root, keysVelocity, if (sixEight) 10 else 7)
+                add(step, ArrangerEvent.Role.KEYS, 60 + root + third, keysVelocity - 5, if (sixEight) 10 else 7)
+            }
+        }
+        // Percussão auxiliar discreta, separada da bateria principal.
+        val percussionSteps = if (sixEight) listOf(4, 10, 16, 22) else listOf(2, 6, 10, 14)
+        percussionSteps.forEachIndexed { index, step ->
+            if ((index + variation) % 3 != 0) add(step, ArrangerEvent.Role.PERCUSSION,  shakerNote(), 28 + (index % 3) * 7)
         }
         return events.sortedBy { it.step }
     }
 
     fun millisecondsPerBeat(): Long = (60_000.0 / max(1, bpm)).toLong()
+
+    fun tapTempo(intervalsMs: List<Long>): Int? {
+        val valid = intervalsMs.filter { it in 250L..1500L }.takeLast(6)
+        if (valid.size < 2) return null
+        val average = valid.average()
+        return (60_000.0 / average).toInt().coerceIn(40, 220).also { setTempo(it) }
+    }
+
+    private fun shakerNote(): Int = 82
 }
