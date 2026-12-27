@@ -132,7 +132,9 @@ data class LayerUiState(
     val isEnabled: Boolean,
     val volume: Float,
     val pan: Float,
-    val transposeSemitones: Int
+    val transposeSemitones: Int,
+    val presetBank: Int = -1,
+    val presetProgram: Int = -1
 )
 
 data class AudioOutputOption(val id: Int, val stableKey: String, val label: String, val deviceType: Int)
