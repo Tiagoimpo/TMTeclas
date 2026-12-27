@@ -961,3 +961,36 @@ Pedido e implementação:
 - [ ] Testar áudio e MIDI com Novation Launchkey MK4 no aparelho.
 
 **Status:** ajuste visual enviado à branch de desenvolvimento; build e validação física pendentes. Não marcar como concluído antes dessas etapas.
+
+
+## Pedido 016 — Biblioteca de Timbres unificada e seleção imediata — 27/12/2026
+
+### Requisitos
+- Unificar em uma lista única os timbres internos, importados de todas as pastas e presets individuais dos SoundFonts SF2 multi-patch.
+- Eliminar navegação por subpastas e manter cabeçalho compacto com título, ARQUIVO, PASTA e FECHAR (X).
+- Primeiro toque: carregar imediatamente no canal selecionado, destacar como ativo e manter a biblioteca aberta para teste no teclado principal.
+- Segundo toque rápido no mesmo timbre: fechar a biblioteca e retornar ao palco.
+- Retrato: lista densa em uma coluna; paisagem: grade compacta de duas ou três colunas.
+- Preservar motor Oboe/TinySoundFont, canais, callbacks, roteamento MIDI e integração Launchkey MK4.
+
+### Implementação enviada
+- [x] Removida a navegação por pastas; todos os timbres importados são apresentados juntos, ordenados por nome.
+- [x] Adicionado o timbre interno Sinus / Base à lista unificada.
+- [x] TinySoundFont agora expõe metadados de banco/programa e o JNI enumera os presets existentes em cada SF2 multi-patch; cada preset aparece como item independente.
+- [x] Banco/programa do preset selecionado são aplicados ao canal após carregar o arquivo SF2 e persistidos por canal para restauração da sessão.
+- [x] Primeiro toque aplica o timbre no canal ativo sem fechar a biblioteca; segundo toque no mesmo item dentro da janela de duplo toque fecha a biblioteca.
+- [x] Removida a prévia temporária no slot 9; a seleção usa o canal real e pode ser testada no teclado principal.
+- [x] Cabeçalho simplificado para título, ARQUIVO, PASTA e FECHAR (X).
+- [x] Retrato em lista única; paisagem em grade com duas ou três colunas conforme a largura disponível.
+- [x] Importação de arquivos e pastas continua usando o fluxo existente de armazenamento offline; as pastas são preservadas como origem, não como níveis de navegação.
+- [x] Alterações em Compose, carregador de biblioteca e consultas de metadados SF2/JNI. O fluxo de renderização Oboe/TinySoundFont e o roteamento MIDI não foram reescritos.
+
+### Validação pendente
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Testar importação de arquivo e pasta com conteúdo em múltiplas subpastas e confirmar lista plana.
+- [ ] Testar SF2 multi-patch e confirmar que cada preset selecionado toca o banco/programa correto.
+- [ ] Testar um toque (carrega e mantém aberto), troca rápida entre timbres e dois toques (fecha).
+- [ ] Validar retrato/paisagem, teclado abaixo da biblioteca, seleção ativa e persistência do preset após reiniciar.
+- [ ] Testar áudio e MIDI com Novation Launchkey MK4 no aparelho.
+
+**Status:** implementação enviada à branch de desenvolvimento; build e validação física pendentes. Não marcar como concluído antes dessas etapas.
