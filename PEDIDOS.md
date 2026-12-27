@@ -1065,3 +1065,24 @@ Pedido e implementação:
 - [ ] Confirmar que arquivos antigos reaparecem após reabrir o app e que continuam presentes após reiniciar.
 
 **Status:** correções implementadas e compiladas com sucesso no Build #814 (run 52131388703; commit de registro `953d1f7`). A validação física continua pendente: importação de SF2/WAV, presets únicos e multi-preset, recuperação após reiniciar e teste com Novation Launchkey MK4. Arquivos apagados do armazenamento do Android não podem ser recuperados automaticamente; a varredura recupera arquivos que ainda estejam no diretório do app.
+
+## Pedido 020 — Rebranding completo para Teclas ao Senhor — 27/12/2026
+
+### Diretriz principal
+- Alterar a identidade visual e os nomes exibidos do aplicativo para **Teclas ao Senhor**.
+- Manter `applicationId` e `namespace` como `com.tmteclas.app`, preservando a possibilidade de atualização por cima da instalação existente.
+- Não renomear caminhos internos, bibliotecas nativas, preferências, arquivos de dados, authorities ou IDs técnicos que possam afetar áudio, MIDI, armazenamento e atualização.
+
+### Implementação enviada
+- [x] Nome exibido pelo Android alterado para **Teclas ao Senhor**.
+- [x] Ícone adaptativo redesenhado com cruz dourada e teclado musical em fundo azul-escuro.
+- [x] Nome do projeto Gradle alterado para `TeclasAoSenhor`.
+- [x] Nome do workflow e nome/descrição visíveis das novas releases atualizados para **Teclas ao Senhor**.
+- [x] Textos do atualizador, título do diagnóstico e mensagens de início atualizados.
+- [x] Preservados o `applicationId`/`namespace` `com.tmteclas.app`, o caminho do repositório usado pelo atualizador, a tag técnica `tmteclas-build-N` e o asset legado `TMTeclas.apk`, para manter compatibilidade com versões instaladas.
+- [ ] Confirmar build Debug APK verde no GitHub Actions após o rebranding.
+- [ ] Conferir instalação por cima da versão atual sem desinstalar e sem perder dados.
+- [ ] Conferir nome e ícone na tela inicial/launcher, telas de diagnóstico e fluxo de atualização no aparelho.
+- [ ] Verificar em aparelho Android anterior ao 8.0 o ícone PNG legado; os ícones adaptativos foram atualizados nesta etapa.
+
+**Status:** alterações de identidade enviadas à branch `melhorias/audio-midi-completo`; build e validação física pendentes. Não marcar como concluído até build verde e teste de atualização por cima.
