@@ -273,7 +273,7 @@ class MainActivity : ComponentActivity() {
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
 
                 val arrangerPrefs = remember(context) { context.getSharedPreferences("tmteclas_arranger", android.content.Context.MODE_PRIVATE) }
-                val chordDetector = remember { IntelligentChordDetector() }.also { it.bassLock = bassLockEnabled }
+                val chordDetector = remember { IntelligentChordDetector() }
                 val arrangerEngine = remember { GospelArrangerEngine() }
                 var arrangerPlaying by remember { mutableStateOf(false) }
                 var arrangerStyle by remember {
@@ -286,6 +286,7 @@ class MainActivity : ComponentActivity() {
                 var arrangerBar by remember { mutableStateOf(1L) }
                 var arrangerChord by remember { mutableStateOf("—") }
                 var bassLockEnabled by remember { mutableStateOf(arrangerPrefs.getBoolean("bass_lock", true)) }
+                LaunchedEffect(bassLockEnabled) { chordDetector.bassLock = bassLockEnabled }
                 val arrangerTracks = remember(arrangerPrefs) {
                     androidx.compose.runtime.mutableStateMapOf<ArrangerTrack, ArrangerTrackSettings>().apply {
                         ArrangerTrack.entries.forEach { track ->
@@ -326,6 +327,15 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(Unit) {
+                    arrangerPrefs.getString("saved_style", null)?.let { raw ->
+                        runCatching {
+                            val saved = ArrangerStylePackage.fromJson(raw)
+                            arrangerStyleName = saved.name
+                            arrangerStyle = saved.style
+                            arrangerBpm = saved.bpm
+                            saved.sections.forEach { (section, settings) -> arrangerSectionSettings[section] = settings }
+                        }
+                    }
                     toneLibrary.clear()
                     toneLibrary.addAll(SoundBankLoader.loadSavedTones(context))
                     midiRules.clear()
@@ -565,7 +575,13 @@ class MainActivity : ComponentActivity() {
                     engine.setStyle(arrangerStyle)
                     engine.setTempo(arrangerBpm)
                     var currentBar = arrangerBar
+                    var barsInSection = 0
+                    var lastSection = arrangerSection
                     while (isActive) {
+                        if (arrangerSection != lastSection) {
+                            barsInSection = 0
+                            lastSection = arrangerSection
+                        }
                         engine.setSection(arrangerSection)
                         val chord = withContext(Dispatchers.Default) { chordDetector.current() }
                         arrangerChord = chord?.displayName ?: "—"
@@ -613,8 +629,24 @@ class MainActivity : ComponentActivity() {
                         }
                         currentBar++
                         arrangerBar = currentBar
-                        val nextSection = engine.advanceBar()
-                        if (nextSection != arrangerSection) arrangerSection = nextSection
+                        barsInSection++
+                        val autoSection = engine.advanceBar()
+                        if (autoSection == ArrangementSection.FILL) {
+                            arrangerSection = ArrangementSection.FILL
+                            barsInSection = 0
+                        } else if (barsInSection >= sectionConfig.bars) {
+                            barsInSection = 0
+                            arrangerSection = when (arrangerSection) {
+                                ArrangementSection.INTRO -> ArrangementSection.VERSE
+                                ArrangementSection.VERSE, ArrangementSection.MAIN_A -> ArrangementSection.CHORUS
+                                ArrangementSection.CHORUS, ArrangementSection.MAIN_B -> ArrangementSection.VERSE
+                                ArrangementSection.BRIDGE -> ArrangementSection.CHORUS
+                                ArrangementSection.FILL, ArrangementSection.FILL_IN, ArrangementSection.BREAK -> ArrangementSection.CHORUS
+                                ArrangementSection.ENDING -> ArrangementSection.ENDING
+                            }
+                        } else if (autoSection != arrangerSection) {
+                            arrangerSection = autoSection
+                        }
                         arrangerPrefs.edit()
                             .putString("style", arrangerStyle.name)
                             .putString("section", arrangerSection.name)
