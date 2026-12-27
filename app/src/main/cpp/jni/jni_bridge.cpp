@@ -2,6 +2,7 @@
 #include <string>
 #include <algorithm>
 #include "../audio/OboeAudioStream.h"
+#include "../soundfont/tsf.h"
 
 namespace {
 tmt::audio::OboeAudioStream gAudio;
@@ -16,6 +17,35 @@ float clampPan(float p) {
 } // namespace
 
 extern "C" {
+
+JNIEXPORT jobjectArray JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeListSoundFontPresets(
+    JNIEnv* env, jobject /*thiz*/, jstring path
+) {
+    jclass stringClass = env->FindClass("java/lang/String");
+    jobjectArray empty = env->NewObjectArray(0, stringClass, nullptr);
+    if (path == nullptr) return empty;
+
+    const char* rawPath = env->GetStringUTFChars(path, nullptr);
+    if (rawPath == nullptr) return empty;
+    tsf* font = tsf_load_filename(rawPath);
+    env->ReleaseStringUTFChars(path, rawPath);
+    if (font == nullptr) return empty;
+
+    const int count = std::max(0, tsf_get_presetcount(font));
+    jobjectArray result = env->NewObjectArray(count, stringClass, nullptr);
+    for (int i = 0; i < count; ++i) {
+        const char* rawName = tsf_get_presetname(font, i);
+        const std::string name = rawName != nullptr ? rawName : "Preset " + std::to_string(i + 1);
+        const std::string entry = std::to_string(tsf_get_presetbank(font, i)) + "\\t" +
+            std::to_string(tsf_get_presetnumber(font, i)) + "\\t" + name;
+        jstring value = env->NewStringUTF(entry.c_str());
+        env->SetObjectArrayElement(result, i, value);
+        env->DeleteLocalRef(value);
+    }
+    tsf_close(font);
+    return result;
+}
 
 // --- Funções principais chamadas pelo AudioBridge em MainActivity.kt ---
 
