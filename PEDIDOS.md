@@ -15,7 +15,8 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 011 | 26/12/2026 | Integrar e expandir o Arranjador Inteligente: seis pistas independentes, detecção de acordes/inversões/extensões/Bass Lock, estilos Gospel, seções, Tap Tempo, editor de estilos e sincronização OLED. | Implementação inicial enviada; build e validação física pendentes. |
 | 013 | 27/12/2026 | Limpar a tela de performance e concentrar navegação, temas, status MIDI, atualização e pausa no menu Home integrado à coluna MASTER. | Em implementação — alterações de UI enviadas; aguardando build verde e validação no aparelho. |
 | 014 | 27/12/2026 | Refatorar o modal PALCO OLED • CANAL X para hub radial com núcleo de instrumento central clicável, knobs Montage de VOLUME/PAN e ações compactas na base. | Em implementação — UI enviada; aguardando build verde e validação física. |
-| 023 | 27/12/2026 | Corrigir importação, validação, exibição e carregamento dos timbres SF2, impedindo sucesso falso quando o motor nativo rejeitar o arquivo. | Implementação enviada; aguardando build verde e teste físico de importação e reprodução no Android. |
+| 023 | 27/12/2026 | Corrigir importação, validação, exibição e carregamento dos timbres SF2, impedindo sucesso falso quando o motor nativo rejeitar o arquivo. | Implementação enviada; build #842 verde para a versão anterior; novas correções do pedido 024 aguardam build e teste físico. |
+| 024 | 27/12/2026 | Fazer todos os caminhos de acesso à biblioteca de timbres funcionarem de forma consistente: biblioteca principal, seletor dos SLOTs, 2º teclado e pistas do Arranjador; impedir seleção de WAV/arquivos SF2 sem presets e validar restauração dos timbres salvos. | Correções enviadas; aguardando build verde desta revisão e validação física no Android. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -1177,3 +1178,28 @@ Pedido e implementação:
 - [ ] Testar persistência após fechar e reabrir o app.
 
 **Status:** correção de código enviada à branch. Build e validação física ainda pendentes. Não declarar 100% funcional até concluir os testes reais no Android.
+
+
+## Pedido 024 — Unificar e corrigir todos os acessos à biblioteca de timbres — 27/12/2026
+
+### Auditoria dos pontos de entrada
+- Biblioteca principal na aba TIMBRES do menu Home.
+- Acesso à biblioteca pelo nome do timbre na faixa do SLOT/fader.
+- Seletor de timbres do módulo/SLOT.
+- Seletor do 2º teclado independente.
+- Seleção de SoundFont nas pistas do Arranjador.
+- Restauração dos timbres salvos quando o aplicativo abre.
+
+### Correções implementadas
+- [x] SF2 sem presets reconhecíveis deixa de aparecer como instrumento válido na biblioteca.
+- [x] A restauração dos SLOTs verifica o retorno real do carregador nativo; se o SF2 salvo falhar, limpa a atribuição inválida e registra diagnóstico em vez de manter um timbre fantasma.
+- [x] A importação de pasta seleciona automaticamente apenas um preset SF2 reproduzível, nunca um WAV.
+- [x] Os seletores do 2º teclado e dos módulos usam IDs únicos de preset, evitando colisões de chave quando um mesmo SF2 possui vários instrumentos.
+- [x] WAV permanece armazenado, mas não aparece como opção de instrumento enquanto o motor não oferecer reprodução WAV.
+- [x] As opções das pistas do Arranjador passam a mostrar a origem e o banco/programa do preset para diferenciar instrumentos com nomes iguais.
+- [ ] Confirmar build Debug APK verde para todos os commits do Pedido 024.
+- [ ] Testar cada ponto de entrada no aparelho: abrir biblioteca, navegar entre bancos/presets, atribuir ao SLOT, 2º teclado e pistas do Arranjador.
+- [ ] Testar SF2 com um preset e com múltiplos presets, arquivo inválido, pasta com subpastas e arquivo WAV.
+- [ ] Fechar e reabrir o aplicativo e confirmar que os timbres válidos continuam carregando e reproduzindo áudio.
+
+**Status:** correções de código enviadas à branch de desenvolvimento. A build desta revisão e os testes físicos ainda estão pendentes. Build verde, isoladamente, não comprova reprodução real no aparelho.
