@@ -272,7 +272,7 @@ class GospelArrangerEngine(
             ChordQuality.SUS4 -> 5
             else -> 4
         }
-        val bassSteps = when (style) {
+        val bassSteps = if (section == ArrangementSection.BREAK) emptyList() else when (style) {
             GospelStyle.BLACK_GOSPEL, GospelStyle.POP_WORSHIP -> listOf(0, 4, 8, 12).filter { it < steps }
             GospelStyle.WORSHIP_68 -> listOf(0, 4, 8)
             else -> listOf(0, 8)
@@ -296,7 +296,7 @@ class GospelArrangerEngine(
             }
             val arpIntervals = listOf(0, third, 7, 12)
             for (step in 0 until steps) {
-                val pulse = if (sixEight) step % 2 == 0 else step % 2 == 0
+                val pulse = step % 2 == 0
                 if (pulse && ((step + variation) % 10) / 10.0 < arpDensity) {
                     val degree = arpIntervals[(step / 2 + variation) % arpIntervals.size]
                     add(step, ArrangerEvent.Role.GUITAR_ARP, 60 + root + degree, 42 + (step % 4) * 5)
