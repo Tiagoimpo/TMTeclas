@@ -46,13 +46,10 @@ SoundFontInfo SoundFontLoader::inspectFile(const std::string& filePath) {
 bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRate) {
     std::lock_guard<std::mutex> lock(mutex_);
 #if TM_HAS_TSF
-    if (tsf_ != nullptr) {
-        tsf_close(tsf_);
-        tsf_ = nullptr;
-    }
+    // Carrega e configura o novo banco antes de substituir o atual.
+    // Se o arquivo falhar, o timbre anterior continua tocando normalmente.
     tsf* loaded = tsf_load_filename(filePath.c_str());
     if (!loaded) {
-        loaded_.store(false);
         return false;
     }
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED, sampleRate > 0.0f ? sampleRate : 48000.0f, 0.0f);
@@ -62,9 +59,14 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     }
     tsf_channel_set_pitchrange(loaded, 0, 2.0f);
     tsf_channel_set_pitchwheel(loaded, 0, pitchBend_);
+
+    tsf* previous = tsf_;
     tsf_ = loaded;
     loadedPath_ = filePath;
     loaded_.store(true);
+    if (previous != nullptr) {
+        tsf_close(previous);
+    }
     return true;
 #else
     (void)filePath;
