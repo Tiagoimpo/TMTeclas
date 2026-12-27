@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TMTeclas"
+rootProject.name = "TeclasAoSenhor"
 include(":app")
