@@ -1392,12 +1392,9 @@ private fun TmTimbresConfigSheet(
                                     .padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    if (isSoundFontGroup) Icons.Default.FolderOpen else Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = if (selected || isSoundFontGroup) palette.accentActive else palette.accentPrimary,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                                Icon(Icons.Default.MusicNote, contentDescription = null,
+                                    tint = if (selected) palette.accentActive else palette.accentPrimary,
+                                    modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Sinus / Base (Interno)", color = palette.textPrimary,
                                     fontWeight = FontWeight.SemiBold, fontSize = 9.sp,
@@ -1432,9 +1429,12 @@ private fun TmTimbresConfigSheet(
                                     .padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.MusicNote, contentDescription = null,
-                                    tint = if (selected) palette.accentActive else palette.accentPrimary,
-                                    modifier = Modifier.size(14.dp))
+                                Icon(
+                                    if (isSoundFontGroup) Icons.Default.FolderOpen else Icons.Default.MusicNote,
+                                    contentDescription = null,
+                                    tint = if (selected || isSoundFontGroup) palette.accentActive else palette.accentPrimary,
+                                    modifier = Modifier.size(14.dp)
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
