@@ -18,8 +18,10 @@ data class ImportedToneItem(
     val internalPath: String,
     val format: String,
     val status: String = "OK",
-    val sizeBytes: Long = 0L
-)
+    val sizeBytes: Long = 0L,
+    val presetBank: Int = 0,
+    val presetNumber: Int = 0,
+    val presetName: String = "")
 
 data class ImportProgressState(
     val isImporting: Boolean = false,
@@ -76,7 +78,10 @@ object SoundBankLoader {
                                 internalPath = path,
                                 format = obj.optString("format", file.extension.uppercase(Locale.ROOT)),
                                 status = "OK",
-                                sizeBytes = file.length()
+                                sizeBytes = file.length(),
+                                presetBank = obj.optInt("presetBank", 0),
+                                presetNumber = obj.optInt("presetNumber", 0),
+                                presetName = obj.optString("presetName", "")
                             )
                         )
                     }
@@ -117,6 +122,9 @@ object SoundBankLoader {
                     put("format", item.format)
                     put("status", item.status)
                     put("sizeBytes", item.sizeBytes)
+                    put("presetBank", item.presetBank)
+                    put("presetNumber", item.presetNumber)
+                    put("presetName", item.presetName)
                 }
             )
         }

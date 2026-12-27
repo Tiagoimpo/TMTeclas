@@ -113,7 +113,9 @@ data class LayerUiState(
     val volume: Float,
     val pan: Float,
     val transposeSemitones: Int,
-    val midiChannel: Int = 0
+    val midiChannel: Int = 0,
+    val presetBank: Int = 0,
+    val presetNumber: Int = 0
 )
 
 private enum class ConfigSection(val label: String) {
@@ -1002,49 +1004,13 @@ private fun TmTimbresConfigSheet(
                         Text("USAR", color = OledPalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
 
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().height(160.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        items(toneLibrary, key = { it.internalPath }) { item ->
-                            val selected = activeSlot.soundPath == item.internalPath
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (selected) OledPalette.SurfaceActive else OledPalette.Background)
-                                    .border(1.dp, if (selected) OledPalette.AccentCyan else OledPalette.BorderSubtle, RoundedCornerShape(8.dp))
-                                    .clickable { onSelectToneForSlot(activeSlot.index, item) }
-                                    .padding(8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = OledPalette.AccentCyan, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Column {
-                                        Text(
-                                            text = "${item.displayName} [${item.format}]",
-                                            color = OledPalette.TextPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = item.folderPath,
-                                            color = OledPalette.TextSecondary,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                Text(item.status, color = OledPalette.AccentGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                            }
-                        }
-                    }
+                    SoundFontLibraryBrowser(
+                        toneLibrary = toneLibrary,
+                        activeSlot = activeSlot,
+                        slotIndex = activeSlot.index,
+                        onSelectToneForSlot = onSelectToneForSlot,
+                        modifier = Modifier.fillMaxWidth().height(270.dp)
+                    )
                 }
 
                 ConfigSection.MIDI_AUDIO -> {
@@ -1519,35 +1485,13 @@ private fun ModulesAndFadersScreen(
                             }
                         }
                     } else {
-                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
-                                val selected = layers.getOrNull(slot)?.soundPath == tone.internalPath
-                                Card(Modifier.fillMaxWidth().clickable { onSelectToneForSlot(slot, tone); pickerSlot = null },
-                                    colors = CardDefaults.cardColors(containerColor = if (selected) palette.SurfaceActive else Color(0xFF111B29)),
-                                    shape = RoundedCornerShape(15.dp)) {
-                                    Row(Modifier.fillMaxWidth().border(1.dp,
-                                        if (selected) palette.AccentCyan.copy(alpha = 0.8f) else palette.BorderSubtle,
-                                        RoundedCornerShape(15.dp)).padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Box(Modifier.size(54.dp).clip(RoundedCornerShape(13.dp))
-                                            .background(Brush.linearGradient(listOf(palette.AccentCyan.copy(alpha = 0.24f), Color(0xFF17263A)))),
-                                            contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Default.MusicNote, null, tint = palette.AccentCyan, modifier = Modifier.size(28.dp))
-                                        }
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(tone.displayName, color = palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(palette.AccentCyan.copy(alpha = 0.14f)).padding(horizontal = 7.dp, vertical = 3.dp)) {
-                                                    Text(tone.format.uppercase(), color = palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                                                }
-                                                Text(if (selected) "EM USO NESTE MÓDULO" else "TOQUE PARA SELECIONAR", color = palette.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                            }
-                                        }
-                                        Text(if (selected) "ATIVO" else "USAR", color = if (selected) palette.AccentGreen else palette.AccentCyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                                    }
-                                }
-                            }
-                        }
+                        SoundFontLibraryBrowser(
+                            toneLibrary = toneLibrary,
+                            activeSlot = layers.getOrNull(slot) ?: LayerUiState(slot, "SLOT ${slot+1}", "", "", false, 1f, 0f, 0),
+                            slotIndex = slot,
+                            onSelectToneForSlot = onSelectToneForSlot,
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        )
                     }
                     Button(onClick = { pickerSlot = null }, Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.SurfaceActive)) {

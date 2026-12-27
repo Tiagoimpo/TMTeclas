@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <string>
 #include <algorithm>
+#include <sstream>
 #include "../audio/OboeAudioStream.h"
 
 namespace {
@@ -69,6 +70,29 @@ JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath
     env->ReleaseStringUTFChars(path,chars);
     gAudio.loadSoundFontSlot(static_cast<int>(slot),filePath);
 }
+
+JNIEXPORT jstring JNICALL Java_com_tmteclas_app_AudioBridge_nativeInspectSoundFontPresets(JNIEnv* env,jobject,jstring path){
+    if(path==nullptr)return env->NewStringUTF("[]");
+    const char* chars=env->GetStringUTFChars(path,nullptr);
+    if(!chars)return env->NewStringUTF("[]");
+    const auto presets=tmt::sf::SoundFontLoader::inspectPresets(std::string(chars));
+    env->ReleaseStringUTFChars(path,chars);
+    auto escape=[](const std::string& value){
+        std::string out;
+        for(char c:value){ if(c=='"'||c=='\\')out.push_back('\\'); if(c=='\n'||c=='\r')continue; out.push_back(c); }
+        return out;
+    };
+    std::ostringstream json; json<<"[";
+    for(std::size_t i=0;i<presets.size();++i){
+        if(i)json<<",";
+        const auto& p=presets[i];
+        json<<"{\"name\":\""<<escape(p.name)<<"\",\"bank\":"<<p.bank
+            <<",\"program\":"<<p.program<<",\"index\":"<<p.index<<"}";
+    }
+    json<<"]";
+    return env->NewStringUTF(json.str().c_str());
+}
+
 JNIEXPORT void JNICALL Java_com_tmteclas_app_AudioBridge_nativeSetMasterVolume(JNIEnv*,jobject,jfloat volume){
     gAudio.setMasterVolume(clamp01(static_cast<float>(volume)));
 }

@@ -3,10 +3,13 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <vector>
 
 struct tsf;
 
 namespace tmt::sf {
+struct SoundFontPresetInfo { std::string name; int bank = 0; int program = 0; int index = 0; };
+
 struct SoundFontInfo {
     bool valid = false;
     int presetCount = 0;
@@ -17,6 +20,7 @@ class SoundFontLoader {
 public:
     ~SoundFontLoader();
     SoundFontInfo inspectFile(const std::string& filePath);
+    static std::vector<SoundFontPresetInfo> inspectPresets(const std::string& filePath);
     bool loadSoundFont(const std::string& filePath, float sampleRate);
     void unload();
     bool isLoaded() const;

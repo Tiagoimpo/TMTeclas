@@ -36,6 +36,24 @@ SoundFontInfo SoundFontLoader::inspectFile(const std::string& path) {
     return info;
 }
 
+std::vector<SoundFontPresetInfo> SoundFontLoader::inspectPresets(const std::string& path) {
+    std::vector<SoundFontPresetInfo> result;
+    if (path.empty()) return result;
+#if TM_HAS_TSF
+    tsf* temp = tsf_load_filename(path.c_str());
+    if (!temp) return result;
+    const int count = std::max(0, tsf_get_presetcount(temp));
+    result.reserve(static_cast<std::size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        const auto& preset = temp->presets[i];
+        result.push_back({std::string(preset.presetName), static_cast<int>(preset.bank),
+                          static_cast<int>(preset.preset), i});
+    }
+    tsf_close(temp);
+#endif
+    return result;
+}
+
 bool SoundFontLoader::loadSoundFont(const std::string& path, float sampleRate) {
     if (path.empty()) return false;
 #if TM_HAS_TSF
