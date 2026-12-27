@@ -481,7 +481,11 @@ class MainActivity : ComponentActivity() {
                     midiRules.add(newRule)
                     SoundBankLoader.saveMidiMappings(context, midiRules.toList())
                     midiLearnArmed = false
-                    lastMidiSummary = "Aprendido: $type $number -> ${learnTargetAction} (Slot ${learnTargetSlot + 1})"
+                    lastMidiSummary = if (learnTargetAction == "SECOND_KEYBOARD_VOL") {
+                        "Aprendido: $type $number -> Volume do Segundo Teclado"
+                    } else {
+                        "Aprendido: $type $number -> ${learnTargetAction} (Slot ${learnTargetSlot + 1})"
+                    }
                 }
 
                 val singleFilePicker = rememberLauncherForActivityResult(
@@ -874,10 +878,11 @@ class MainActivity : ComponentActivity() {
                                 title = { Text("Mapear controle MIDI?") },
                                 text = {
                                     Text(
-                                        if (pendingLearnAction == "MASTER_VOL")
-                                            "Deseja mapear o volume MASTER? Depois de confirmar, mova o knob ou fader correspondente no segundo teclado."
-                                        else
-                                            "Deseja mapear o volume do SLOT ${pendingLearnSlot + 1}? Depois de confirmar, mova o knob ou fader correspondente no segundo teclado."
+                                        when (pendingLearnAction) {
+                                            "MASTER_VOL" -> "Deseja mapear o volume MASTER? Depois de confirmar, mova o knob ou fader correspondente no controlador MIDI."
+                                            "SECOND_KEYBOARD_VOL" -> "Deseja mapear o volume do Segundo Teclado? Depois de confirmar, mova o controle correspondente no controlador MIDI."
+                                            else -> "Deseja mapear o volume do SLOT ${pendingLearnSlot + 1}? Depois de confirmar, mova o knob ou fader correspondente no controlador MIDI."
+                                        }
                                     )
                                 },
                                 confirmButton = {
@@ -975,7 +980,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onRequestMidiLearn = { action, slotIdx ->
                                     pendingLearnAction = action
-                                    pendingLearnSlot = slotIdx.coerceIn(0, 7)
+                                    pendingLearnSlot = slotIdx.coerceIn(0, 8)
                                     showMidiLearnConfirm = true
                                 },
                                 onCheckForUpdates = checkForUpdates,
