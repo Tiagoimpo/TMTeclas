@@ -15,6 +15,7 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 011 | 26/12/2026 | Integrar e expandir o Arranjador Inteligente: seis pistas independentes, detecção de acordes/inversões/extensões/Bass Lock, estilos Gospel, seções, Tap Tempo, editor de estilos e sincronização OLED. | Implementação inicial enviada; build e validação física pendentes. |
 | 013 | 27/12/2026 | Limpar a tela de performance e concentrar navegação, temas, status MIDI, atualização e pausa no menu Home integrado à coluna MASTER. | Em implementação — alterações de UI enviadas; aguardando build verde e validação no aparelho. |
 | 014 | 27/12/2026 | Refatorar o modal PALCO OLED • CANAL X para hub radial com núcleo de instrumento central clicável, knobs Montage de VOLUME/PAN e ações compactas na base. | Em implementação — UI enviada; aguardando build verde e validação física. |
+| 023 | 27/12/2026 | Corrigir importação, validação, exibição e carregamento dos timbres SF2, impedindo sucesso falso quando o motor nativo rejeitar o arquivo. | Implementação enviada; aguardando build verde e teste físico de importação e reprodução no Android. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -1155,3 +1156,24 @@ Pedido e implementação:
 - [ ] Testar importação de arquivo individual, persistência após reiniciar e carregamento de som no teclado.
 
 **Status:** correções enviadas à branch de desenvolvimento. Compilação e validação física pendentes. Não considerar o problema SF2 resolvido até o build verde e o teste real no Android.
+
+
+## Pedido 023 — SF2: validar importação e confirmar carregamento no motor — 27/12/2026
+
+### Problemas identificados
+- A rotina de importação aceitava um arquivo SF2 apenas porque a cópia tinha tamanho maior que zero; isso não confirmava que o TinySoundFont conseguia ler o banco nem que havia presets.
+- O JNI de `nativeSetLayerSoundPath` descartava o retorno booleano de `loadSoundFontSlot`. A interface atualizava o SLOT como se o timbre estivesse carregado mesmo quando o motor nativo falhava.
+- Arquivos WAV eram aceitos na biblioteca, mas o motor atual de reprodução de timbres usa TinySoundFont/SF2; a interface não deve apresentá-los como timbres reproduzíveis.
+
+### Correções implementadas nesta execução
+- [x] Importação individual de SF2 consulta o TinySoundFont e só registra o arquivo se houver presets válidos.
+- [x] Importação de pasta valida cada SF2 antes de adicioná-lo ao índice; arquivos inválidos são removidos e a falha aparece no resumo.
+- [x] JNI `nativeSetLayerSoundPath` agora retorna sucesso/falha real do carregador nativo e valida o índice do SLOT.
+- [x] Kotlin recebe o booleano e só atribui o timbre ao SLOT quando o carregamento nativo retorna sucesso.
+- [x] A interface informa claramente quando um WAV foi salvo, mas não pode ser reproduzido pelo motor SF2 atual.
+- [ ] Build Debug APK verde após as alterações deste pedido.
+- [ ] Testar no aparelho importação de SF2 individual e de pasta com subpastas.
+- [ ] Confirmar que presets aparecem com banco/programa correto e que cada preset produz áudio.
+- [ ] Testar persistência após fechar e reabrir o app.
+
+**Status:** correção de código enviada à branch. Build e validação física ainda pendentes. Não declarar 100% funcional até concluir os testes reais no Android.
