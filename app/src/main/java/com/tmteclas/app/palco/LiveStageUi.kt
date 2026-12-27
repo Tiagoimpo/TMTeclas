@@ -951,7 +951,7 @@ private fun SecondIndependentKeyboardModal(
                                     Text("USAR", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            items(toneLibrary, key = { it.id }) { tone ->
+                            items(toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }, key = { it.id }) { tone ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1238,7 +1238,9 @@ private fun TmTimbresConfigSheet(
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val landscapeGridColumns = if (LocalConfiguration.current.screenWidthDp >= 700) 3 else 2
-    val allLibraryTones = toneLibrary.sortedWith(
+    // Apenas SoundFonts com presets podem ser atribuídos ao motor atual.
+    // WAV continua armazenado, mas não aparece como opção de instrumento até existir reprodução WAV.
+    val allLibraryTones = toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }.sortedWith(
         compareBy<ImportedToneItem> { it.displayName.lowercase() }
             .thenBy { it.sourceName.lowercase() }
             .thenBy { it.bank }
@@ -2062,7 +2064,7 @@ private fun ModulesAndFadersScreen(
                         Text("Nenhum timbre disponível. Importe arquivos pela aba TIMBRES.", color = palette.textSecondary, fontSize = 11.sp)
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            items(toneLibrary, key = { it.internalPath }) { tone ->
+                            items(toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }, key = { it.id }) { tone ->
                                 Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.surfaceElevated).clickable { onSelectToneForSlot(slot, tone); pickerSlot = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(tone.displayName, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
