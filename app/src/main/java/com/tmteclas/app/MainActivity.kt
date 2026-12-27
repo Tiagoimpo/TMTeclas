@@ -588,8 +588,10 @@ class MainActivity : ComponentActivity() {
                                 arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64) else current.copy(volume = value / 127f)
                             }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
-                            // Sustain e comandos de voz seguem o canal MIDI recebido (CH 1..8).
-                            val midiSlot = channel.coerceIn(0, 7)
+                            // Os canais 9–16 podem controlar pistas do arranjador, mas não
+                            // devem ser comprimidos no SLOT 08 do mixer principal.
+                            if (channel !in 0..7) return@MidiControllerManager
+                            val midiSlot = channel
                             if (cc == 64) {
                                 safeAudio { AudioBridge.nativeSetLayerSustain(midiSlot, value >= 64) }
                             }
@@ -607,6 +609,8 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOn = { note, channel, velocity ->
+                            // O mixer principal tem oito SLOTs; CH 9–16 não podem cair no SLOT 08.
+                            if (channel !in 0..7) return@MidiControllerManager
                             chordDetector.noteOn(note, channel, velocity)
                             lastMidiSummary = "Nota $note • Vel $velocity (Ch ${channel + 1})"
                             if (velocity > 0) activeNoteSlot = channel.coerceIn(0, 7)
@@ -627,6 +631,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOff = { note, channel ->
+                            if (channel !in 0..7) return@MidiControllerManager
                             chordDetector.noteOff(note, channel)
                             activeNoteSlot = -1
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
@@ -636,15 +641,17 @@ class MainActivity : ComponentActivity() {
                         },
                         onMidiProgramChange = { program, bank, channel ->
                             lastMidiSummary = "Timbre MIDI: Programa ${program + 1} • Banco $bank (Ch ${channel + 1})"
-                            val midiSlot = channel.coerceIn(0, 7)
+                            if (channel !in 0..7) return@MidiControllerManager
+                            val midiSlot = channel
                             val targetLayer = layers.getOrNull(midiSlot)
                             if (targetLayer != null && targetLayer.isEnabled && targetLayer.soundPath.isNotBlank()) {
                                 safeAudio { AudioBridge.nativeSetLayerBankPreset(midiSlot, bank, program) }
                             }
                         },
                         onMidiPitchBend = { value14, channel ->
+                            if (channel !in 0..7) return@MidiControllerManager
                             val semitones = ((value14 - 8192) / 8192f) * 2.0f
-                            safeAudio { AudioBridge.nativeSetLayerPitchBend(channel.coerceIn(0, 7), semitones) }
+                            safeAudio { AudioBridge.nativeSetLayerPitchBend(channel, semitones) }
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
                     )

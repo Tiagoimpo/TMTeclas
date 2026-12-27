@@ -1353,3 +1353,18 @@ Pedido e implementação:
 - [ ] Conferir em aparelho com barra de status, recorte de câmera e navegação por gestos/botões, em retrato e paisagem.
 
 **Status:** safe area implementada; compilação e inspeção física pendentes.
+
+
+## Pedido 033 — Impedir que MIDI dos canais 9–16 altere o SLOT 08 — 27/12/2026
+
+### Problema identificado
+- O roteamento MIDI convertia qualquer canal acima do oitavo para o índice 7 usando `coerceIn(0, 7)`. Assim, eventos dos canais MIDI 9–16 podiam disparar notas ou alterar sustain, timbre e Pitch Bend do SOM 08 indevidamente.
+
+### Correção aplicada
+- [x] Preservar a identificação dos canais MIDI 9–16 para a interface/resumo e eventual controle de pistas do Arranjador.
+- [x] Impedir que CC de voz, Note On/Off, Program Change e Pitch Bend dos canais 9–16 sejam roteados para os oito SLOTs principais.
+- [x] Remover o clamp de canal no roteamento dos SLOTs 1–8; os índices são usados somente após validação explícita.
+- [ ] Confirmar build Debug APK verde após esta revisão.
+- [ ] Testar com controlador: notas/CC nos canais 1–8 devem afetar somente o SLOT correspondente; canais 9–16 não devem disparar nem alterar o SOM 08.
+
+**Status:** correção de roteamento aplicada no código; aguardando build verde e teste físico MIDI.
