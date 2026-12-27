@@ -1080,12 +1080,12 @@ Pedido e implementação:
 - [x] Nome do workflow e nome/descrição visíveis das novas releases atualizados para **Teclas ao Senhor**.
 - [x] Textos do atualizador, título do diagnóstico e mensagens de início atualizados.
 - [x] Preservados o `applicationId`/`namespace` `com.tmteclas.app`, o caminho do repositório usado pelo atualizador, a tag técnica `tmteclas-build-N` e o asset legado `TMTeclas.apk`, para manter compatibilidade com versões instaladas.
-- [ ] Confirmar build Debug APK verde no GitHub Actions após o rebranding.
+- [x] Confirmar build Debug APK verde no GitHub Actions — Build #814, run 52131388703, commit `953d1f702d7ad20051e3ec16364a1c0a0cd8b3ce`.
 - [ ] Conferir instalação por cima da versão atual sem desinstalar e sem perder dados.
 - [ ] Conferir nome e ícone na tela inicial/launcher, telas de diagnóstico e fluxo de atualização no aparelho.
 - [ ] Verificar em aparelho Android anterior ao 8.0 o ícone PNG legado; os ícones adaptativos foram atualizados nesta etapa.
 
-**Status:** alterações de identidade enviadas à branch `melhorias/audio-midi-completo`; build e validação física pendentes. Não marcar como concluído até build verde e teste de atualização por cima.
+**Status:** rebranding compilado com sucesso no Build #814 (run 52131388703, SHA `953d1f702d7ad20051e3ec16364a1c0a0cd8b3ce`). Permanecem pendentes a instalação por cima, preservação de dados, conferência visual do launcher e teste real do atualizador no Android.
 
 
 ## Pedido 021 — Corrigir importação de arquivos e pastas SF2/WAV — 27/12/2026
@@ -1101,11 +1101,11 @@ Pedido e implementação:
 - [x] Removida a solicitação de permissão de escrita da pasta de origem; a importação precisa somente de leitura.
 - [x] Falhas individuais de cópia agora são contabilizadas, arquivos parciais são removidos e o resumo informa quantos arquivos foram importados.
 - [x] Callbacks de arquivo e pasta protegidos contra exceções; a biblioteca não deve falhar silenciosamente e passa a exibir a mensagem de erro.
-- [ ] Confirmar build Debug APK verde no GitHub Actions após as alterações finais.
+- [x] Confirmar build Debug APK verde no GitHub Actions — Build #814, run 52131388703, commit `953d1f702d7ad20051e3ec16364a1c0a0cd8b3ce`.
 - [ ] Testar no aparelho a importação de um SF2, um WAV e uma pasta com arquivos nas subpastas.
 - [ ] Confirmar que os arquivos foram copiados para o armazenamento interno, aparecem na biblioteca e continuam disponíveis após fechar e reabrir o app.
 
-**Status:** correções enviadas à branch `melhorias/audio-midi-completo`; aguardando build verde e validação física no Android. Não declarar a importação funcionalmente validada até testar no aparelho.
+**Status:** correções compiladas com sucesso no Build #814 (run 52131388703, SHA `953d1f702d7ad20051e3ec16364a1c0a0cd8b3ce`). A validação física continua pendente: importação de SF2/WAV e pastas, persistência após reiniciar e reprodução dos presets no Android.
 
 
 ## Auditoria automática — 27/12/2026
@@ -1116,8 +1116,8 @@ Pedido e implementação:
 - Identidade Android conferida: `app_name = Teclas ao Senhor`; `applicationId` e `namespace` permanecem `com.tmteclas.app`; FileProvider continua usando `${applicationId}.fileprovider`.
 - Pedido 020: strings/manifest e configuração Gradle conferem o nome novo e a preservação do identificador técnico. Instalação por cima, assinatura efetiva, ícone em launcher e atualização real continuam dependendo de teste no Android.
 - Pedido 021: MainActivity chama `SoundBankLoader.importSingleFile` e `importFolderTree`, executa as importações em coroutine, atualiza a biblioteca e apresenta mensagens de erro. A validação real de cópia, persistência e leitura de SF2/WAV ainda depende de teste no Android.
-- O workflow está configurado para disparar build em push; esta atualização do registro também solicitará uma compilação do estado atual da branch.
-- A última compilação verde mencionada no histórico é o Build #814 (run 52131388703). Não foi possível confirmar nesta consulta que esse run incluiu todas as alterações finais dos pedidos 020 e 021; portanto, não tratar esse build como validação definitiva do estado atual.
+- O workflow está configurado para disparar build em push; o run 814 confirmou o código presente no commit `953d1f7`. A atualização documental `b017652` não altera código executável.
+- Confirmado nesta execução: Build #814, run 52131388703, head SHA `953d1f702d7ad20051e3ec16364a1c0a0cd8d3ce`, conclusão `success`; as etapas Build Debug APK, Prepare public update APK, Publish latest update release e Upload APK artifact concluíram com sucesso. Artefato `TMTeclas-debug-apk`, ID `17984772117`, 17.693.365 bytes, SHA-256 `b160aa47d900b6a288888e3158a56692e66d973739d6a6e59509b61bb2977773`. O commit posterior `b017652` altera apenas este documento; não modifica o código compilado.
 - Nenhum teste físico de áudio, MIDI, instalação, importação ou atualização foi declarado concluído nesta auditoria.
 
 ### Próximas ações obrigatórias
@@ -1127,4 +1127,4 @@ Pedido e implementação:
 4. Testar preset único e multi-preset, banco/programa e reprodução de cada timbre.
 5. Testar áudio interno, MIDI IN/OUT e Novation Launchkey MK4; conferir estabilidade e ausência de interferência entre teclados.
 
-**Resultado desta auditoria:** identidade e chamadas de importação conferidas no código; workflow configurado para build por push. Compilação do estado atual e validações físicas permanecem pendentes até evidência específica.
+**Resultado desta auditoria:** rebranding e correções de importação estão compilados no Build #814 e o APK foi publicado. Permanecem pendentes apenas as validações físicas e de instalação/atualização no aparelho.
