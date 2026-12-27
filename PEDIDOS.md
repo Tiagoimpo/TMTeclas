@@ -754,3 +754,18 @@ Pedido e implementação:
 - [ ] Testar no aparelho: pulso durante notas, resposta do fader, PAN, leitura da escala dB, MUTE/SOLO/FX e estabilidade de áudio/MIDI com Launchkey MK4.
 
 **Status:** implementação visual compilada e publicada no build 727. Oboe/TinySoundFont e roteamento MIDI foram preservados; fonte Inter, estado individual de FX e validação física continuam pendentes.
+
+
+## Pedido 009 — Refatorar modal do Segundo Teclado — 27/12/2026
+
+- [x] Cabeçalho reorganizado: selo **INDEPENDENTE (SEM MIDI)** e timbre ativo à esquerda; botão destacado **Abrir Timbre** e botão **X** à direita.
+- [x] Ações secundárias agrupadas no menu **Importar / Temas...**: importar arquivo, importar pasta, formatos visuais do teclado e modo MOVER/CONCLUIR.
+- [x] Controles VOL, REL, SUSTAIN e BEND (− / 0 / +) alinhados em uma única linha com larguras proporcionais, sem rolagem horizontal.
+- [x] Teclado reduzido ao alcance de uma oitava branca C3–B3; controles inferiores reunidos em uma única barra: −1 OIT, +1 OIT, TRANSPOSE (−/+) e FIXAR NOTA.
+- [x] FIXAR NOTA mantém a última nota pressionada até desativar o recurso ou selecionar outra nota; estado e transposição salvos nas preferências.
+- [x] Alterações limitadas à interface e ao estado local do modal em `LiveStageUi.kt`; sem alteração no motor Oboe/TinySoundFont, JNI de áudio ou roteamento MIDI/Launchkey MK4.
+- [ ] Confirmar build verde no GitHub Actions após os commits `67882b0e2f3a7fde98507dd1658522fe0df68a50` e `5acf200ccaf14f2069858337f50e9dba2887c859`.
+- [ ] Validar no aparelho: enquadramento em retrato/paisagem, Abrir Timbre, menu Importar / Temas, knobs, sustain, bend, oitavas, transpose, FIXAR NOTA e notas C3–B3.
+- [ ] Testar simultaneamente o Segundo Teclado, os oito canais principais e o Novation Launchkey MK4; confirmar áudio estável e que o segundo teclado continua sem receber MIDI externo.
+
+**Status:** refatoração enviada à branch `melhorias/audio-midi-completo`; aguardando build verde e validação física. Não marcar como concluído antes dessas verificações.
