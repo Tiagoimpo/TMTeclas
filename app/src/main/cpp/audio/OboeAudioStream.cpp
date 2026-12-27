@@ -56,6 +56,8 @@ bool OboeAudioStream::openStreamLocked() {
 
         const int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
         core_.setSampleRate(sr);
+        // Prepara buffers do reverb antes de iniciar o callback de tempo real.
+        reverb_.setSampleRate(static_cast<float>(sr));
         const int32_t burst = stream_->getFramesPerBurst();
         if (burst > 0) stream_->setBufferSizeInFrames(burst * 2);
         const int32_t configuredFrames = stream_->getBufferSizeInFrames();
@@ -191,16 +193,16 @@ void OboeAudioStream::setLayerSustain(int layer, bool down) {
 }
 
 void OboeAudioStream::setReverbMix(float mix) {
+    // O callback aplica o parâmetro; evita escrita concorrente no DSP.
     core_.setReverbMix(mix);
-    reverb_.setMix(core_.getReverbMix());
 }
 
 void OboeAudioStream::setEq(float bassDb, float midDb, float trebleDb) {
-    eqBass_.store(bassDb);
-    eqMid_.store(midDb);
-    eqTreble_.store(trebleDb);
-    const int sr = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
-    eq_.configure(static_cast<float>(sr), bassDb, midDb, trebleDb);
+    eqBass_.store(std::max(-18.0f, std::min(18.0f, bassDb)), std::memory_order_relaxed);
+    eqMid_.store(std::max(-18.0f, std::min(18.0f, midDb)), std::memory_order_relaxed);
+    eqTreble_.store(std::max(-18.0f, std::min(18.0f, trebleDb)), std::memory_order_relaxed);
+    // Coeficientes são atualizados somente pelo callback, evitando data race.
+    eqRevision_.fetch_add(1, std::memory_order_release);
 }
 
 void OboeAudioStream::triggerDrum(int midiNote, float velocity) {
@@ -407,6 +409,18 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         return oboe::DataCallbackResult::Continue;
     }
     std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
+
+    const uint64_t eqRevision = eqRevision_.load(std::memory_order_acquire);
+    if (eqRevision != appliedEqRevision_ || eqConfiguredSampleRate_ != srInt) {
+        eq_.configure(static_cast<float>(srInt),
+            eqBass_.load(std::memory_order_relaxed),
+            eqMid_.load(std::memory_order_relaxed),
+            eqTreble_.load(std::memory_order_relaxed));
+        appliedEqRevision_ = eqRevision;
+        eqConfiguredSampleRate_ = srInt;
+    }
+    reverb_.setMix(core_.getReverbMix());
+
     for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
         const auto cfg = core_.getLayerConfig(layer);
         auto& loader = sfLoaders_[static_cast<size_t>(layer)];
@@ -447,6 +461,16 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         const float right = std::sqrt(0.5f * (1.0f+pan)) * cfg.gain * masterVol * 0.85f;
         for (int i=0;i<frames;++i) { const float wave=static_cast<float>(0.70*std::sin(v.phase)+0.22*std::sin(2.0*v.phase)+0.08*std::sin(3.0*v.phase)); v.phase+=phaseInc; if(v.phase>=kTwoPi)v.phase-=kTwoPi; const float sample=wave*v.velocity*v.env*0.36f; out[i*2]+=sample*left; out[i*2+1]+=sample*right; }
     });
+
+    // Efeitos globais aplicados após somar todos os layers.
+    for (int i = 0; i < frames; ++i) {
+        float wetL = 0.0f;
+        float wetR = 0.0f;
+        reverb_.processStereo(out[i * 2], out[i * 2 + 1], wetL, wetR);
+        eq_.processStereo(wetL, wetR);
+        out[i * 2] = wetL;
+        out[i * 2 + 1] = wetR;
+    }
 
     return oboe::DataCallbackResult::Continue;
 }
