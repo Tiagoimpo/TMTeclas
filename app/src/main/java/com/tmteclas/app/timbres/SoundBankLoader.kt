@@ -219,6 +219,15 @@ object SoundBankLoader {
             destFile.delete()
             throw IllegalStateException("O arquivo selecionado está vazio ou não pôde ser copiado.")
         }
+        if (destFile.extension.equals("sf2", ignoreCase = true)) {
+            val presets = runCatching {
+                AudioBridge.nativeListSoundFontPresets(destFile.absolutePath).toList()
+            }.getOrElse { emptyList() }
+            if (presets.isEmpty()) {
+                destFile.delete()
+                throw IllegalStateException("O SF2 foi copiado, mas o TinySoundFont não encontrou presets válidos. Verifique se o arquivo não está corrompido ou protegido.")
+            }
+        }
 
         val item = ImportedToneItem(
             id = destFile.absolutePath,
@@ -242,7 +251,7 @@ object SoundBankLoader {
                 totalFound = 1,
                 processedCount = 1,
                 currentLabel = item.displayName,
-                statusSummary = "OK • Salvo no app (Offline)"
+                statusSummary = if (item.format == "SF2") "SF2 validado • Presets encontrados • Salvo offline" else "Arquivo WAV salvo offline (reprodução WAV ainda não disponível)"
             )
         )
         updated
@@ -373,6 +382,12 @@ object SoundBankLoader {
                 }
                 if (!destFile.exists() || destFile.length() <= 0L) {
                     throw IllegalStateException("O arquivo veio vazio.")
+                }
+                if (destFile.extension.equals("sf2", ignoreCase = true)) {
+                    val presets = AudioBridge.nativeListSoundFontPresets(destFile.absolutePath).toList()
+                    if (presets.isEmpty()) {
+                        throw IllegalStateException("SF2 sem presets válidos ou não reconhecido pelo TinySoundFont.")
+                    }
                 }
                 val item = ImportedToneItem(
                     id = destFile.absolutePath,
