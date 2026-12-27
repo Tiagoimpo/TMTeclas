@@ -1522,6 +1522,16 @@ TSFDEF int tsf_get_presetcount(const tsf* f)
 	return f->presetNum;
 }
 
+TSFDEF int tsf_get_presetbank(const tsf* f, int preset_index)
+{
+	return (preset_index < 0 || preset_index >= f->presetNum) ? -1 : f->presets[preset_index].bank;
+}
+
+TSFDEF int tsf_get_presetnumber(const tsf* f, int preset_index)
+{
+	return (preset_index < 0 || preset_index >= f->presetNum) ? -1 : f->presets[preset_index].preset;
+}
+
 TSFDEF const char* tsf_get_presetname(const tsf* f, int preset)
 {
 	return (preset < 0 || preset >= f->presetNum ? TSF_NULL : f->presets[preset].presetName);
