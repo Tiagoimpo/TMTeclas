@@ -1042,3 +1042,25 @@ Pedido e implementação:
 - [ ] Confirmar que o teclado continua tocável e testar sustain, pitch bend, oitavas, transpose, nota fixa e áudio.
 
 **Status:** implementação enviada e Build #804 concluído com sucesso; validação física ainda pendente. Não marcar como concluído antes da confirmação no aparelho.
+
+
+## Pedido 019 — Recuperar importação e organizar bancos SF2 — 27/12/2026
+
+### Requisitos
+- Corrigir a biblioteca que deixou de exibir arquivos SF2/WAV já importados após atualização.
+- Permitir importar arquivo individual e pasta sem travar a tela; manter os arquivos salvos no armazenamento interno do app.
+- SF2 com um preset deve aparecer como instrumento direto; SF2 com vários presets deve abrir uma lista interna ao tocar no arquivo, permitindo escolher o instrumento.
+- Preservar seleção por banco/programa MIDI e compatibilidade com áudio/TinySoundFont.
+
+### Implementação enviada
+- [x] Biblioteca reconcilia o índice com uma varredura dos arquivos reais em `tmteclas_library`, recuperando arquivos que ficaram fora do índice.
+- [x] Índice saneado é regravado após a reconciliação.
+- [x] Biblioteca principal agrupa SF2 com múltiplos presets em uma entrada de pasta; tocar abre os presets e a opção de voltar retorna à lista.
+- [x] SF2 com apenas um preset e arquivos WAV continuam como entradas diretas.
+- [x] Corrigida chave de identidade do seletor do 2.º Teclado para usar ID único por preset, evitando colisão entre presets do mesmo arquivo.
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Testar importação de SF2 individual e pasta com SF2/WAV no aparelho.
+- [ ] Testar SF2 de preset único e SF2 multi-preset; conferir nome, banco/programa e som de cada instrumento.
+- [ ] Confirmar que arquivos antigos reaparecem após reabrir o app e que continuam presentes após reiniciar.
+
+**Status:** correções enviadas à branch de desenvolvimento; compilação e validação física pendentes. Arquivos apagados do armazenamento do Android não podem ser recuperados automaticamente; a varredura recupera arquivos que ainda estejam no diretório do app.
