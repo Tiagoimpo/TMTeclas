@@ -87,24 +87,30 @@ object SoundBankLoader {
             } catch (_: Exception) {
             }
         }
-        if (result.isEmpty()) {
-            // Varre arquivos já salvos no armazenamento interno caso o índice tenha sido resetado
-            val root = getLibraryRoot(context)
-            root.walkTopDown().filter { it.isFile && isSupportedToneFile(it.name) }.forEach { f ->
-                val relParent = f.parentFile?.relativeTo(root)?.path?.takeIf { it.isNotBlank() } ?: "Raiz"
+        // Sempre reconcilia o índice com os arquivos reais. Isso recupera SF2/WAV
+        // antigos quando o índice ficou incompleto após uma atualização do app.
+        val root = getLibraryRoot(context)
+        val knownPaths = result.map { runCatching { File(it.internalPath).canonicalPath }.getOrDefault(it.internalPath) }.toMutableSet()
+        root.walkTopDown().filter { it.isFile && isSupportedToneFile(it.name) && it.length() > 0L }.forEach { file ->
+            val canonical = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+            if (knownPaths.add(canonical)) {
+                val relParent = runCatching { file.parentFile?.relativeTo(root)?.path }.getOrNull()
+                    ?.takeIf { it.isNotBlank() } ?: "Raiz"
                 result.add(
                     ImportedToneItem(
-                        id = f.absolutePath,
-                        displayName = f.nameWithoutExtension,
+                        id = file.absolutePath,
+                        displayName = file.nameWithoutExtension,
                         folderPath = relParent,
-                        internalPath = f.absolutePath,
-                        format = f.extension.uppercase(Locale.ROOT),
+                        internalPath = file.absolutePath,
+                        format = file.extension.uppercase(Locale.ROOT),
                         status = "OK",
-                        sizeBytes = f.length()
+                        sizeBytes = file.length()
                     )
                 )
             }
         }
+        // Regrava índice saneado para que a próxima abertura já encontre tudo.
+        runCatching { saveTonesIndex(context, result) }
         return result.sortedBy { "${it.folderPath}/${it.displayName}".lowercase(Locale.ROOT) }
     }
 
