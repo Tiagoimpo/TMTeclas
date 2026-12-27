@@ -1308,7 +1308,7 @@ private fun TmTimbresConfigSheet(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(if (isLandscape) 0.56f else 0.42f)
+            .fillMaxHeight(1f)
             .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp))
     ) {
         Column(
@@ -2299,6 +2299,8 @@ fun TMTeclasStageScreen(
             )
         }
 
+        // A biblioteca ocupa a tela sozinha; o palco não é composto enquanto ela estiver aberta.
+        if (!tmTimbresExpanded) {
         // Conteúdo do PALCO: teclado, controles, Segundo Teclado e mixer.
         Column(
             modifier = Modifier
@@ -2461,6 +2463,7 @@ fun TMTeclasStageScreen(
 
 
         }
+        }
     }
 
     if (showModulesAndFaders) {
@@ -2530,15 +2533,36 @@ fun TMTeclasStageScreen(
                         showModulesAndFaders = false; tmTimbresExpanded = false
                         showSecondKeyboard = false; showFadersFullScreen = false; showVsExclusive = false
                     }
-                    "TIMBRES" -> { activeConfigSection = ConfigSection.TIMBRES; tmTimbresExpanded = true }
-                    "MIDI" -> { activeConfigSection = ConfigSection.MIDI_AUDIO; tmTimbresExpanded = true }
+                    "TIMBRES" -> {
+                        showModulesAndFaders = false
+                        showSecondKeyboard = false
+                        showFadersFullScreen = false
+                        showVsExclusive = false
+                        activeConfigSection = ConfigSection.TIMBRES
+                        tmTimbresExpanded = true
+                    }
+                    "MIDI" -> {
+                        showModulesAndFaders = false
+                        showSecondKeyboard = false
+                        showFadersFullScreen = false
+                        showVsExclusive = false
+                        activeConfigSection = ConfigSection.MIDI_AUDIO
+                        tmTimbresExpanded = true
+                    }
                     "FADERS" -> showFadersFullScreen = true
                     "ARRANJADOR" -> showArrangerStudio = true
                     "2º TECLADO" -> showSecondKeyboard = true
                     "VS" -> showVsExclusive = true
                     "CIFRAS" -> showChordSheet = true
                     "PANIC" -> onPanic()
-                    "AJUSTES" -> { activeConfigSection = ConfigSection.MIDI_AUDIO; tmTimbresExpanded = true }
+                    "AJUSTES" -> {
+                        showModulesAndFaders = false
+                        showSecondKeyboard = false
+                        showFadersFullScreen = false
+                        showVsExclusive = false
+                        activeConfigSection = ConfigSection.MIDI_AUDIO
+                        tmTimbresExpanded = true
+                    }
                 }
             },
         )
