@@ -12,6 +12,18 @@ namespace tmt::audio {
 
 namespace {
 constexpr double kTwoPi = 6.28318530717958647692;
+
+// Soft-knee limiter sem estado compartilhado, alocação ou sincronização.
+// Mantém a região normal linear e comprime suavemente picos acima de -1.7 dBFS.
+inline float softLimit(float sample) {
+    if (!std::isfinite(sample)) return 0.0f;
+    constexpr float knee = 0.82f;
+    constexpr float range = 0.18f;
+    const float magnitude = std::fabs(sample);
+    if (magnitude <= knee) return sample;
+    const float limited = knee + range * std::tanh((magnitude - knee) / range);
+    return std::copysign(limited, sample);
+}
 } // namespace
 
 bool OboeAudioStream::start() {
@@ -468,8 +480,10 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         float wetR = 0.0f;
         reverb_.processStereo(out[i * 2], out[i * 2 + 1], wetL, wetR);
         eq_.processStereo(wetL, wetR);
-        out[i * 2] = wetL;
-        out[i * 2 + 1] = wetR;
+        // Limiter estéreo no master: impede clipping quando vários SLOTs,
+        // bateria e efeitos somam picos simultâneos.
+        out[i * 2] = softLimit(wetL);
+        out[i * 2 + 1] = softLimit(wetR);
     }
 
     return oboe::DataCallbackResult::Continue;

@@ -1318,3 +1318,15 @@ Pedido e implementação:
 - [ ] Confirmar áudio real e ausência de notas duplicadas em reconexões sucessivas.
 
 **Status:** correção de código preparada nesta revisão; validação de compilação e teste físico pendentes. Não marcar a camada de áudio/MIDI como 100% até esses testes.
+
+
+## Pedido 030 — Limiter suave no barramento MASTER — 27/12/2026
+
+### Correção aplicada
+- [x] Adicionada curva soft-knee estéreo após reverb e EQ no barramento MASTER.
+- [x] A curva preserva a região normal de sinal, comprime picos e neutraliza amostras não finitas.
+- [x] O processamento usa somente operações por amostra, sem alocação, mutex ou I/O no callback.
+- [ ] Confirmar build nativa/Debug APK verde.
+- [ ] Testar no aparelho com múltiplos SLOTs, bateria, reverb e EQ em níveis altos; verificar ausência de clipping audível e xruns.
+
+**Status:** código enviado; build e medição/teste auditivo no Android pendentes.
