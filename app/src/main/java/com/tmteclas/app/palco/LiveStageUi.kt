@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -137,13 +138,6 @@ data class AudioOutputOption(val id: Int, val stableKey: String, val label: Stri
 private enum class ConfigSection(val label: String) {
     TIMBRES("PASTA TIMBRES"),
     MIDI_AUDIO("PASTA MIDI & ÁUDIO")
-}
-
-private enum class MenuBarPosition(val label: String) {
-    TOP("Em cima"),
-    BOTTOM("Embaixo"),
-    LEFT("Esquerda"),
-    RIGHT("Direita")
 }
 
 private enum class KeyFormat(val label: String) {
@@ -1799,47 +1793,94 @@ private fun MacMenuButton(
 }
 
 @Composable
-private fun MacStyleMenuBar(
-    position: MenuBarPosition,
-    palette: StageThemePalette,
-    onMenu: (String) -> Unit,
-    onSettings: () -> Unit,
-    modifier: Modifier = Modifier
+private fun HomeMenuDialog(
+    palette: StageThemePalette, midiStatus: String, lastMidiSummary: String,
+    importProgress: ImportProgressState, selectedTheme: StageThemeType, keyboardFormat: KeyFormat,
+    keyboardWhiteKeys: Int, keyboardHeightDp: Int, keyboardOctaveShift: Int,
+    onCycleTheme: () -> Unit, onKeyboardFormat: (KeyFormat) -> Unit,
+    onKeyboardWhiteKeys: (Int) -> Unit, onKeyboardHeight: (Int) -> Unit,
+    onKeyboardOctaveShift: (Int) -> Unit, onCheckForUpdates: () -> Unit,
+    onPause: () -> Unit, onMenu: (String) -> Unit, onSettings: () -> Unit, onDismiss: () -> Unit
 ) {
-    val vertical = position == MenuBarPosition.LEFT || position == MenuBarPosition.RIGHT
-    val shell = modifier
-        .clip(RoundedCornerShape(12.dp))
-        .background(palette.surfaceElevated.copy(alpha = 0.92f))
-        .border(1.dp, palette.border, RoundedCornerShape(12.dp))
-        .padding(5.dp)
-
-    if (vertical) {
-        Column(
-            modifier = shell.width(70.dp).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+    var showThemeOptions by remember { mutableStateOf(false) }
+    val menuItems = listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "ARRANJADOR", "PANIC", "AJUSTES")
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 460.dp).heightIn(max = 640.dp)
+                .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(18.dp)),
+            shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = palette.surfaceElevated)
         ) {
-            listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "ARRANJADOR", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
-                MacMenuButton(item, palette.accentPrimary, Modifier.fillMaxWidth()) { onMenu(item) }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("HOME • CENTRAL DE CONTROLE", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Fechar Home", tint = palette.textSecondary)
+                    }
+                }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(palette.surface).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("STATUS MIDI", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                    Text(midiStatus, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(lastMidiSummary, color = palette.textSecondary, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (importProgress.isImporting) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("IMPORTANDO TIMBRES", color = palette.accentActive, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        LinearProgressIndicator(progress = {
+                            if (importProgress.totalFound > 0)
+                                (importProgress.processedCount.toFloat() / importProgress.totalFound.toFloat()).coerceIn(0f, 1f)
+                            else 0.35f
+                        }, modifier = Modifier.fillMaxWidth().height(4.dp), color = palette.accentActive, trackColor = palette.border)
+                    }
+                }
+                Box {
+                    MacMenuButton("TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/${StageThemeType.entries.size}",
+                        palette.accentPrimary, Modifier.fillMaxWidth().background(palette.surface, RoundedCornerShape(8.dp))) {
+                        showThemeOptions = true
+                    }
+                    DropdownMenu(expanded = showThemeOptions, onDismissRequest = { showThemeOptions = false }) {
+                        DropdownMenuItem(text = { Text("Próximo tema") }, onClick = { onCycleTheme(); showThemeOptions = false })
+                        KeyFormat.entries.forEach { format ->
+                            DropdownMenuItem(text = { Text("Teclado: ${format.label}${if (keyboardFormat == format) " ✓" else ""}") },
+                                onClick = { onKeyboardFormat(format); showThemeOptions = false })
+                        }
+                        DropdownMenuItem(text = { Text("Teclas − • atual: $keyboardWhiteKeys") },
+                            onClick = { onKeyboardWhiteKeys((keyboardWhiteKeys - 2).coerceAtLeast(7)); showThemeOptions = false })
+                        DropdownMenuItem(text = { Text("Teclas + • atual: $keyboardWhiteKeys") },
+                            onClick = { onKeyboardWhiteKeys((keyboardWhiteKeys + 2).coerceAtMost(28)); showThemeOptions = false })
+                        DropdownMenuItem(text = { Text("Altura − • atual: $keyboardHeightDp dp") },
+                            onClick = { onKeyboardHeight((keyboardHeightDp - 16).coerceAtLeast(90)); showThemeOptions = false })
+                        DropdownMenuItem(text = { Text("Altura + • atual: $keyboardHeightDp dp") },
+                            onClick = { onKeyboardHeight((keyboardHeightDp + 16).coerceAtMost(240)); showThemeOptions = false })
+                        DropdownMenuItem(text = { Text("−1 oitava • atual: $keyboardOctaveShift") },
+                            onClick = { onKeyboardOctaveShift((keyboardOctaveShift - 1).coerceIn(-2, 2)); showThemeOptions = false })
+                        DropdownMenuItem(text = { Text("+1 oitava • atual: $keyboardOctaveShift") },
+                            onClick = { onKeyboardOctaveShift((keyboardOctaveShift + 1).coerceIn(-2, 2)); showThemeOptions = false })
+                    }
+                }
+                HorizontalDivider(color = palette.border)
+                Text("NAVEGAÇÃO", color = palette.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                menuItems.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { item ->
+                            MacMenuButton(item, if (item == "PANIC") palette.danger else palette.accentPrimary,
+                                Modifier.weight(1f).background(palette.surface, RoundedCornerShape(8.dp))) { onMenu(item) }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                HorizontalDivider(color = palette.border)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MacMenuButton("ATUALIZAR APP", palette.accentPrimary,
+                        Modifier.weight(1f).background(palette.surface, RoundedCornerShape(8.dp))) { onDismiss(); onCheckForUpdates() }
+                    MacMenuButton("PAUSA", palette.accentPrimary,
+                        Modifier.weight(1f).background(palette.surface, RoundedCornerShape(8.dp))) { onDismiss(); onPause() }
+                }
+                Text("A navegação e os controles ficam aqui; o palco permanece livre para tocar.",
+                    color = palette.textSecondary, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
-            HorizontalDivider(color = palette.border)
-            MacMenuButton("AJUSTES", palette.accentActive, Modifier.fillMaxWidth(), onSettings)
-        }
-    } else {
-        Row(
-            modifier = shell.fillMaxWidth().height(40.dp).horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
-                MacMenuButton(item, palette.accentPrimary) { onMenu(item) }
-            }
-            Spacer(Modifier.width(3.dp))
-            HorizontalDivider(
-                modifier = Modifier.width(1.dp).height(24.dp),
-                color = palette.border
-            )
-            MacMenuButton("AJUSTES", palette.accentActive, onClick = onSettings)
         }
     }
 }
@@ -2049,19 +2090,6 @@ fun TMTeclasStageScreen(
     var showFadersFullScreen by remember { mutableStateOf(false) }
     var showVsExclusive by remember { mutableStateOf(false) }
 
-    val menuPrefs = remember(context) {
-        context.getSharedPreferences("tmteclas_menu_bar", Context.MODE_PRIVATE)
-    }
-    var menuBarPosition by remember {
-        mutableStateOf(
-            runCatching {
-                MenuBarPosition.valueOf(
-                    menuPrefs.getString("position", MenuBarPosition.TOP.name) ?: MenuBarPosition.TOP.name
-                )
-            }.getOrDefault(MenuBarPosition.TOP)
-        )
-    }
-    var showMenuSettings by remember { mutableStateOf(false) }
     var showMenuBar by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -2124,171 +2152,13 @@ fun TMTeclasStageScreen(
     Box(
         modifier = Modifier.fillMaxSize().background(palette.background)
     ) {
-    val menuStart = if (menuBarPosition == MenuBarPosition.LEFT) 76.dp else 8.dp
-    val menuEnd = if (menuBarPosition == MenuBarPosition.RIGHT) 76.dp else 8.dp
-    val menuTop = if (menuBarPosition == MenuBarPosition.TOP) { if (showMenuBar) { if (isLandscape) 82.dp else 96.dp } else { if (isLandscape) 42.dp else 54.dp } } else 4.dp
-    val menuBottom = if (menuBarPosition == MenuBarPosition.BOTTOM) 54.dp else 4.dp
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = menuStart, end = menuEnd, top = menuTop, bottom = menuBottom)
-            .background(palette.background)
-            .padding(horizontal = if (isLandscape) 4.dp else 8.dp, vertical = if (isLandscape) 3.dp else 6.dp),
+            .padding(horizontal = if (isLandscape) 4.dp else 8.dp, vertical = if (isLandscape) 3.dp else 6.dp)
+            .background(palette.background),
         verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
     ) {
-        // Faixa superior compacta: tema, MIDI e pausa na mesma linha.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(if (isLandscape) 30.dp else 42.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(palette.surface)
-                .border(1.dp, palette.border, RoundedCornerShape(8.dp))
-                .padding(horizontal = 6.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(palette.surfaceElevated)
-                    .clickable { showKeyboardControls = true }
-                    .padding(horizontal = 6.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = "TEMAS",
-                    color = palette.accentPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 8.sp,
-                    maxLines = 1
-                )
-            }
-            DropdownMenu(
-                expanded = showKeyboardControls,
-                onDismissRequest = { showKeyboardControls = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Tema: ${StageThemeType.entries.indexOf(selectedTheme) + 1}/10 • Próximo") },
-                    onClick = {
-                        val themes = StageThemeType.entries
-                        val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
-                        selectedTheme = next
-                        prefs.edit().putString("theme_type", next.name).apply()
-                        showKeyboardControls = false
-                    }
-                )
-                KeyFormat.entries.forEach { format ->
-                    DropdownMenuItem(
-                        text = { Text("Teclado: ${format.label}") },
-                        onClick = { keyboardFormat = format; showKeyboardControls = false }
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text("Teclas −  •  atual: $keyboardWhiteKeys") },
-                    onClick = { keyboardWhiteKeys = (keyboardWhiteKeys - 2).coerceAtLeast(7); showKeyboardControls = false }
-                )
-                DropdownMenuItem(
-                    text = { Text("Teclas +  •  atual: $keyboardWhiteKeys") },
-                    onClick = { keyboardWhiteKeys = (keyboardWhiteKeys + 2).coerceAtMost(28); showKeyboardControls = false }
-                )
-                DropdownMenuItem(
-                    text = { Text("Altura −  •  atual: $keyboardHeightDp dp") },
-                    onClick = { keyboardHeightDp = (keyboardHeightDp - 16).coerceAtLeast(90); showKeyboardControls = false }
-                )
-                DropdownMenuItem(
-                    text = { Text("Altura +  •  atual: $keyboardHeightDp dp") },
-                    onClick = { keyboardHeightDp = (keyboardHeightDp + 16).coerceAtMost(240); showKeyboardControls = false }
-                )
-                DropdownMenuItem(
-                    text = { Text("−1 oitava  •  atual: $keyboardOctaveShift") },
-                    onClick = { keyboardOctaveShift = (keyboardOctaveShift - 1).coerceIn(-2, 2); showKeyboardControls = false }
-                )
-                DropdownMenuItem(
-                    text = { Text("+1 oitava  •  atual: $keyboardOctaveShift") },
-                    onClick = { keyboardOctaveShift = (keyboardOctaveShift + 1).coerceIn(-2, 2); showKeyboardControls = false }
-                )
-            }
-            Text(
-                text = "$midiStatus • $lastMidiSummary",
-                modifier = Modifier.weight(1f),
-                color = palette.textSecondary,
-                fontSize = 8.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            IconButton(
-                onClick = onCheckForUpdates,
-                modifier = Modifier.size(28.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Buscar atualização",
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(palette.accentPrimary.copy(alpha = 0.16f))
-                    .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(5.dp))
-                    .clickable { onPanic() }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("PAUSA", color = palette.accentPrimary, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            }
-        }
-
-        if (importProgress.isImporting) {
-            LinearProgressIndicator(
-                progress = {
-                    if (importProgress.totalFound > 0) {
-                        (importProgress.processedCount.toFloat() / importProgress.totalFound.toFloat()).coerceIn(0f, 1f)
-                    } else 0.35f
-                },
-                modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = palette.accentActive,
-                trackColor = palette.border
-            )
-        }
-
-        if (tmTimbresExpanded) {
-            TmTimbresConfigSheet(
-                palette = palette,
-                activeSection = activeConfigSection,
-                onSelectSection = { activeConfigSection = it },
-                activeSlot = activeSlot,
-                toneLibrary = toneLibrary,
-                midiStatus = midiStatus,
-                availableMidiDevices = availableMidiDevices,
-                lastMidiSummary = lastMidiSummary,
-                midiLearnArmed = midiLearnArmed,
-                learnTargetAction = learnTargetAction,
-                learnTargetSlot = learnTargetSlot,
-                midiRules = midiRules,
-                onImportSingleFile = onImportSingleFile,
-                onImportFolder = onImportFolder,
-                onSelectToneForSlot = { idx, tone ->
-                    onSelectToneForSlot(idx, tone)
-                    tmTimbresExpanded = false
-                },
-                onArmMidiLearn = onArmMidiLearn,
-                onCancelMidiLearn = onCancelMidiLearn,
-                onDeleteMidiRule = onDeleteMidiRule,
-                onRescanMidi = onRescanMidi,
-                onSelectMidiDevice = onSelectMidiDevice,
-                onSendMidiBankProgram = onSendMidiBankProgram,
-                onSendMidiPitchBend = onSendMidiPitchBend,
-                audioOutputs = audioOutputs,
-                selectedAudioOutputKey = selectedAudioOutputKey,
-                audioRouteStatus = audioRouteStatus,
-                onSelectAudioOutput = onSelectAudioOutput,
-                onClose = { tmTimbresExpanded = false }
-            )
-        }
-
         // Conteúdo do PALCO: teclado, controles, Segundo Teclado e mixer.
         Column(
             modifier = Modifier
@@ -2302,7 +2172,7 @@ fun TMTeclasStageScreen(
             CustomizablePianoKeyboard(
                 onNoteOn = onTriggerQuickPad,
                 onNoteOff = onReleaseQuickPad,
-                height = maxOf(keyboardHeightDp, if (isLandscape) 176 else 194).dp,
+                height = maxOf(keyboardHeightDp, if (isLandscape) 184 else 200).dp,
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
                 keyFormat = keyboardFormat,
@@ -2369,7 +2239,7 @@ fun TMTeclasStageScreen(
                                     value = layer.volume,
                                     enabled = layer.isEnabled,
                                     onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                    dialSize = if (isLandscape) 58.dp else 36.dp
+                                    dialSize = if (isLandscape) 58.dp else 44.dp
                                 )
                             }
 
@@ -2422,17 +2292,20 @@ fun TMTeclasStageScreen(
                         valueText = "${(masterVolume * 100).roundToInt()}%"
                     )
 
+                    Box(Modifier.size(10.dp).clip(CircleShape)
+                        .background(if (masterVolume > 0.02f) palette.accentActive else palette.danger))
                     Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(if (masterVolume > 0.02f) palette.accentActive else palette.danger)
-                    )
+                        modifier = Modifier.width(40.dp).height(28.dp).clip(RoundedCornerShape(6.dp))
+                            .background(if (showMenuBar) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
+                            .border(1.dp, if (showMenuBar) palette.accentPrimary else palette.border, RoundedCornerShape(6.dp))
+                            .clickable { showMenuBar = !showMenuBar },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Home, contentDescription = "Abrir menu Home",
+                            tint = if (showMenuBar) palette.accentPrimary else palette.textPrimary, modifier = Modifier.size(16.dp))
+                    }
                     Box(
-                        modifier = Modifier
-                            .width(40.dp)
-                            .height(28.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                        modifier = Modifier.width(40.dp).height(28.dp).clip(RoundedCornerShape(6.dp))
                             .background(palette.surface)
                             .border(1.dp, palette.accentPrimary.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
                             .clickable { showSecondKeyboard = true },
@@ -2450,12 +2323,6 @@ fun TMTeclasStageScreen(
         }
     }
 
-    val menuAlignment = when (menuBarPosition) {
-        MenuBarPosition.TOP -> Alignment.TopCenter
-        MenuBarPosition.BOTTOM -> Alignment.BottomCenter
-        MenuBarPosition.LEFT -> Alignment.CenterStart
-        MenuBarPosition.RIGHT -> Alignment.CenterEnd
-    }
     if (showModulesAndFaders) {
         ModulesAndFadersScreen(
             palette = palette,
@@ -2499,60 +2366,47 @@ fun TMTeclasStageScreen(
         )
     }
 
-    // HOME discreto: abre o Menu Bar a partir de qualquer área/tela principal.
-    IconButton(
-        onClick = { showMenuBar = !showMenuBar },
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(top = 10.dp)
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(palette.surface.copy(alpha = 0.88f))
-            .border(1.dp, palette.border, CircleShape)
-    ) {
-        Icon(
-            imageVector = Icons.Default.Home,
-            contentDescription = if (showMenuBar) "Fechar Menu Bar" else "Abrir Menu Bar",
-            tint = palette.textSecondary,
-            modifier = Modifier.size(18.dp)
+    if (showMenuBar) {
+        HomeMenuDialog(
+            palette = palette, midiStatus = midiStatus, lastMidiSummary = lastMidiSummary,
+            importProgress = importProgress, selectedTheme = selectedTheme, keyboardFormat = keyboardFormat,
+            keyboardWhiteKeys = keyboardWhiteKeys, keyboardHeightDp = keyboardHeightDp, keyboardOctaveShift = keyboardOctaveShift,
+            onCycleTheme = {
+                val themes = StageThemeType.entries
+                val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
+                selectedTheme = next
+                prefs.edit().putString("theme_type", next.name).apply()
+            },
+            onKeyboardFormat = { keyboardFormat = it }, onKeyboardWhiteKeys = { keyboardWhiteKeys = it },
+            onKeyboardHeight = { keyboardHeightDp = it }, onKeyboardOctaveShift = { keyboardOctaveShift = it },
+            onCheckForUpdates = onCheckForUpdates, onPause = onPanic,
+            onDismiss = { showMenuBar = false },
+            onMenu = { item ->
+                showMenuBar = false
+                when (item) {
+                    "MÓDULOS" -> showModulesAndFaders = true
+                    "PALCO" -> {
+                        showModulesAndFaders = false; tmTimbresExpanded = false
+                        showSecondKeyboard = false; showFadersFullScreen = false; showVsExclusive = false
+                    }
+                    "TIMBRES" -> { activeConfigSection = ConfigSection.TIMBRES; tmTimbresExpanded = true }
+                    "MIDI" -> { activeConfigSection = ConfigSection.MIDI_AUDIO; tmTimbresExpanded = true }
+                    "FADERS" -> showFadersFullScreen = true
+                    "ARRANJADOR" -> showArrangerStudio = true
+                    "2º TECLADO" -> showSecondKeyboard = true
+                    "VS" -> showVsExclusive = true
+                    "CIFRAS" -> showChordSheet = true
+                    "PANIC" -> onPanic()
+                    "AJUSTES" -> { activeConfigSection = ConfigSection.MIDI_AUDIO; tmTimbresExpanded = true }
+                }
+            },
+            onSettings = {
+                showMenuBar = false
+                activeConfigSection = ConfigSection.MIDI_AUDIO
+                tmTimbresExpanded = true
+            }
         )
     }
-
-    if (showMenuBar) MacStyleMenuBar(
-        position = menuBarPosition,
-        palette = palette,
-        modifier = Modifier
-            .align(menuAlignment)
-            .then(if (menuBarPosition == MenuBarPosition.TOP) Modifier.padding(top = 46.dp) else Modifier),
-        onMenu = { item ->
-            showMenuBar = false
-            when (item) {
-                "MÓDULOS" -> showModulesAndFaders = true
-                "PALCO" -> {
-                    showModulesAndFaders = false
-                    tmTimbresExpanded = false
-                    showSecondKeyboard = false
-                    showFadersFullScreen = false
-                    showVsExclusive = false
-                }
-                "TIMBRES" -> {
-                    activeConfigSection = ConfigSection.TIMBRES
-                    tmTimbresExpanded = true
-                }
-                "MIDI" -> {
-                    activeConfigSection = ConfigSection.MIDI_AUDIO
-                    tmTimbresExpanded = true
-                }
-                "FADERS" -> showFadersFullScreen = true
-                "ARRANJADOR" -> showArrangerStudio = true
-                "2º TECLADO" -> showSecondKeyboard = true
-                "VS" -> showVsExclusive = true
-                "CIFRAS" -> showChordSheet = true
-                "PANIC" -> onPanic()
-            }
-        },
-        onSettings = { showMenuSettings = true }
-    )
 
     if (showArrangerStudio) {
         ArrangerStudioDialog(
@@ -2577,61 +2431,6 @@ fun TMTeclasStageScreen(
             onExport = onArrangerExportStyle,
             onImport = onArrangerImportStyle
         )
-    }
-
-    if (showMenuSettings) {
-        Dialog(onDismissRequest = { showMenuSettings = false }) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = palette.surfaceElevated),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.border(1.dp, palette.accentPrimary, RoundedCornerShape(16.dp))
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text("POSIÇÃO DA MENU BAR", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                    Text("Escolha onde a barra de menus deve aparecer.", color = palette.textSecondary, fontSize = 11.sp)
-                    MenuBarPosition.entries.forEach { option ->
-                        val selected = menuBarPosition == option
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.18f) else palette.surface)
-                                .border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(8.dp))
-                                .clickable {
-                                    menuBarPosition = option
-                                    menuPrefs.edit().putString("position", option.name).apply()
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(option.label, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Text(
-                                when (option) {
-                                    MenuBarPosition.TOP -> "↑"
-                                    MenuBarPosition.BOTTOM -> "↓"
-                                    MenuBarPosition.LEFT -> "←"
-                                    MenuBarPosition.RIGHT -> "→"
-                                },
-                                color = if (selected) palette.accentPrimary else palette.textSecondary,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp
-                            )
-                        }
-                    }
-                    Button(
-                        onClick = { showMenuSettings = false },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary)
-                    ) {
-                        Text("FECHAR", color = Color.Black, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
     }
 
     if (showChordSheet) {
