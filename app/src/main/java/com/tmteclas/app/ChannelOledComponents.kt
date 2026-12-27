@@ -144,7 +144,7 @@ private fun ChannelMixerFader(
     val clamped = value.coerceIn(0f, 1f)
     val smoothVolume by animateFloatAsState(clamped, animationSpec = tween(110), label = "channel-fader")
     Canvas(
-        Modifier.width(38.dp).height(132.dp)
+        Modifier.width(46.dp).height(150.dp)
             .pointerInput(Unit) {
                 detectTapGestures { p -> onValueChange((1f - p.y / size.height).coerceIn(0f, 1f)) }
             }
@@ -214,16 +214,7 @@ private fun ChannelInstrumentDial(
                 androidx.compose.ui.geometry.Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()),
                 style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            Text(instrumentGlyph(toneName), fontSize = 27.sp)
-            Text("CH ${slot + 1} • F${slot + 1}", color = accent, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text(toneName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = Color(0xFFE2E8F0), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (enabled) "● ON" else "● MUTE", color = if (enabled) Color(0xFF86EFAC) else Color(0xFF94A3B8), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-        }
+        Text(instrumentGlyph(toneName), fontSize = 30.sp, maxLines = 1)
     }
 }
 
@@ -267,70 +258,181 @@ fun ChannelOledExpandedDialog(
     val accent = Color(0xFF19C37D)
     val cyan = Color(0xFF25B8E6)
     val panPercent = ((pan.coerceIn(0f, 1f) - 0.5f) * 200f).roundToInt()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val db = if (volume <= 0.001f) "−∞" else String.format(java.util.Locale.US, "%.1f", 20f * kotlin.math.log10(volume))
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = true
+        )
+    ) {
         Box(
-            Modifier.fillMaxWidth().background(Color(0xE6000000)).padding(horizontal = 10.dp, vertical = 12.dp),
+            Modifier.fillMaxSize()
+                .background(Color(0xB8000000))
+                .clickable(onClick = onDismiss)
+                .padding(horizontal = 16.dp, vertical = 18.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
-                modifier = Modifier.fillMaxWidth(0.88f).widthIn(min = 290.dp, max = 460.dp).heightIn(max = 430.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E242B)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3A4651))
+                modifier = Modifier
+                    .fillMaxWidth(0.90f)
+                    .widthIn(min = 280.dp, max = 420.dp)
+                    .heightIn(max = 620.dp)
+                    .clickable { },
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF111820)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF344454))
             ) {
                 Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
+                    Modifier.fillMaxWidth()
+                        .heightIn(max = 620.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("PALCO OLED  •  CANAL ${slot + 1}", color = cyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = onDismiss, modifier = Modifier.size(25.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color(0xFF9AA9B8), modifier = Modifier.size(16.dp))
-                        }
-                    }
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, accent, dialSize = 92.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("VOLUME", color = Color(0xFFE6EDF3), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                                Spacer(Modifier.weight(1f))
-                                Text("${(volume * 100).roundToInt()}%  •  ${String.format("%.1f", if (volume <= 0.001f) -60f else 20f * kotlin.math.log10(volume))} dB", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Column(
-                                    Modifier.height(132.dp).padding(vertical = 2.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                    horizontalAlignment = Alignment.End
-                                ) {
-                                    listOf("0", "−6", "−12", "−24", "−∞").forEach { tick ->
-                                        Text(tick, color = Color(0xFF8B949E), fontSize = 7.sp, maxLines = 1)
-                                    }
-                                }
-                                Spacer(Modifier.width(5.dp))
-                                ChannelMixerFader(volume, onVolumeChange, accent)
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("PAN", color = Color(0xFFE6EDF3), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                                Spacer(Modifier.weight(1f))
-                                Text(if (panPercent > 0) "R ${panPercent}%" else if (panPercent < 0) "L ${-panPercent}%" else "0", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                            ChannelPanBar(pan, onPanChange, cyan)
+                        Text(
+                            "PALCO OLED • CANAL ${slot + 1}",
+                            color = cyan,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.6.sp,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Fechar",
+                                tint = Color(0xFFCBD5E1),
+                                modifier = Modifier.size(17.dp)
+                            )
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ChannelActionChip("TIMBRE / BIBLIOTECA", accent = cyan, modifier = Modifier.weight(1.7f), onClick = onSwapTone)
-                        ChannelActionChip(if (enabled) "MUTE" else "LIGAR", active = !enabled, accent = accent, modifier = Modifier.weight(0.78f), onClick = onMute)
-                        ChannelActionChip("SOLO", active = soloActive, accent = cyan, modifier = Modifier.weight(0.72f), onClick = onSolo)
-                        ChannelActionChip("FX", accent = cyan, modifier = Modifier.weight(0.48f), onClick = onFx)
+
+                    // Identidade do canal: dial, timbre e metadados em coluna.
+                    ChannelInstrumentDial(
+                        toneName = toneName,
+                        slot = slot,
+                        volume = volume,
+                        enabled = enabled,
+                        noteActive = noteActive,
+                        accent = accent,
+                        dialSize = 88.dp
+                    )
+                    Text(
+                        toneName.substringBefore(" (").ifBlank { "SEM TIMBRE" },
+                        color = Color(0xFFF1F5F9),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "CH ${slot + 1} • F${slot + 1} • ${if (enabled) "ON" else "MUTE"}",
+                        color = if (enabled) Color(0xFF86EFAC) else Color(0xFF94A3B8),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+
+                    // Volume centralizado com escala ao lado e leitura abaixo do trilho.
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text("VOLUME", color = Color(0xFFE6EDF3), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                Modifier.height(150.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                listOf("0", "−6", "−12", "−24", "−∞").forEach { tick ->
+                                    Text(tick, color = Color(0xFF94A3B8), fontSize = 8.sp, maxLines = 1)
+                                }
+                            }
+                            Spacer(Modifier.width(9.dp))
+                            ChannelMixerFader(volume, onVolumeChange, accent)
+                        }
+                        Text(
+                            "${(volume * 100).roundToInt()}% • ${db} dB",
+                            color = accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+
+                    // Pan separado, imediatamente abaixo do volume.
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("PAN", color = Color(0xFFE6EDF3), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                when {
+                                    panPercent > 0 -> "R ${panPercent}%"
+                                    panPercent < 0 -> "L ${-panPercent}%"
+                                    else -> "C"
+                                },
+                                color = cyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        ChannelPanBar(pan, onPanChange, cyan)
+                    }
+
+                    // Ações em grade 2 × 2 com dimensões uniformes.
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            ChannelActionChip(
+                                "TIMBRE / BIBLIOTECA",
+                                accent = cyan,
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                onClick = onSwapTone
+                            )
+                            ChannelActionChip(
+                                "MUTE",
+                                active = !enabled,
+                                accent = accent,
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                onClick = onMute
+                            )
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            ChannelActionChip(
+                                "SOLO",
+                                active = soloActive,
+                                accent = cyan,
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                onClick = onSolo
+                            )
+                            ChannelActionChip(
+                                "FX",
+                                accent = cyan,
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                onClick = onFx
+                            )
+                        }
                     }
                 }
             }
