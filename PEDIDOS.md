@@ -994,3 +994,32 @@ Pedido e implementação:
 - [ ] Testar áudio e MIDI com Novation Launchkey MK4 no aparelho.
 
 **Status:** implementação enviada à branch de desenvolvimento; build e validação física pendentes. Não marcar como concluído antes dessas etapas.
+
+
+## Pedido 017 — Corrigir cortes e sobreposições em três telas landscape — 27/12/2026
+
+### Requisitos
+- HOME • CENTRAL DE CONTROLE: STATUS MIDI e TEMAS na mesma linha; navegação em três colunas compactas; incluir AJUSTES, ATUALIZAR APP e PAUSA sem rolagem/corte.
+- 2º TECLADO: separar topo, controles e teclado/rodapé em faixas sem sobreposição; manter knobs, SUSTAIN, BEND e Importar / Temas visíveis; impedir que o teclado cubra os controles.
+- PALCO OLED • CANAL X: preservar núcleo radial central, VOLUME à esquerda e PAN à direita; reduzir espaços verticais; quatro ações inferiores em uma linha.
+- Preservar áudio, Oboe/TinySoundFont, MIDI IN/OUT, roteamento por canal e integração com Novation Launchkey MK4.
+
+### Implementação enviada
+- [x] Home em paisagem agora usa status MIDI e botão TEMAS lado a lado.
+- [x] Navegação do Home em três colunas; AJUSTES, ATUALIZAR APP e PAUSA incluídos na mesma grade compacta.
+- [x] Home em paisagem não usa rolagem vertical; botões com altura e espaçamento reduzidos.
+- [x] Segundo teclado em paisagem não usa rolagem vertical; área das teclas recebe o espaço restante por pesos.
+- [x] Deslocamento vertical manual do teclado é neutralizado em paisagem para impedir sobreposição com controles; o deslocamento horizontal permanece.
+- [x] Faixa de controles do segundo teclado compactada, incluindo knobs, SUSTAIN, BEND e Importar / Temas; seletor de timbres reduzido em altura em paisagem.
+- [x] Rodapé do segundo teclado compactado e mantido como faixa separada.
+- [x] OLED mantém o hub radial, com knobs e núcleo reduzidos em paisagem, menos espaçamento e botões TIMBRE/BIBLIOTECA, MUTE, SOLO e FX na mesma linha.
+- [x] Alterações restritas a Compose/UI em `LiveStageUi.kt` e `ChannelOledComponents.kt`; sem alterações no motor de áudio, Oboe, TinySoundFont, JNI ou roteamento MIDI.
+
+### Validação pendente
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Validar Home em paisagem: todos os 13 botões completos, STATUS MIDI e TEMAS na mesma linha e sem rolagem.
+- [ ] Validar 2º teclado em paisagem: status/timbre/abrir/X; knobs, SUSTAIN, BEND e Importar / Temas; teclado e rodapé sem cortes nem sobreposição.
+- [ ] Validar OLED em paisagem: simetria radial, núcleo central, VOLUME/PAN e quatro ações inferiores em uma linha.
+- [ ] Testar áudio e MIDI com Novation Launchkey MK4 no aparelho; build verde não substitui teste físico.
+
+**Status:** implementação enviada à branch de desenvolvimento; compilação e validação física pendentes. Não marcar como concluído antes dessas etapas.
