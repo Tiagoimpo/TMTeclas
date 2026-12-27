@@ -1137,3 +1137,21 @@ Pedido e implementação:
 - Artefato `TMTeclas-debug-apk`, ID `17987944100`, tamanho `17.677.565` bytes; SHA-256 `8d3e7cf3d6f33befa4d8948ce40e026d46607254d7bc201c63d20d5523a2ffc5`.
 - A execução #831 foi cancelada durante a atualização documental; a #832 é a execução posterior concluída com sucesso. Não confundir com o repositório separado `Tiagoimpo/TECLAS-TM`.
 - Pendências que exigem aparelho: testar instalação por cima sem desinstalar e preservação dos dados; validar nome/ícone e atualizador; importar SF2, WAV e pasta com subpastas; confirmar persistência após reiniciar; testar presets único/múltiplos e reprodução; testar áudio/MIDI IN/OUT com Novation Launchkey MK4. Nenhum desses testes físicos foi marcado como concluído.
+
+## Pedido 022 — Corrigir seleção dos SF2 importados e padronizar presets — 27/12/2026
+
+### Problema identificado na auditoria
+- Após importar uma pasta, a biblioteca era atualizada, mas a seleção automática usava o primeiro item da lista completa. Esse item podia ser um timbre antigo, não um dos arquivos recém-importados.
+- A comunicação JNI/Kotlin dos metadados de presets usava o texto literal `\\t` como separador. Embora os dois lados estivessem configurados para esse formato, o protocolo era frágil e difícil de diagnosticar.
+
+### Correções implementadas
+- [x] A importação de pasta registra os caminhos realmente copiados e devolve os respectivos timbres no final da lista.
+- [x] A seleção automática após importar pasta passa a selecionar um item recém-importado, não um arquivo antigo.
+- [x] JNI passa a separar banco, programa e nome do preset com tabulação real (`\\t`).
+- [x] Kotlin passa a interpretar a tabulação real no retorno JNI.
+- [ ] Confirmar build Debug APK verde no GitHub Actions para os commits desta correção.
+- [ ] Testar importação de pasta contendo SF2 e confirmar que o instrumento selecionado pertence à pasta recém-importada.
+- [ ] Testar SF2 com um e vários presets; conferir nomes, banco/programa e reprodução.
+- [ ] Testar importação de arquivo individual, persistência após reiniciar e carregamento de som no teclado.
+
+**Status:** correções enviadas à branch de desenvolvimento. Compilação e validação física pendentes. Não considerar o problema SF2 resolvido até o build verde e o teste real no Android.
