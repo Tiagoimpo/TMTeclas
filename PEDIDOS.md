@@ -1342,3 +1342,14 @@ Pedido e implementação:
 - [ ] Testar upgrade com biblioteca já existente; confirmar migração, importação, remoção/reabertura e persistência após reiniciar.
 
 **Status:** migração e gravação atômica implementadas no código; build e teste físico pendentes.
+
+
+## Pedido 032 — Safe area da biblioteca de timbres — 27/12/2026
+
+### Correção aplicada
+- [x] Cartão da biblioteca respeita status bars e navigation bars por WindowInsets do Compose.
+- [x] Cabeçalho com ARQUIVO, PASTA e FECHAR permanece dentro da área segura em telas com recorte e barras do sistema.
+- [ ] Confirmar build Debug APK verde.
+- [ ] Conferir em aparelho com barra de status, recorte de câmera e navegação por gestos/botões, em retrato e paisagem.
+
+**Status:** safe area implementada; compilação e inspeção física pendentes.

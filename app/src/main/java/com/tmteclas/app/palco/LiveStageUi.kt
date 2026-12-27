@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -1309,6 +1311,8 @@ private fun TmTimbresConfigSheet(
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight(1f)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp))
     ) {
         Column(
