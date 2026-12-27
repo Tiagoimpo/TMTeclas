@@ -4,7 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#EF4444" android:pathData="M24,26 H84 V42 H24 Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M24,45 H34 V82 H24 Z M36,45 H46 V82 H36 Z M48,45 H58 V82 H48 Z M60,45 H70 V82 H60 Z M72,45 H84 V82 H72 Z"/>
-    <path android:fillColor="#07080A" android:pathData="M31,45 H38 V66 H31 Z M43,45 H50 V66 H43 Z M67,45 H74 V66 H67 Z"/>
+    <!-- Cruz dourada acima do teclado -->
+    <path android:fillColor="#F4C76B" android:pathData="M49,18h10v31h-10z M39,28h30v9h-30z"/>
+    <!-- Teclas brancas -->
+    <path android:fillColor="#FFFFFF" android:pathData="M15,57h78v29h-78z"/>
+    <!-- Divisões das teclas -->
+    <path android:fillColor="#172033" android:pathData="M29,58h2v27h-2z M44,58h2v27h-2z M59,58h2v27h-2z M74,58h2v27h-2z"/>
+    <!-- Teclas pretas -->
+    <path android:fillColor="#101827" android:pathData="M24,57h9v17h-9z M39,57h9v17h-9z M69,57h9v17h-9z M84,57h9v17h-9z"/>
+    <!-- Filete dourado -->
+    <path android:fillColor="#F4C76B" android:pathData="M15,86h78v4h-78z"/>
 </vector>
