@@ -202,16 +202,22 @@ object SoundBankLoader {
         val safeName = sanitizeSegment(displayName)
         val destFile = File(destDir, safeName)
 
-        context.contentResolver.openInputStream(uri)?.use { input ->
+        val sourceStream = context.contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("O Android não conseguiu abrir o arquivo selecionado.")
+        sourceStream.use { input ->
             FileOutputStream(destFile, false).use { output ->
                 val buf = ByteArray(65536)
                 while (true) {
                     val read = input.read(buf)
-                    if (read <= 0) break
-                    output.write(buf, 0, read)
+                    if (read < 0) break
+                    if (read > 0) output.write(buf, 0, read)
                 }
                 output.flush()
             }
+        }
+        if (!destFile.exists() || destFile.length() <= 0L) {
+            destFile.delete()
+            throw IllegalStateException("O arquivo selecionado está vazio ou não pôde ser copiado.")
         }
 
         val item = ImportedToneItem(
