@@ -1385,3 +1385,18 @@ Pedido e implementação:
 - [ ] Validar no aparelho com dois canais MIDI tocando a mesma nota e soltando-a em momentos diferentes.
 
 **Status:** correção aplicada; aguardando build verde e teste físico MIDI.
+
+
+## Pedido 035 — Biblioteca SF2 persistente, sem reimportação e com deduplicação — 27/12/2026
+
+### Correções implementadas
+- [x] Persistir SHA-256 e lista de presets de cada SF2 no índice atômico.
+- [x] Reutilizar o catálogo de presets ao abrir o app; arquivos antigos sem cache são catalogados uma vez e o índice é atualizado.
+- [x] Evitar varredura de todo o armazenamento interno/externo; reconciliar somente o diretório próprio da biblioteca.
+- [x] Comparar o conteúdo por SHA-256 ao importar arquivos/pastas e ignorar duplicatas mesmo com nomes ou pastas diferentes.
+- [x] Informar no resumo quantos arquivos novos foram importados e quantos repetidos foram ignorados.
+- [ ] Confirmar build Debug APK verde.
+- [ ] Testar importação, reimportação da mesma pasta, inclusão de arquivos novos e reabertura no Android.
+- [ ] Confirmar exibição dos presets e reprodução real após reiniciar o aparelho.
+
+**Status:** código enviado para validação de compilação; testes físicos pendentes.

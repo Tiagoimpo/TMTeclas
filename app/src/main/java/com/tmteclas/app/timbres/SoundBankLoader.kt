@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
+import java.security.MessageDigest
 
 data class ImportedToneItem(
     val id: String,
@@ -22,7 +23,9 @@ data class ImportedToneItem(
     val sizeBytes: Long = 0L,
     val bank: Int = -1,
     val program: Int = -1,
-    val sourceName: String = ""
+    val sourceName: String = "",
+    val contentSha256: String = "",
+    val cachedPresets: List<String> = emptyList()
 )
 
 data class ImportProgressState(
@@ -80,6 +83,15 @@ object SoundBankLoader {
         return candidate
     }
 
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(128 * 1024)
+            while (true) { val count = input.read(buffer); if (count < 0) break; if (count > 0) digest.update(buffer, 0, count) }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     private fun loadSavedToneFiles(context: Context): List<ImportedToneItem> {
         val primaryIndex = File(context.filesDir, INDEX_FILE_NAME)
         val legacyIndex = File(getLibraryRoot(context), LEGACY_INDEX_FILE_NAME)
@@ -101,7 +113,9 @@ object SoundBankLoader {
                                 internalPath = path,
                                 format = obj.optString("format", file.extension.uppercase(Locale.ROOT)),
                                 status = "OK",
-                                sizeBytes = file.length()
+                                sizeBytes = file.length(),
+                                contentSha256 = obj.optString("contentSha256", ""),
+                                cachedPresets = obj.optJSONArray("cachedPresets")?.let { a -> (0 until a.length()).mapNotNull { n -> a.optString(n).takeIf { it.isNotBlank() } } } ?: emptyList()
                             )
                         )
                     }
@@ -112,8 +126,8 @@ object SoundBankLoader {
         // Sempre reconcilia o índice com os arquivos reais. Isso recupera SF2/WAV
         // antigos quando o índice ficou incompleto após uma atualização do app.
         val root = getLibraryRoot(context)
-        val scanRoots = listOfNotNull(root, context.filesDir, context.getExternalFilesDir(null))
-            .distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+        // A biblioteca possui diretório próprio; não varrer todo o armazenamento a cada abertura.
+        val scanRoots = listOf(root)
         val knownPaths = result.map { runCatching { File(it.internalPath).canonicalPath }.getOrDefault(it.internalPath) }.toMutableSet()
         scanRoots.forEach { scanRoot ->
             scanRoot.walkTopDown().filter { it.isFile && isSupportedToneFile(it.name) && it.length() > 0L }.forEach { file ->
@@ -141,37 +155,35 @@ object SoundBankLoader {
     }
 
     suspend fun loadSavedTones(context: Context): List<ImportedToneItem> = withContext(Dispatchers.IO) {
-        loadSavedToneFiles(context).flatMap { source ->
-            if (!source.internalPath.endsWith(".sf2", ignoreCase = true)) {
-                listOf(source)
-            } else {
-                val presets = runCatching {
-                    AudioBridge.nativeListSoundFontPresets(source.internalPath).toList()
-                }.getOrDefault(emptyList())
-                val expanded = presets.mapNotNull { entry ->
-                    val fields = entry.split('\t', limit = 3)
+        val sources = loadSavedToneFiles(context).toMutableList()
+        var changed = false
+        val expanded = sources.flatMapIndexed { index, source ->
+            if (!source.internalPath.endsWith(".sf2", ignoreCase = true)) listOf(source)
+            else {
+                val presets = source.cachedPresets.ifEmpty {
+                    runCatching { AudioBridge.nativeListSoundFontPresets(source.internalPath).toList() }.getOrDefault(emptyList()).also {
+                        if (it.isNotEmpty()) { sources[index] = source.copy(cachedPresets = it); changed = true }
+                    }
+                }
+                presets.mapNotNull { entry ->
+                    val fields = entry.split('\\t', limit = 3)
                     if (fields.size < 3) return@mapNotNull null
                     val bank = fields[0].toIntOrNull() ?: return@mapNotNull null
                     val program = fields[1].toIntOrNull() ?: return@mapNotNull null
-                    val presetName = fields[2].trim().ifBlank { "Preset ${program + 1}" }
                     ImportedToneItem(
                         id = "${source.id}#bank:${bank}:program:${program}",
-                        displayName = presetName,
-                        folderPath = source.folderPath,
-                        internalPath = source.internalPath,
-                        format = "SF2 • B${bank} P${program}",
-                        status = source.status,
-                        sizeBytes = source.sizeBytes,
-                        bank = bank,
-                        program = program,
-                        sourceName = source.displayName
+                        displayName = fields[2].trim().ifBlank { "Preset ${program + 1}" },
+                        folderPath = source.folderPath, internalPath = source.internalPath,
+                        format = "SF2 • B${bank} P${program}", status = source.status,
+                        sizeBytes = source.sizeBytes, bank = bank, program = program,
+                        sourceName = source.displayName, contentSha256 = source.contentSha256,
+                        cachedPresets = presets
                     )
                 }
-                // Um SF2 sem presets enumeráveis não é um timbre utilizável.
-                // Não o mostramos como se fosse um instrumento válido.
-                expanded
             }
-        }.sortedBy { "${it.displayName}/${it.sourceName}".lowercase(Locale.ROOT) }
+        }
+        if (changed) saveTonesIndex(context, sources)
+        expanded.sortedBy { "${it.displayName}/${it.sourceName}".lowercase(Locale.ROOT) }
     }
 
     fun saveTonesIndex(context: Context, items: List<ImportedToneItem>) {
@@ -189,6 +201,8 @@ object SoundBankLoader {
                     put("bank", item.bank)
                     put("program", item.program)
                     put("sourceName", item.sourceName)
+                    put("contentSha256", item.contentSha256)
+                    put("cachedPresets", JSONArray(item.cachedPresets))
                 }
             )
         }
@@ -265,14 +279,22 @@ object SoundBankLoader {
             }
         }
 
+        val digest = sha256(destFile)
+        val existingHashes = current.mapNotNull { saved ->
+            val file = File(saved.internalPath)
+            if (!file.exists() || file.length() <= 0L) null else saved.contentSha256.ifBlank { runCatching { sha256(file) }.getOrDefault("") }.takeIf { it.isNotBlank() }
+        }.toSet()
+        if (digest in existingHashes) {
+            destFile.delete()
+            onProgress(ImportProgressState(isImporting = false, totalFound = 1, processedCount = 1, currentLabel = displayName, statusSummary = "Arquivo já existe na biblioteca • nenhuma cópia criada."))
+            return@withContext loadSavedTones(context)
+        }
+        val presets = if (destFile.extension.equals("sf2", true)) AudioBridge.nativeListSoundFontPresets(destFile.absolutePath).toList() else emptyList()
         val item = ImportedToneItem(
-            id = destFile.absolutePath,
-            displayName = destFile.nameWithoutExtension,
-            folderPath = "Importados",
-            internalPath = destFile.absolutePath,
-            format = destFile.extension.uppercase(Locale.ROOT),
-            status = "OK",
-            sizeBytes = destFile.length()
+            id = destFile.absolutePath, displayName = destFile.nameWithoutExtension,
+            folderPath = "Importados", internalPath = destFile.absolutePath,
+            format = destFile.extension.uppercase(Locale.ROOT), status = "OK", sizeBytes = destFile.length(),
+            contentSha256 = digest, cachedPresets = presets
         )
         current.removeAll { it.internalPath == item.internalPath }
         current.add(item)
@@ -385,7 +407,12 @@ object SoundBankLoader {
         }
 
         val existing = loadSavedToneFiles(context).toMutableList()
+        val existingHashes = existing.mapNotNull { saved ->
+            val file = File(saved.internalPath)
+            if (!file.exists() || file.length() <= 0L) null else saved.contentSha256.ifBlank { runCatching { sha256(file) }.getOrDefault("") }.takeIf { it.isNotBlank() }
+        }.toMutableSet()
         var imported = 0
+        var skipped = 0
         val importedPaths = mutableSetOf<String>()
         val failures = mutableListOf<String>()
         val total = toneEntries.size
@@ -420,12 +447,11 @@ object SoundBankLoader {
                 if (!destFile.exists() || destFile.length() <= 0L) {
                     throw IllegalStateException("O arquivo veio vazio.")
                 }
-                if (destFile.extension.equals("sf2", ignoreCase = true)) {
-                    val presets = AudioBridge.nativeListSoundFontPresets(destFile.absolutePath).toList()
-                    if (presets.isEmpty()) {
-                        throw IllegalStateException("SF2 sem presets válidos ou não reconhecido pelo TinySoundFont.")
-                    }
-                }
+                val digest = sha256(destFile)
+                if (digest in existingHashes) { destFile.delete(); skipped++; return@forEachIndexed }
+                val presets = if (destFile.extension.equals("sf2", true)) AudioBridge.nativeListSoundFontPresets(destFile.absolutePath).toList().also {
+                    if (it.isEmpty()) throw IllegalStateException("SF2 sem presets válidos ou não reconhecido pelo TinySoundFont.")
+                } else emptyList()
                 val item = ImportedToneItem(
                     id = destFile.absolutePath,
                     displayName = destFile.nameWithoutExtension,
@@ -433,10 +459,13 @@ object SoundBankLoader {
                     internalPath = destFile.absolutePath,
                     format = destFile.extension.uppercase(Locale.ROOT),
                     status = "OK",
-                    sizeBytes = destFile.length()
+                    sizeBytes = destFile.length(),
+                    contentSha256 = digest,
+                    cachedPresets = presets
                 )
                 existing.removeAll { it.internalPath == item.internalPath }
                 existing.add(item)
+                existingHashes.add(digest)
                 importedPaths.add(item.internalPath)
                 imported++
             } catch (error: Exception) {
@@ -447,10 +476,12 @@ object SoundBankLoader {
 
         saveTonesIndex(context, existing)
         val finalList = loadSavedTones(context)
+        val failed = failures.size
         val summary = when {
-            imported == total -> "Importação concluída: $imported arquivo(s) salvos offline."
-            imported > 0 -> "Importados $imported de $total. Falharam ${total - imported}: ${failures.take(2).joinToString("; ")}"
-            else -> "Não foi possível importar os arquivos: ${failures.take(3).joinToString("; ")}"
+            imported == 0 && skipped == total -> "Biblioteca já atualizada: $skipped arquivo(s) repetido(s) ignorado(s)."
+            failed == 0 -> "Concluído: $imported novo(s) importado(s), $skipped repetido(s) ignorado(s)."
+            imported > 0 -> "Importados $imported novo(s), $skipped repetido(s); $failed falha(s): ${failures.take(2).joinToString("; ")}"
+            else -> "Nenhum arquivo novo importado. $skipped repetido(s), $failed falha(s): ${failures.take(3).joinToString("; ")}"
         }
         onProgress(
             ImportProgressState(
