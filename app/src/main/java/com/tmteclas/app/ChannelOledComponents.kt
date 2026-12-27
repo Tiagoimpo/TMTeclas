@@ -176,7 +176,8 @@ private fun ChannelInstrumentDial(
     enabled: Boolean,
     noteActive: Boolean,
     accent: Color,
-    dialSize: androidx.compose.ui.unit.Dp = 124.dp
+    dialSize: androidx.compose.ui.unit.Dp = 124.dp,
+    onClick: (() -> Unit)? = null
 ) {
     val smoothVolume by animateFloatAsState(volume.coerceIn(0f, 1f), animationSpec = tween(120), label = "oled-level")
     val pulseTransition = rememberInfiniteTransition(label = "oled-pulse")
@@ -187,7 +188,7 @@ private fun ChannelInstrumentDial(
         label = "oled-pulse-alpha"
     )
     Box(
-        Modifier.size(dialSize).clip(CircleShape)
+        Modifier.size(dialSize).clip(CircleShape).clickable(enabled = onClick != null) { onClick?.invoke() }
             .background(Color(0xFF1E242B))
             .border(1.dp, Color(0xFF3A4651), CircleShape)
             .padding(5.dp)
@@ -215,7 +216,11 @@ private fun ChannelInstrumentDial(
                 androidx.compose.ui.geometry.Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()),
                 style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
-        Text(instrumentGlyph(toneName), fontSize = 30.sp, maxLines = 1)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(horizontal = 9.dp)) {
+            Text(instrumentGlyph(toneName), fontSize = 28.sp, maxLines = 1)
+            Text(toneName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = Color(0xFFF1F5F9), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("CH ${slot + 1} • F${slot + 1} • ${if (enabled) "ON" else "MUTE"}", color = if (enabled) Color(0xFF86EFAC) else Color(0xFF94A3B8), fontSize = 6.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
@@ -239,200 +244,93 @@ private fun ChannelActionChip(
 }
 
 @Composable
+private fun ChannelMontageKnob(
+    value: Float, title: String, readout: String, accent: Color,
+    onValueChange: (Float) -> Unit, modifier: Modifier = Modifier
+) {
+    val smooth by animateFloatAsState(value.coerceIn(0f, 1f), animationSpec = tween(120), label = "montage-knob")
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Canvas(Modifier.size(88.dp)
+            .pointerInput(value) { detectTapGestures { p -> onValueChange((1f - p.y / size.height).coerceIn(0f, 1f)) } }
+            .pointerInput(value) { detectDragGestures { change, drag -> change.consume(); onValueChange((value - drag.y / size.height * 1.7f).coerceIn(0f, 1f)) } }
+        ) {
+            val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            val r = size.minDimension * 0.39f
+            val st = 5.dp.toPx()
+            val bounds = androidx.compose.ui.geometry.Offset(c.x-r, c.y-r)
+            val arcSize = androidx.compose.ui.geometry.Size(r*2f, r*2f)
+            drawCircle(Color(0xFF071019), r + 8.dp.toPx(), c)
+            drawCircle(Color(0xFF253442), r + 8.dp.toPx(), c, style = Stroke(1.dp.toPx()))
+            drawArc(Color(0xFF344454), 135f, 270f, false, bounds, arcSize, style = Stroke(st, cap = StrokeCap.Round))
+            drawArc(accent.copy(alpha = 0.22f), 135f, 270f * smooth, false, bounds, arcSize, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(accent, 135f, 270f * smooth, false, bounds, arcSize, style = Stroke(st, cap = StrokeCap.Round))
+            val a = Math.toRadians(135.0 + 270.0 * smooth)
+            val end = androidx.compose.ui.geometry.Offset(c.x + kotlin.math.cos(a).toFloat() * (r-8.dp.toPx()), c.y + kotlin.math.sin(a).toFloat() * (r-8.dp.toPx()))
+            drawLine(Color(0xFFEAF4FA), c, end, 2.dp.toPx(), cap = StrokeCap.Round)
+            drawCircle(accent, 3.dp.toPx(), c)
+            drawCircle(Color(0xFF101923), r - 9.dp.toPx(), c)
+        }
+        Text(title, color = Color(0xFFB9CBD8), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+        Text(readout, color = accent, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+@Composable
 fun ChannelOledExpandedDialog(
-    slot: Int,
-    toneName: String,
-    volume: Float,
-    pan: Float,
-    enabled: Boolean,
-    palette: StageThemePalette,
-    noteActive: Boolean,
-    soloActive: Boolean,
-    onDismiss: () -> Unit,
-    onSwapTone: () -> Unit,
-    onMute: () -> Unit,
-    onSolo: () -> Unit,
-    onVolumeChange: (Float) -> Unit,
-    onPanChange: (Float) -> Unit,
-    onFx: () -> Unit
+    slot: Int, toneName: String, volume: Float, pan: Float, enabled: Boolean,
+    palette: StageThemePalette, noteActive: Boolean, soloActive: Boolean,
+    onDismiss: () -> Unit, onSwapTone: () -> Unit, onMute: () -> Unit, onSolo: () -> Unit,
+    onVolumeChange: (Float) -> Unit, onPanChange: (Float) -> Unit, onFx: () -> Unit
 ) {
     val accent = Color(0xFF19C37D)
     val cyan = Color(0xFF25B8E6)
     val panPercent = ((pan.coerceIn(0f, 1f) - 0.5f) * 200f).roundToInt()
-    val db = if (volume <= 0.001f) "−∞" else String.format(java.util.Locale.US, "%.1f", 20f * kotlin.math.log10(volume))
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = true
-        )
-    ) {
-        Box(
-            Modifier.fillMaxSize()
-                .background(Color(0xB8000000))
-                .clickable(onClick = onDismiss)
-                .padding(horizontal = 16.dp, vertical = 18.dp),
-            contentAlignment = Alignment.Center
-        ) {
+    val db = if (volume <= 0.001f) "−∞" else String.format(java.util.Locale("pt", "BR"), "%.1f", 20f * kotlin.math.log10(volume))
+    val panText = when {
+        panPercent > 0 -> "R $panPercent%"
+        panPercent < 0 -> "L ${-panPercent}%"
+        else -> "C"
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+        Box(Modifier.fillMaxSize().background(Color(0xB8000000)).clickable(onClick = onDismiss).padding(horizontal = 12.dp, vertical = 16.dp), contentAlignment = Alignment.Center) {
             Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.90f)
-                    .widthIn(min = 280.dp, max = 420.dp)
-                    .heightIn(max = 620.dp)
-                    .clickable { },
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF111820)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF344454))
+                Modifier.fillMaxWidth(0.96f).widthIn(min = 300.dp, max = 440.dp).heightIn(max = 600.dp).clickable { },
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF101923)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF344B5D))
             ) {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .heightIn(max = 620.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "PALCO OLED • CANAL ${slot + 1}",
-                            color = cyan,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.6.sp,
-                            maxLines = 1
-                        )
+                Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("PALCO OLED • CANAL ${slot + 1}", color = cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = "Fechar",
-                                tint = Color(0xFFCBD5E1),
-                                modifier = Modifier.size(17.dp)
-                            )
+                            Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color(0xFFCBD5E1), modifier = Modifier.size(17.dp))
                         }
                     }
-
-                    // Identidade do canal: dial, timbre e metadados em coluna.
-                    ChannelInstrumentDial(
-                        toneName = toneName,
-                        slot = slot,
-                        volume = volume,
-                        enabled = enabled,
-                        noteActive = noteActive,
-                        accent = accent,
-                        dialSize = 88.dp
-                    )
-                    Text(
-                        toneName.substringBefore(" (").ifBlank { "SEM TIMBRE" },
-                        color = Color(0xFFF1F5F9),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        "CH ${slot + 1} • F${slot + 1} • ${if (enabled) "ON" else "MUTE"}",
-                        color = if (enabled) Color(0xFF86EFAC) else Color(0xFF94A3B8),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-
-                    // Volume centralizado com escala ao lado e leitura abaixo do trilho.
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text("VOLUME", color = Color(0xFFE6EDF3), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                Modifier.height(150.dp),
-                                verticalArrangement = Arrangement.SpaceBetween,
-                                horizontalAlignment = Alignment.End
-                            ) {
-                                listOf("0", "−6", "−12", "−24", "−∞").forEach { tick ->
-                                    Text(tick, color = Color(0xFF94A3B8), fontSize = 8.sp, maxLines = 1)
-                                }
+                    Box(Modifier.fillMaxWidth().height(202.dp), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                            drawLine(cyan.copy(alpha = 0.25f), androidx.compose.ui.geometry.Offset(0f, size.height / 2f),
+                                androidx.compose.ui.geometry.Offset(size.width, size.height / 2f), 1.dp.toPx())
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            ChannelMontageKnob(volume, "VOLUME", "${(volume * 100).roundToInt()}% • ${db} dB", accent, onVolumeChange, Modifier.weight(1f))
+                            Box(Modifier.weight(1.42f), contentAlignment = Alignment.Center) {
+                                ChannelInstrumentDial(toneName, slot, volume, enabled, noteActive, cyan, 132.dp, onSwapTone)
                             }
-                            Spacer(Modifier.width(9.dp))
-                            ChannelMixerFader(volume, onVolumeChange, accent)
+                            ChannelMontageKnob(pan, "PAN", panText, cyan, onPanChange, Modifier.weight(1f))
                         }
-                        Text(
-                            "${(volume * 100).roundToInt()}% • ${db} dB",
-                            color = accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
                     }
-
-                    // Pan separado, imediatamente abaixo do volume.
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("PAN", color = Color(0xFFE6EDF3), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                when {
-                                    panPercent > 0 -> "R ${panPercent}%"
-                                    panPercent < 0 -> "L ${-panPercent}%"
-                                    else -> "C"
-                                },
-                                color = cyan,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
+                    Text("Toque no núcleo para abrir a biblioteca de timbres", color = Color(0xFF8FA4B5), fontSize = 8.sp,
+                        fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ChannelActionChip("TIMBRE / BIBLIOTECA", accent = cyan, modifier = Modifier.weight(1f).height(38.dp), onClick = onSwapTone)
+                            ChannelActionChip("MUTE", active = !enabled, accent = accent, modifier = Modifier.weight(1f).height(38.dp), onClick = onMute)
                         }
-                        ChannelPanBar(pan, onPanChange, cyan)
-                    }
-
-                    // Ações em grade 2 × 2 com dimensões uniformes.
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            ChannelActionChip(
-                                "TIMBRE / BIBLIOTECA",
-                                accent = cyan,
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                onClick = onSwapTone
-                            )
-                            ChannelActionChip(
-                                "MUTE",
-                                active = !enabled,
-                                accent = accent,
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                onClick = onMute
-                            )
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            ChannelActionChip(
-                                "SOLO",
-                                active = soloActive,
-                                accent = cyan,
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                onClick = onSolo
-                            )
-                            ChannelActionChip(
-                                "FX",
-                                accent = cyan,
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                onClick = onFx
-                            )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ChannelActionChip("SOLO", active = soloActive, accent = cyan, modifier = Modifier.weight(1f).height(38.dp), onClick = onSolo)
+                            ChannelActionChip("FX", accent = cyan, modifier = Modifier.weight(1f).height(38.dp), onClick = onFx)
                         }
                     }
                 }
