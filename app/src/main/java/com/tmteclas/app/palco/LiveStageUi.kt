@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -2266,7 +2267,7 @@ fun TMTeclasStageScreen(
                                 }
                             )
 
-                            Box(
+                            BoxWithConstraints(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -2274,7 +2275,7 @@ fun TMTeclasStageScreen(
                                     value = layer.volume,
                                     enabled = layer.isEnabled,
                                     onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                    dialSize = if (isLandscape) 64.dp else 48.dp
+                                    dialSize = maxWidth.coerceAtMost(if (isLandscape) 66.dp else 46.dp).coerceAtLeast(36.dp)
                                 )
                             }
 
@@ -2308,7 +2309,7 @@ fun TMTeclasStageScreen(
 
                 Column(
                     modifier = Modifier
-                        .width(if (isLandscape) 56.dp else 48.dp)
+                        .width(if (isLandscape) 64.dp else 54.dp)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.surfaceElevated)
