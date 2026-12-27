@@ -276,83 +276,122 @@ private fun ConsoleKnob(
 }
 
 @Composable
-private fun VerticalConsoleFader(
+private fun WorkstationChannelKnob(
     value: Float,
+    enabled: Boolean,
     onValueChange: (Float) -> Unit,
-    accentColor: Color,
-    palette: StageThemePalette,
     modifier: Modifier = Modifier,
-    trackWidth: Dp = 34.dp
+    dialSize: Dp = 42.dp
 ) {
     val clamped = value.coerceIn(0f, 1f)
+    var displayedValue by remember { mutableFloatStateOf(clamped) }
+    var pendingValue by remember { mutableFloatStateOf(clamped) }
+    var dragging by remember { mutableStateOf(false) }
+    val latestOnValueChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
+
+    LaunchedEffect(clamped, dragging) {
+        if (!dragging) {
+            displayedValue = clamped
+            pendingValue = clamped
+        }
+    }
+    LaunchedEffect(dragging) {
+        while (dragging) {
+            delay(16)
+            latestOnValueChange(pendingValue.coerceIn(0f, 1f))
+        }
+    }
+
     Box(
         modifier = modifier
-            .width(trackWidth)
+            .size(dialSize)
             .pointerInput(Unit) {
-                detectVerticalDragGestures { _, dragAmount ->
-                    val h = size.height.coerceAtLeast(1).toFloat()
-                    val delta = -dragAmount / h
-                    onValueChange((clamped + delta).coerceIn(0f, 1f))
+                detectDragGestures(
+                    onDragStart = {
+                        dragging = true
+                        pendingValue = displayedValue
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        latestOnValueChange(pendingValue.coerceIn(0f, 1f))
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        latestOnValueChange(pendingValue.coerceIn(0f, 1f))
+                    }
+                ) { change, dragAmount ->
+                    change.consume()
+                    val delta = -dragAmount.y / 190f
+                    pendingValue = (pendingValue + delta).coerceIn(0f, 1f)
+                    displayedValue = pendingValue
                 }
             },
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val trackW = 6.dp.toPx()
-            val trackX = (w - trackW) / 2f
-            val padY = 8.dp.toPx()
-            val usableH = (h - padY * 2f).coerceAtLeast(1f)
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val stroke = size.minDimension * 0.105f
+            val inset = stroke * 0.9f
+            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+            val arcTopLeft = Offset(inset, inset)
+            val led = if (enabled) Color(0xFF19C37D) else Color(0xFF46515A).copy(alpha = 0.48f)
 
-            for (i in 0..4) {
-                val y = padY + (usableH * i / 4f)
-                drawLine(
-                    color = palette.border,
-                    start = Offset(2.dp.toPx(), y),
-                    end = Offset(trackX - 4.dp.toPx(), y),
-                    strokeWidth = 1.2f
+            // Anel LED discreto; somente canais ligados recebem arco verde luminoso.
+            drawArc(
+                color = Color(0xFF46515A).copy(alpha = if (enabled) 0.62f else 0.30f),
+                startAngle = 135f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = arcTopLeft,
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+            if (enabled && displayedValue > 0.001f) {
+                drawArc(
+                    color = led.copy(alpha = 0.18f),
+                    startAngle = 135f,
+                    sweepAngle = 270f * displayedValue,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = stroke * 2.1f, cap = StrokeCap.Round)
                 )
-                drawLine(
-                    color = palette.textSecondary,
-                    start = Offset(trackX + trackW + 4.dp.toPx(), y),
-                    end = Offset(w - 2.dp.toPx(), y),
-                    strokeWidth = 1.2f
+                drawArc(
+                    color = led,
+                    startAngle = 135f,
+                    sweepAngle = 270f * displayedValue,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round)
                 )
             }
 
-            drawRoundRect(
-                color = palette.background,
-                topLeft = Offset(trackX, padY),
-                size = Size(trackW, usableH),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            val radius = (size.minDimension / 2f) - stroke * 1.55f
+            // Topo mate grafite, sem gradiente ou acabamento metálico.
+            drawCircle(color = Color(0xFF101519), radius = radius, center = center)
+            drawCircle(
+                color = Color(0xFF303A42),
+                radius = radius,
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
             )
 
-            val fillH = usableH * clamped
-            drawRoundRect(
-                color = accentColor,
-                topLeft = Offset(trackX, padY + (usableH - fillH)),
-                size = Size(trackW, fillH),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-            )
-
-            val knobH = 14.dp.toPx()
-            val knobW = minOf(28.dp, trackWidth - 2.dp).toPx()
-            val knobY = (padY + (usableH - fillH) - knobH / 2f).coerceIn(0f, h - knobH)
-            val knobX = (w - knobW) / 2f
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(palette.textPrimary, palette.textSecondary, palette.surfaceElevated)
-                ),
-                topLeft = Offset(knobX, knobY),
-                size = Size(knobW, knobH),
-                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-            )
+            val angle = (135f + 270f * displayedValue) * (PI / 180.0)
+            val inner = radius * 0.20f
+            val outer = radius * 0.78f
             drawLine(
-                color = accentColor,
-                start = Offset(knobX + 3.dp.toPx(), knobY + knobH / 2f),
-                end = Offset(knobX + knobW - 3.dp.toPx(), knobY + knobH / 2f),
-                strokeWidth = 2.dp.toPx()
+                color = if (enabled) Color(0xFF25B8E6) else Color(0xFF66717A),
+                start = Offset(
+                    center.x + (cos(angle) * inner).toFloat(),
+                    center.y + (sin(angle) * inner).toFloat()
+                ),
+                end = Offset(
+                    center.x + (cos(angle) * outer).toFloat(),
+                    center.y + (sin(angle) * outer).toFloat()
+                ),
+                strokeWidth = (stroke * 0.62f).coerceAtLeast(2.dp.toPx()),
+                cap = StrokeCap.Round
             )
         }
     }
@@ -2210,14 +2249,17 @@ fun TMTeclasStageScreen(
                                 }
                             )
 
-                            VerticalConsoleFader(
-                                value = layer.volume,
-                                onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                accentColor = channelColor,
-                                palette = palette,
-                                modifier = Modifier.weight(1f).padding(vertical = 2.dp),
-                                trackWidth = if (isLandscape) 30.dp else 24.dp
-                            )
+                            Box(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                WorkstationChannelKnob(
+                                    value = layer.volume,
+                                    enabled = layer.isEnabled,
+                                    onValueChange = { onChangeSlotVolume(layer.index, it) },
+                                    dialSize = if (isLandscape) 58.dp else 40.dp
+                                )
+                            }
 
                             Box(
                                 modifier = Modifier
