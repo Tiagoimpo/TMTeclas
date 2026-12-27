@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -272,7 +273,7 @@ class MainActivity : ComponentActivity() {
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
 
                 val arrangerPrefs = remember(context) { context.getSharedPreferences("tmteclas_arranger", android.content.Context.MODE_PRIVATE) }
-                val chordDetector = remember { IntelligentChordDetector() }
+                val chordDetector = remember { IntelligentChordDetector() }.also { it.bassLock = bassLockEnabled }
                 val arrangerEngine = remember { GospelArrangerEngine() }
                 var arrangerPlaying by remember { mutableStateOf(false) }
                 var arrangerStyle by remember {
@@ -467,6 +468,11 @@ class MainActivity : ComponentActivity() {
                         onControllerStatusChange = { status -> midiStatus = status },
                         onMidiDevicesChange = { devices -> availableMidiDevices = devices },
                         onMidiControlChange = { cc, channel, value ->
+                            val arrangerTrack = ArrangerTrack.entries.firstOrNull { it.midiChannel == channel }
+                            if (arrangerTrack != null && (cc == 7 || cc == 11 || cc == 80)) {
+                                val current = arrangerTracks[arrangerTrack] ?: ArrangerTrackSettings()
+                                arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64) else current.copy(volume = value / 127f)
+                            }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
                             // CC64 é o pedal Sustain físico: deve atuar mesmo durante o MIDI Learn.
                             // O pedal controla os 8 canais principais, sem afetar o Segundo Teclado (layer 8)
@@ -789,6 +795,7 @@ class MainActivity : ComponentActivity() {
                                     midiManager.sendAllNotesOff()
                                 },
                                 onTriggerQuickPad = { note, vel ->
+                                    chordDetector.noteOn(note, selectedSlot.coerceIn(0, 7), vel)
                                     val noteSlot = selectedSlot.coerceIn(0, 7)
                                     activeNoteSlot = noteSlot
                                     activeKeyboardNoteSlots[note] = noteSlot
@@ -806,6 +813,7 @@ class MainActivity : ComponentActivity() {
                                     safeAudio { AudioBridge.nativeNoteOn(noteSlot, note, vel) }
                                 },
                                 onReleaseQuickPad = { note ->
+                                    chordDetector.noteOff(note, selectedSlot.coerceIn(0, 7))
                                     val noteSlot = activeKeyboardNoteSlots.remove(note) ?: selectedSlot.coerceIn(0, 7)
                                     activeNoteSlot = -1
                                     midiManager.sendNoteOff(note, noteSlot)
