@@ -915,29 +915,6 @@ private fun SecondIndependentKeyboardModal(
                     }
                 }
 
-                Row(Modifier.fillMaxWidth().then(if (isLandscape) Modifier.height(24.dp) else Modifier), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Box {
-                        Box(Modifier.clip(RoundedCornerShape(7.dp))
-                            .background(palette.surfaceElevated)
-                            .border(1.dp, palette.border, RoundedCornerShape(7.dp))
-                            .clickable { showImportThemeMenu = true }
-                            .padding(horizontal = 10.dp, vertical = if (isLandscape) 3.dp else 6.dp)) {
-                            Text("Importar / Temas...", color = palette.textSecondary, fontWeight = FontWeight.Bold, fontSize = 9.sp)
-                        }
-                        DropdownMenu(expanded = showImportThemeMenu, onDismissRequest = { showImportThemeMenu = false }) {
-                            DropdownMenuItem(text = { Text("Importar Arquivo") }, onClick = { showImportThemeMenu = false; onImportSingleFile() })
-                            DropdownMenuItem(text = { Text("Importar Pasta") }, onClick = { showImportThemeMenu = false; onImportFolder() })
-                            DropdownMenuItem(text = { Text("Formato visual do teclado") }, onClick = { showImportThemeMenu = false })
-                            KeyFormat.entries.forEach { fmt ->
-                                DropdownMenuItem(text = { Text("${if (keyFormat == fmt) "✓ " else ""}${fmt.label}") },
-                                    onClick = { keyFormat = fmt; showImportThemeMenu = false })
-                            }
-                            DropdownMenuItem(text = { Text(if (keyboardMoveMode) "Concluir movimento" else "Mover teclado") },
-                                onClick = { keyboardMoveMode = !keyboardMoveMode; showImportThemeMenu = false })
-                        }
-                    }
-                }
-
                 if (showTonePicker) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = palette.surface.copy(alpha = 0.96f)),
@@ -1018,26 +995,24 @@ private fun SecondIndependentKeyboardModal(
                     modifier = Modifier.fillMaxWidth().then(if (isLandscape) Modifier.height(76.dp) else Modifier)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = if (isLandscape) 2.dp else 7.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = if (isLandscape) 8.dp else 5.dp, vertical = if (isLandscape) 2.dp else 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 5.dp else 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                        Column(Modifier.weight(0.82f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             ConsoleKnob(label = "VOL", value = vol, accentColor = palette.accentPrimary,
                                 palette = palette, size = if (isLandscape) 28.dp else 34.dp, valueText = "${(vol * 100).roundToInt()}%",
                                 onValueChange = { vol = it })
-                            Text("VOL", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         }
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                        Column(Modifier.weight(0.82f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             ConsoleKnob(label = "REL", value = (releaseSeconds / 5f).coerceIn(0f, 1f),
                                 accentColor = palette.accentPrimary, palette = palette, size = if (isLandscape) 28.dp else 34.dp,
                                 valueText = if (releaseSeconds <= 0.001f) "AUTO" else String.format(java.util.Locale.US, "%.2fs", releaseSeconds),
                                 onValueChange = { releaseSeconds = if (it <= 0.01f) 0f else (it * 5f).coerceIn(0.05f, 5f) })
-                            Text("REL", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         }
-                        Box(Modifier.weight(1.15f).clip(RoundedCornerShape(8.dp))
+                        Box(Modifier.weight(1.05f).clip(RoundedCornerShape(8.dp))
                             .background(if (sustainDown) palette.accentActive else palette.surfaceElevated)
                             .border(1.dp, palette.border, RoundedCornerShape(8.dp))
                             .clickable { sustainDown = !sustainDown }
@@ -1045,7 +1020,7 @@ private fun SecondIndependentKeyboardModal(
                             Text(if (sustainDown) "SUSTAIN ON" else "SUSTAIN", color = if (sustainDown) Color.Black else palette.textPrimary,
                                 fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
-                        Column(Modifier.weight(1.55f), horizontalAlignment = Alignment.CenterHorizontally,
+                        Column(Modifier.weight(1.25f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("BEND", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1059,6 +1034,28 @@ private fun SecondIndependentKeyboardModal(
                                             fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                                     }
                                 }
+                            }
+                        }
+                        Box(Modifier.weight(1.55f)) {
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                .background(palette.surfaceElevated)
+                                .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                                .clickable { showImportThemeMenu = true }
+                                .padding(horizontal = 4.dp, vertical = if (isLandscape) 7.dp else 12.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text("Importar / Temas", color = palette.textSecondary, fontWeight = FontWeight.Bold,
+                                    fontSize = if (isLandscape) 8.sp else 9.sp, maxLines = 1, softWrap = false)
+                            }
+                            DropdownMenu(expanded = showImportThemeMenu, onDismissRequest = { showImportThemeMenu = false }) {
+                                DropdownMenuItem(text = { Text("Importar Arquivo") }, onClick = { showImportThemeMenu = false; onImportSingleFile() })
+                                DropdownMenuItem(text = { Text("Importar Pasta") }, onClick = { showImportThemeMenu = false; onImportFolder() })
+                                DropdownMenuItem(text = { Text("Formato visual do teclado") }, onClick = { showImportThemeMenu = false })
+                                KeyFormat.entries.forEach { fmt ->
+                                    DropdownMenuItem(text = { Text("${if (keyFormat == fmt) "✓ " else ""}${fmt.label}") },
+                                        onClick = { keyFormat = fmt; showImportThemeMenu = false })
+                                }
+                                DropdownMenuItem(text = { Text(if (keyboardMoveMode) "Concluir movimento" else "Mover teclado") },
+                                    onClick = { keyboardMoveMode = !keyboardMoveMode; showImportThemeMenu = false })
                             }
                         }
                     }
@@ -1096,7 +1093,7 @@ private fun SecondIndependentKeyboardModal(
                                 val outputNote = adjustedNote(note)
                                 if (!fixedNote) onReleaseIndependentNote(outputNote)
                             },
-                            height = if (isLandscape) (screenConfiguration.screenHeightDp - 235).coerceIn(70, 145).dp else (keyHeightDp - 10).coerceAtLeast(70).dp,
+                            height = if (isLandscape) (screenConfiguration.screenHeightDp - 250).coerceIn(65, 130).dp else (keyHeightDp - 10).coerceAtLeast(70).dp,
                             startNote = startNote,
                             whiteKeyCount = 7,
                             keyFormat = keyFormat,
