@@ -353,9 +353,25 @@ class MainActivity : ComponentActivity() {
                         safeAudio { AudioBridge.nativeSetLayerVolume(layer.index, layer.volume) }
                         safeAudio { AudioBridge.nativeSetLayerPan(layer.index, layer.pan) }
                         safeAudio { AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones) }
-                        safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath) }
-                        if (layer.presetBank >= 0 && layer.presetProgram >= 0) {
-                            safeAudio { AudioBridge.nativeSetLayerBankPreset(layer.index, layer.presetBank, layer.presetProgram) }
+                        if (layer.soundPath.isBlank()) {
+                            safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, "") }
+                        } else {
+                            val restored = runCatching {
+                                AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath)
+                            }.getOrDefault(false)
+                            if (restored) {
+                                if (layer.presetBank >= 0 && layer.presetProgram >= 0) {
+                                    safeAudio { AudioBridge.nativeSetLayerBankPreset(layer.index, layer.presetBank, layer.presetProgram) }
+                                }
+                            } else {
+                                android.util.Log.e("TMTECLAS_SF2", "Falha ao restaurar SF2 do SLOT ${layer.index + 1}: ${layer.soundPath}")
+                                layers[layer.index] = layer.copy(
+                                    soundName = "",
+                                    soundPath = "",
+                                    presetBank = -1,
+                                    presetProgram = -1
+                                )
+                            }
                         }
                     }
                 }
@@ -527,10 +543,11 @@ class MainActivity : ComponentActivity() {
                                 }
                                 toneLibrary.clear()
                                 toneLibrary.addAll(updated)
-                                if (layers[selectedSlot].soundPath.isEmpty() && updated.isNotEmpty()) {
-                                    // importFolderTree devolve os ficheiros recém-importados
-                                    // no fim para evitar selecionar um timbre antigo.
-                                    applyToneToSlot(selectedSlot, updated.last())
+                                if (layers[selectedSlot].soundPath.isEmpty()) {
+                                    // Só atribui automaticamente um preset SF2 reproduzível.
+                                    // WAV é armazenado, mas o motor atual ainda não o reproduz.
+                                    updated.lastOrNull { it.format.startsWith("SF2", ignoreCase = true) }
+                                        ?.let { applyToneToSlot(selectedSlot, it) }
                                 }
                             } catch (error: Exception) {
                                 android.util.Log.e("TMTECLAS_IMPORT", "Falha ao importar pasta", error)
