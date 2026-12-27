@@ -1181,24 +1181,8 @@ private fun TmTimbresConfigSheet(
     val context = LocalContext.current
     var selectedAction by remember(learnTargetAction) { mutableStateOf(learnTargetAction) }
     var selectedTargetSlot by remember(learnTargetSlot) { mutableIntStateOf(learnTargetSlot) }
-    var currentToneFolder by remember { mutableStateOf("") }
-    var pendingTonePath by remember { mutableStateOf<String?>(null) }
-    var previewToken by remember { mutableIntStateOf(0) }
-
-    // Garante o Note Off mesmo se a biblioteca for fechada antes dos 650 ms.
-    DisposableEffect(Unit) {
-        onDispose {
-            runCatching { AudioBridge.nativeNoteOff(9, 60) }
-            runCatching { AudioBridge.nativeSetLayerEnabled(9, false) }
-        }
-    }
-
-    LaunchedEffect(previewToken) {
-        if (previewToken > 0) {
-            delay(650)
-            runCatching { AudioBridge.nativeNoteOff(9, 60) }
-        }
-    }
+    var lastTappedToneId by remember { mutableStateOf<String?>(null) }
+    var lastToneTapAt by remember { mutableStateOf(0L) }
 
     val midiControllers = remember(availableMidiDevices) {
         buildList {
@@ -1235,23 +1219,38 @@ private fun TmTimbresConfigSheet(
     val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val normalizedCurrentFolder = currentToneFolder.trim('/')
-    val folderPrefix = if (normalizedCurrentFolder.isBlank()) "" else "$normalizedCurrentFolder/"
-    fun normalizedToneFolder(item: ImportedToneItem): String =
-        item.folderPath.takeUnless { it == "Raiz" }.orEmpty().trim('/')
-    val folderOptions = toneLibrary.mapNotNull { item ->
-        val path = normalizedToneFolder(item)
-        if (!path.startsWith(folderPrefix) || path == normalizedCurrentFolder) null
-        else path.removePrefix(folderPrefix).substringBefore('/').takeIf { it.isNotBlank() }
-    }.distinct().sortedBy { it.lowercase() }
-    val visibleTones = toneLibrary.filter { normalizedToneFolder(it) == normalizedCurrentFolder }
+    val allLibraryTones = toneLibrary.sortedWith(
+        compareBy<ImportedToneItem> { it.displayName.lowercase() }
+            .thenBy { it.sourceName.lowercase() }
+            .thenBy { it.bank }
+            .thenBy { it.program }
+    )
+    val internalBaseTone = ImportedToneItem(
+        id = "internal:sinus-base",
+        displayName = "Sinus / Base",
+        folderPath = "Internos",
+        internalPath = "",
+        format = "INT"
+    )
+    fun handleLibraryToneTap(tone: ImportedToneItem) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (lastTappedToneId == tone.id && now - lastToneTapAt <= 360L) {
+            lastTappedToneId = null
+            lastToneTapAt = 0L
+            onClose()
+        } else {
+            onSelectToneForSlot(activeSlot.index, tone)
+            lastTappedToneId = tone.id
+            lastToneTapAt = now
+        }
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.78f)
+            .fillMaxHeight(if (isLandscape) 0.56f else 0.42f)
             .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp))
     ) {
         Column(
@@ -1259,208 +1258,138 @@ private fun TmTimbresConfigSheet(
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "TM TIMBRES",
+                    text = if (activeSection == ConfigSection.TIMBRES) "BIBLIOTECA DE TIMBRES" else "TM CONFIG",
                     color = palette.accentPrimary,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 12.sp,
-                    maxLines = 1
-                )
-                Text(
-                    text = "SLOT ${activeSlot.index + 1} • ${activeSlot.soundName}",
-                    color = palette.textSecondary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     maxLines = 1,
+                    modifier = Modifier.weight(1f),
                     overflow = TextOverflow.Ellipsis
                 )
-                ConfigSection.entries.forEach { sec ->
-                    val active = activeSection == sec
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (active) palette.accentPrimary else palette.surfaceElevated)
-                            .clickable { onSelectSection(sec) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                if (activeSection == ConfigSection.MIDI_AUDIO) {
+                    ConfigSection.entries.forEach { sec ->
+                        val active = activeSection == sec
+                        Box(
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                                .background(if (active) palette.accentPrimary else palette.surfaceElevated)
+                                .clickable { onSelectSection(sec) }
+                                .padding(horizontal = 7.dp, vertical = 5.dp)
+                        ) {
+                            Text(sec.label, color = if (active) palette.background else palette.textPrimary,
+                                fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1)
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                            .background(palette.accentPrimary)
+                            .clickable(onClick = onImportSingleFile)
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = sec.label,
-                            color = if (active) palette.background else palette.textPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 8.sp,
-                            maxLines = 1
-                        )
+                        Icon(Icons.Default.UploadFile, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("ARQUIVO", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Row(
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                            .background(palette.accentActive)
+                            .clickable(onClick = onImportFolder)
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("PASTA", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(26.dp).expandOnPress()) {
-                    Icon(Icons.Default.Close, contentDescription = "Fechar TM Timbres", tint = palette.textPrimary)
+                IconButton(onClick = onClose, modifier = Modifier.size(30.dp).expandOnPress()) {
+                    Icon(Icons.Default.Close, contentDescription = "Fechar Biblioteca de Timbres", tint = palette.textPrimary)
                 }
             }
 
             when (activeSection) {
                 ConfigSection.TIMBRES -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (normalizedCurrentFolder.isBlank()) "BIBLIOTECA / RAIZ" else "BIBLIOTECA / $normalizedCurrentFolder",
-                            color = palette.accentPrimary,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (normalizedCurrentFolder.isNotBlank()) {
-                            Box(
-                                modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                                    .background(palette.surfaceElevated)
-                                    .clickable { currentToneFolder = normalizedCurrentFolder.substringBeforeLast('/', "") }
-                                    .padding(horizontal = 7.dp, vertical = 5.dp)
-                            ) {
-                                Text("VOLTAR", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                                .background(palette.accentPrimary)
-                                .clickable(onClick = onImportSingleFile)
-                                .padding(horizontal = 7.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.UploadFile, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("ARQUIVO", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                        Row(
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                                .background(palette.accentActive)
-                                .clickable(onClick = onImportFolder)
-                                .padding(horizontal = 7.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("PASTA", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(if (isLandscape) 2 else 1),
+                        columns = if (isLandscape) {
+                            androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 150.dp)
+                        } else {
+                            androidx.compose.foundation.lazy.grid.GridCells.Fixed(1)
+                        },
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(bottom = 3.dp),
+                        contentPadding = PaddingValues(bottom = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        gridItems(folderOptions, key = { "folder:$it" }) { folder ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(palette.surfaceElevated)
-                                    .border(1.dp, palette.border, RoundedCornerShape(7.dp))
-                                    .clickable {
-                                        currentToneFolder = listOf(normalizedCurrentFolder, folder).filter { it.isNotBlank() }.joinToString("/")
-                                        pendingTonePath = null
-                                    }
-                                    .padding(horizontal = 7.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(folder, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                Text("ABRIR", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 8.sp)
-                            }
-                        }
-
-                        item(key = "internal-tone") {
-                            val path = ""
-                            val waiting = pendingTonePath == path
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (activeSlot.soundPath.isEmpty()) palette.surfaceElevated else palette.background)
-                                    .border(1.dp, if (waiting) palette.accentPrimary else palette.border, RoundedCornerShape(7.dp))
-                                    .clickable {
-                                        if (waiting) {
-                                            onSelectToneForSlot(activeSlot.index, null)
-                                            pendingTonePath = null
-                                            onClose()
-                                        } else {
-                                            pendingTonePath = path
-                                            runCatching {
-                                                AudioBridge.nativeNoteOff(9, 60)
-                                                AudioBridge.nativeSetLayerEnabled(9, true)
-                                                AudioBridge.nativeSetLayerVolume(9, 0.72f)
-                                                AudioBridge.nativeSetLayerSoundPath(9, "")
-                                                AudioBridge.nativeNoteOn(9, 60, 96)
-                                            }
-                                            previewToken++
-                                        }
-                                    }
-                                    .padding(horizontal = 7.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Sinus / Base (Interno)", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                                Text(if (waiting) "CONFIRMAR" else "OUVIR", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 8.sp)
-                            }
-                        }
-
-                        gridItems(visibleTones, key = { it.internalPath }) { item ->
-                            val selected = activeSlot.soundPath == item.internalPath
-                            val waiting = pendingTonePath == item.internalPath
+                        item(key = internalBaseTone.id) {
+                            val selected = activeSlot.soundPath.isEmpty() &&
+                                activeSlot.soundName == "${internalBaseTone.displayName} (${internalBaseTone.format})"
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(if (selected) palette.surfaceElevated else palette.background)
-                                    .border(1.dp, if (waiting || selected) palette.accentPrimary else palette.border, RoundedCornerShape(7.dp))
-                                    .clickable {
-                                        if (waiting) {
-                                            onSelectToneForSlot(activeSlot.index, item)
-                                            pendingTonePath = null
-                                            onClose()
-                                        } else {
-                                            pendingTonePath = item.internalPath
-                                            runCatching {
-                                                AudioBridge.nativeNoteOff(9, 60)
-                                                AudioBridge.nativeSetLayerEnabled(9, true)
-                                                AudioBridge.nativeSetLayerVolume(9, 0.72f)
-                                                AudioBridge.nativeSetLayerSoundPath(9, item.internalPath)
-                                                AudioBridge.nativeNoteOn(9, 60, 96)
-                                            }
-                                            previewToken++
-                                        }
-                                    }
-                                    .padding(horizontal = 7.dp, vertical = 5.dp),
+                                    .border(1.dp, if (selected) palette.accentActive else palette.border, RoundedCornerShape(7.dp))
+                                    .clickable { handleLibraryToneTap(internalBaseTone) }
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.MusicNote, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(5.dp))
+                                Icon(Icons.Default.MusicNote, contentDescription = null,
+                                    tint = if (selected) palette.accentActive else palette.accentPrimary,
+                                    modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Sinus / Base (Interno)", color = palette.textPrimary,
+                                    fontWeight = FontWeight.SemiBold, fontSize = 9.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                if (selected) Text("ATIVO", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                        if (allLibraryTones.isEmpty()) {
+                            item(key = "library-empty") {
+                                Text("Importe arquivos SF2 ou WAV em ARQUIVO ou PASTA.",
+                                    color = palette.textSecondary, fontSize = 9.sp,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
+                            }
+                        }
+                        gridItems(allLibraryTones, key = { it.id }) { item ->
+                            val selected = activeSlot.soundPath == item.internalPath &&
+                                activeSlot.soundName == "${item.displayName} (${item.format})"
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (selected) palette.surfaceElevated else palette.background)
+                                    .border(1.dp, if (selected) palette.accentActive else palette.border, RoundedCornerShape(7.dp))
+                                    .clickable { handleLibraryToneTap(item) }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.MusicNote, contentDescription = null,
+                                    tint = if (selected) palette.accentActive else palette.accentPrimary,
+                                    modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
-                                        text = "${item.displayName} [${item.format}]",
+                                        text = item.displayName,
                                         color = palette.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.sp,
                                         maxLines = 1,
-                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = item.folderPath,
+                                        text = listOf(item.sourceName.ifBlank { item.folderPath }, item.format)
+                                            .filter { it.isNotBlank() }.joinToString(" • "),
                                         color = palette.textSecondary,
                                         fontSize = 7.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Text(if (waiting) "OK" else "OUVIR", color = if (waiting) palette.accentPrimary else palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 8.sp)
+                                if (selected) Text("ATIVO", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -2180,7 +2109,6 @@ fun TMTeclasStageScreen(
                 onImportFolder = onImportFolder,
                 onSelectToneForSlot = { idx, tone ->
                     onSelectToneForSlot(idx, tone)
-                    tmTimbresExpanded = false
                 },
                 onArmMidiLearn = onArmMidiLearn,
                 onCancelMidiLearn = onCancelMidiLearn,
