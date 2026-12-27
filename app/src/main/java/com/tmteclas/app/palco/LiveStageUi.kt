@@ -2379,7 +2379,8 @@ fun TMTeclasStageScreen(
                                     value = layer.volume,
                                     enabled = layer.isEnabled,
                                     onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                    dialSize = maxWidth.coerceAtMost(if (isLandscape) 66.dp else 46.dp).coerceAtLeast(36.dp)
+                                    dialSize = maxWidth.coerceAtMost(if (isLandscape) 66.dp else 46.dp).coerceAtLeast(36.dp),
+                                     onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) }
                                 )
                             }
 
