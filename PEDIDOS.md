@@ -858,6 +858,10 @@ Pedido e implementação:
 - Scheduler 6/8: `368470d2cd8301245e1cf3ae058fbecaa28e765a`.
 - Ajuste BREAK/grade do arpejo: `a confirmar após retorno do GitHub`.
 
+
+- [x] Corrigido o encerramento das notas do Arranger: cada nota agendada agora tem liberação em `finally`, e o scheduler libera notas ainda ativas quando STOP, troca de estilo/BPM ou cancelamento interrompe a execução.
+- Commit da proteção contra notas presas: `b8712c4b80b1d2ec25f2a4d6b618636e1ade0f62`.
+
 ### Validação pendente
 - [ ] Confirmar build Debug APK verde no GitHub Actions para todos os commits acima.
 - [ ] Auditar duração real de notas, cancelamento/parada e prevenção de notas presas na troca de seção ou STOP.
