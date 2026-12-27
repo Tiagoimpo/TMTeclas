@@ -94,6 +94,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tmteclas.app.stage.StageThemePalette
 import com.tmteclas.app.stage.StageThemeType
+import com.tmteclas.app.arranger.ArrangerTrack
+import com.tmteclas.app.arranger.ArrangerTrackSettings
+import com.tmteclas.app.arranger.ArrangerUiState
+import com.tmteclas.app.arranger.ArrangementSection
+import com.tmteclas.app.arranger.ArrangerSectionSettings
+import com.tmteclas.app.arranger.GospelStyle
 import com.tmteclas.app.stage.StageThemes
 import kotlin.math.PI
 import kotlin.math.cos
@@ -1813,7 +1819,7 @@ private fun MacStyleMenuBar(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
+            listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "ARRANJADOR", "2º TECLADO", "VS", "CIFRAS", "PANIC").forEach { item ->
                 MacMenuButton(item, palette.accentPrimary, Modifier.fillMaxWidth()) { onMenu(item) }
             }
             HorizontalDivider(color = palette.border)
@@ -1998,11 +2004,29 @@ fun TMTeclasStageScreen(
     audioOutputs: List<AudioOutputOption>,
     selectedAudioOutputKey: String,
     audioRouteStatus: String,
-    onSelectAudioOutput: (AudioOutputOption) -> Unit
+    onSelectAudioOutput: (AudioOutputOption) -> Unit,
+    arrangerUi: ArrangerUiState,
+    arrangerTracks: Map<ArrangerTrack, ArrangerTrackSettings>,
+    arrangerSectionSettings: Map<ArrangementSection, ArrangerSectionSettings>,
+    onArrangerPlay: () -> Unit,
+    onArrangerStyle: (GospelStyle) -> Unit,
+    onArrangerSection: (ArrangementSection) -> Unit,
+    onArrangerTempo: (Int) -> Unit,
+    onArrangerBassLock: (Boolean) -> Unit,
+    onArrangerTrackChange: (ArrangerTrack, ArrangerTrackSettings) -> Unit,
+    onArrangerAssignTone: (ArrangerTrack, ImportedToneItem?) -> Unit,
+    onArrangerSectionSettings: (ArrangementSection, ArrangerSectionSettings) -> Unit,
+    onArrangerTapTempo: () -> Unit,
+    onArrangerSaveStyle: () -> Unit,
+    onArrangerDuplicateStyle: () -> Unit,
+    onArrangerRenameStyle: () -> Unit,
+    onArrangerExportStyle: () -> Unit,
+    onArrangerImportStyle: () -> Unit
 ) {
     val context = LocalContext.current
     val uiSessionPrefs = remember(context) { context.getSharedPreferences("tmteclas_ui_session", Context.MODE_PRIVATE) }
     var showChordSheet by remember { mutableStateOf(false) }
+    var showArrangerStudio by remember { mutableStateOf(false) }
     var showModulesAndFaders by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("show_modules_and_faders", true)) }
     LaunchedEffect(showModulesAndFaders) { uiSessionPrefs.edit().putBoolean("show_modules_and_faders", showModulesAndFaders).apply() }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
@@ -2520,6 +2544,7 @@ fun TMTeclasStageScreen(
                     tmTimbresExpanded = true
                 }
                 "FADERS" -> showFadersFullScreen = true
+                "ARRANJADOR" -> showArrangerStudio = true
                 "2º TECLADO" -> showSecondKeyboard = true
                 "VS" -> showVsExclusive = true
                 "CIFRAS" -> showChordSheet = true
@@ -2528,6 +2553,31 @@ fun TMTeclasStageScreen(
         },
         onSettings = { showMenuSettings = true }
     )
+
+    if (showArrangerStudio) {
+        ArrangerStudioDialog(
+            palette = palette,
+            state = arrangerUi,
+            tracks = arrangerTracks,
+            sectionSettings = arrangerSectionSettings,
+            toneLibrary = toneLibrary,
+            onDismiss = { showArrangerStudio = false },
+            onPlay = onArrangerPlay,
+            onStyle = onArrangerStyle,
+            onSection = onArrangerSection,
+            onTempo = onArrangerTempo,
+            onBassLock = onArrangerBassLock,
+            onTrackChange = onArrangerTrackChange,
+            onAssignTone = onArrangerAssignTone,
+            onSectionSettings = onArrangerSectionSettings,
+            onTapTempo = onArrangerTapTempo,
+            onSave = onArrangerSaveStyle,
+            onDuplicate = onArrangerDuplicateStyle,
+            onRename = onArrangerRenameStyle,
+            onExport = onArrangerExportStyle,
+            onImport = onArrangerImportStyle
+        )
+    }
 
     if (showMenuSettings) {
         Dialog(onDismissRequest = { showMenuSettings = false }) {
@@ -2587,5 +2637,123 @@ fun TMTeclasStageScreen(
     if (showChordSheet) {
         ChordSheetOverlay(onClose = { showChordSheet = false })
     }
+    }
+}
+ 
+@Composable
+private fun ArrangerStudioDialog(
+    palette: StageThemePalette,
+    state: ArrangerUiState,
+    tracks: Map<ArrangerTrack, ArrangerTrackSettings>,
+    sectionSettings: Map<ArrangementSection, ArrangerSectionSettings>,
+    toneLibrary: List<ImportedToneItem>,
+    onDismiss: () -> Unit,
+    onPlay: () -> Unit,
+    onStyle: (GospelStyle) -> Unit,
+    onSection: (ArrangementSection) -> Unit,
+    onTempo: (Int) -> Unit,
+    onBassLock: (Boolean) -> Unit,
+    onTrackChange: (ArrangerTrack, ArrangerTrackSettings) -> Unit,
+    onAssignTone: (ArrangerTrack, ImportedToneItem?) -> Unit,
+    onSectionSettings: (ArrangementSection, ArrangerSectionSettings) -> Unit,
+    onTapTempo: () -> Unit,
+    onSave: () -> Unit,
+    onDuplicate: () -> Unit,
+    onRename: () -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit
+) {
+    var toneMenu by remember { mutableStateOf<ArrangerTrack?>(null) }
+    var editorSection by remember(state.section) { mutableStateOf(state.section) }
+    val editor = sectionSettings[editorSection] ?: ArrangerSectionSettings()
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Card(
+            modifier = Modifier.fillMaxSize().padding(8.dp).border(1.dp, palette.accentPrimary, RoundedCornerShape(14.dp)),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = palette.background)
+        ) {
+            Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("ARRANJADOR INTELIGENTE", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                        Text("BAR ${state.bar} • ${state.section.name} • ${state.chord}", color = palette.textSecondary, fontSize = 10.sp)
+                    }
+                    Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceElevated)) { Text("FECHAR") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = onPlay, colors = ButtonDefaults.buttonColors(containerColor = if (state.playing) palette.accentActive else palette.accentPrimary)) { Text(if (state.playing) "PARAR" else "PLAY") }
+                    Button(onClick = { onTempo(state.bpm - 1) }) { Text("−") }
+                    Text("${state.bpm} BPM", color = palette.textPrimary, fontWeight = FontWeight.Bold)
+                    Button(onClick = { onTempo(state.bpm + 1) }) { Text("+") }
+                    Button(onClick = onTapTempo) { Text("TAP") }
+                    Button(onClick = { onBassLock(!state.bassLock) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.bassLock) palette.accentActive else palette.surfaceElevated)) { Text(if (state.bassLock) "BASS LOCK ON" else "BASS LOCK OFF") }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    GospelStyle.entries.forEach { style ->
+                        Button(onClick = { onStyle(style) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.style == style) palette.accentPrimary else palette.surfaceElevated)) {
+                            Text(style.title, fontSize = 9.sp, maxLines = 1)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(ArrangementSection.INTRO, ArrangementSection.VERSE, ArrangementSection.CHORUS, ArrangementSection.BRIDGE, ArrangementSection.FILL_IN, ArrangementSection.BREAK, ArrangementSection.ENDING).forEach { section ->
+                        Button(onClick = { onSection(section); editorSection = section }, colors = ButtonDefaults.buttonColors(containerColor = if (state.section == section) palette.accentActive else palette.surfaceElevated)) {
+                            Text(section.name.replace('_', ' '), fontSize = 9.sp)
+                        }
+                    }
+                }
+                Text("PISTAS INDEPENDENTES • SF2", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    ArrangerTrack.entries.forEach { track ->
+                        val setting = tracks[track] ?: ArrangerTrackSettings()
+                        var expanded by remember(track) { mutableStateOf(false) }
+                        Card(colors = CardDefaults.cardColors(containerColor = palette.surface), shape = RoundedCornerShape(9.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(track.title, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Button(onClick = { onTrackChange(track, setting.copy(enabled = !setting.enabled)) }, colors = ButtonDefaults.buttonColors(containerColor = if (setting.enabled) palette.accentActive else palette.surfaceElevated)) { Text(if (setting.enabled) "ON" else "MUTE", fontSize = 9.sp) }
+                                        Button(onClick = { toneMenu = track; expanded = true }, colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceElevated)) { Text(if (setting.soundFontPath.isBlank()) "SF2 +" else "Timbre", fontSize = 9.sp) }
+                                        DropdownMenu(expanded = expanded && toneMenu == track, onDismissRequest = { expanded = false; toneMenu = null }) {
+                                            toneLibrary.forEach { tone ->
+                                                DropdownMenuItem(text = { Text(tone.displayName) }, onClick = { onAssignTone(track, tone); expanded = false; toneMenu = null })
+                                            }
+                                        }
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("VOL", color = palette.textSecondary, fontSize = 9.sp)
+                                    Slider(value = setting.volume, onValueChange = { onTrackChange(track, setting.copy(volume = it)) }, modifier = Modifier.weight(1f))
+                                    Text("${(setting.volume * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                Text("EDITOR DE SEÇÃO: ${editorSection.name.replace('_', ' ')}", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bars = (editor.bars - 1).coerceAtLeast(1))) }) { Text("− COMP") }
+                    Text("${editor.bars} compassos", color = palette.textPrimary, fontSize = 10.sp)
+                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bars = (editor.bars + 1).coerceAtMost(32))) }) { Text("+ COMP") }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("DENSIDADE", color = palette.textSecondary, fontSize = 9.sp)
+                    Slider(value = editor.density, onValueChange = { onSectionSettings(editorSection, editor.copy(density = it)) }, modifier = Modifier.weight(1f))
+                    Text("${(editor.density * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("SWING", color = palette.textSecondary, fontSize = 9.sp)
+                    Slider(value = (editor.swing + 0.5f), onValueChange = { onSectionSettings(editorSection, editor.copy(swing = it - 0.5f)) }, modifier = Modifier.weight(1f))
+                    Text("${(editor.swing * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Button(onClick = onSave) { Text("SALVAR") }
+                    Button(onClick = onDuplicate) { Text("DUPLICAR") }
+                    Button(onClick = onRename) { Text("RENOMEAR") }
+                    Button(onClick = onExport) { Text("EXPORTAR") }
+                    Button(onClick = onImport) { Text("IMPORTAR") }
+                }
+            }
+        }
     }
 }
