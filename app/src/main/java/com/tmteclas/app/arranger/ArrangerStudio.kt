@@ -20,7 +20,8 @@ data class ArrangerUiState(
     val style: GospelStyle = GospelStyle.WORSHIP_44,
     val section: ArrangementSection = ArrangementSection.VERSE,
     val bar: Long = 1L,
-    val chord: String = "—"
+    val chord: String = "—",
+    val bassLock: Boolean = true
 )
 
 data class ArrangerTrackSettings(
