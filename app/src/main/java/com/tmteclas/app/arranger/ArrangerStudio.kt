@@ -14,6 +14,15 @@ enum class ArrangerTrack(val title: String, val layer: Int, val midiChannel: Int
     PERCUSSION("Percussão", 15, 15)
 }
 
+data class ArrangerUiState(
+    val playing: Boolean = false,
+    val bpm: Int = 72,
+    val style: GospelStyle = GospelStyle.WORSHIP_44,
+    val section: ArrangementSection = ArrangementSection.VERSE,
+    val bar: Long = 1L,
+    val chord: String = "—"
+)
+
 data class ArrangerTrackSettings(
     val enabled: Boolean = true,
     val volume: Float = 0.8f,
