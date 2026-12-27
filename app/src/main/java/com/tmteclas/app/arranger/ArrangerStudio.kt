@@ -117,7 +117,7 @@ class IntelligentChordDetector(
     private var highNote = 84
     var bassLock: Boolean = true
 
-    fun configure(channel: Int? = null, lowest: Int = 36, highest: Int = 84, lockBass: Boolean = true) {
+    @Synchronized fun configure(channel: Int? = null, lowest: Int = 36, highest: Int = 84, lockBass: Boolean = true) {
         inputChannel = channel?.coerceIn(0, 15)
         lowNote = lowest.coerceIn(0, 127)
         highNote = highest.coerceIn(lowNote, 127)
@@ -125,18 +125,18 @@ class IntelligentChordDetector(
         notes.keys.removeAll { it !in lowNote..highNote }
     }
 
-    fun noteOn(note: Int, channel: Int, velocity: Int) {
+    @Synchronized fun noteOn(note: Int, channel: Int, velocity: Int) {
         if (inputChannel != null && inputChannel != channel) return
         if (note !in lowNote..highNote || velocity <= 0) return
         notes[note] = NoteState(velocity.coerceIn(1, 127))
     }
 
-    fun noteOff(note: Int, channel: Int, nowMs: Long = System.currentTimeMillis()) {
+    @Synchronized fun noteOff(note: Int, channel: Int, nowMs: Long = System.currentTimeMillis()) {
         if (inputChannel != null && inputChannel != channel) return
         notes[note]?.releasedAt = nowMs
     }
 
-    fun current(nowMs: Long = System.currentTimeMillis()): DetectedChord? {
+    @Synchronized fun current(nowMs: Long = System.currentTimeMillis()): DetectedChord? {
         notes.entries.removeAll { (_, state) -> state.releasedAt?.let { nowMs - it > gracePeriodMs } == true }
         val active = notes.keys.sorted()
         if (active.size < 2) return null
@@ -173,8 +173,9 @@ class IntelligentChordDetector(
         val root = best?.root ?: bass
         val quality = best?.template?.quality ?: ChordQuality.UNKNOWN
         val pitchNames = listOf("C","C#","D","D#","E","F","F#","G","G#","A","A#","B")
-        val inversion = if (best == null || bass == root) 0 else {
-            val interval = Math.floorMod(bass - root, 12)
+        val effectiveBass = if (bassLock) bass else root
+        val inversion = if (best == null || effectiveBass == root) 0 else {
+            val interval = Math.floorMod(effectiveBass - root, 12)
             when (interval) {
                 3, 4 -> 1
                 7, 8 -> 2
@@ -189,10 +190,10 @@ class IntelligentChordDetector(
             9 in extraIntervals -> "6"
             else -> ""
         }
-        val slash = if (bass != root) "/${pitchNames[bass]}" else ""
+        val slash = if (effectiveBass != root) "/${pitchNames[effectiveBass]}" else ""
         val display = pitchNames[root] + (best?.template?.suffix ?: "?") + extension + slash
         // Bass Lock never discards the actual lowest pressed note: bassPitchClass is always it.
-        return DetectedChord(root, quality, bass, inversion, active.size, display)
+        return DetectedChord(root, quality, effectiveBass, inversion, active.size, display)
     }
 
     fun clear() = notes.clear()
