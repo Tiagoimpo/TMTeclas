@@ -504,9 +504,10 @@ class MainActivity : ComponentActivity() {
                                 }
                                 toneLibrary.clear()
                                 toneLibrary.addAll(updated)
-                                updated.lastOrNull()?.let { latest ->
-                                    applyToneToSlot(selectedSlot, latest)
-                                }
+                                // O item importado fica no final da lista; só autoatribui se for SF2.
+                                updated.lastOrNull()
+                                    ?.takeIf { it.format.startsWith("SF2", ignoreCase = true) }
+                                    ?.let { latest -> applyToneToSlot(selectedSlot, latest) }
                             } catch (error: Exception) {
                                 android.util.Log.e("TMTECLAS_IMPORT", "Falha ao importar arquivo", error)
                                 importProgress = ImportProgressState(
