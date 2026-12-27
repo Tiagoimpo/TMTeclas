@@ -1800,7 +1800,7 @@ private fun HomeMenuDialog(
     onCycleTheme: () -> Unit, onKeyboardFormat: (KeyFormat) -> Unit,
     onKeyboardWhiteKeys: (Int) -> Unit, onKeyboardHeight: (Int) -> Unit,
     onKeyboardOctaveShift: (Int) -> Unit, onCheckForUpdates: () -> Unit,
-    onPause: () -> Unit, onMenu: (String) -> Unit, onSettings: () -> Unit, onDismiss: () -> Unit
+    onPause: () -> Unit, onMenu: (String) -> Unit, onDismiss: () -> Unit
 ) {
     var showThemeOptions by remember { mutableStateOf(false) }
     val menuItems = listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "ARRANJADOR", "PANIC", "AJUSTES")
@@ -2084,7 +2084,6 @@ fun TMTeclasStageScreen(
     var keyboardOctaveShift by remember { mutableIntStateOf(0) }
     var keyboardHeightDp by remember { mutableIntStateOf(168) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
-    var showKeyboardControls by remember { mutableStateOf(false) }
     var showSecondKeyboard by remember { mutableStateOf(false) }
     var expandedChannel by remember { mutableIntStateOf(-1) }
     var showFadersFullScreen by remember { mutableStateOf(false) }
@@ -2159,6 +2158,41 @@ fun TMTeclasStageScreen(
             .background(palette.background),
         verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
     ) {
+        if (tmTimbresExpanded) {
+            TmTimbresConfigSheet(
+                palette = palette,
+                activeSection = activeConfigSection,
+                onSelectSection = { activeConfigSection = it },
+                activeSlot = activeSlot,
+                toneLibrary = toneLibrary,
+                midiStatus = midiStatus,
+                availableMidiDevices = availableMidiDevices,
+                lastMidiSummary = lastMidiSummary,
+                midiLearnArmed = midiLearnArmed,
+                learnTargetAction = learnTargetAction,
+                learnTargetSlot = learnTargetSlot,
+                midiRules = midiRules,
+                onImportSingleFile = onImportSingleFile,
+                onImportFolder = onImportFolder,
+                onSelectToneForSlot = { idx, tone ->
+                    onSelectToneForSlot(idx, tone)
+                    tmTimbresExpanded = false
+                },
+                onArmMidiLearn = onArmMidiLearn,
+                onCancelMidiLearn = onCancelMidiLearn,
+                onDeleteMidiRule = onDeleteMidiRule,
+                onRescanMidi = onRescanMidi,
+                onSelectMidiDevice = onSelectMidiDevice,
+                onSendMidiBankProgram = onSendMidiBankProgram,
+                onSendMidiPitchBend = onSendMidiPitchBend,
+                audioOutputs = audioOutputs,
+                selectedAudioOutputKey = selectedAudioOutputKey,
+                audioRouteStatus = audioRouteStatus,
+                onSelectAudioOutput = onSelectAudioOutput,
+                onClose = { tmTimbresExpanded = false }
+            )
+        }
+
         // Conteúdo do PALCO: teclado, controles, Segundo Teclado e mixer.
         Column(
             modifier = Modifier
@@ -2400,11 +2434,6 @@ fun TMTeclasStageScreen(
                     "AJUSTES" -> { activeConfigSection = ConfigSection.MIDI_AUDIO; tmTimbresExpanded = true }
                 }
             },
-            onSettings = {
-                showMenuBar = false
-                activeConfigSection = ConfigSection.MIDI_AUDIO
-                tmTimbresExpanded = true
-            }
         )
     }
 
