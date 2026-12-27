@@ -451,13 +451,26 @@ class MainActivity : ComponentActivity() {
                         } catch (_: Exception) {
                         }
                         scope.launch {
-                            val updated = SoundBankLoader.importSingleFile(context, uri) { prog ->
-                                importProgress = prog
-                            }
-                            toneLibrary.clear()
-                            toneLibrary.addAll(updated)
-                            updated.lastOrNull()?.let { latest ->
-                                applyToneToSlot(selectedSlot, latest)
+                            importProgress = ImportProgressState(
+                                isImporting = true,
+                                currentLabel = "Arquivo selecionado",
+                                statusSummary = "Importando arquivo para a biblioteca..."
+                            )
+                            try {
+                                val updated = SoundBankLoader.importSingleFile(context, uri) { prog ->
+                                    importProgress = prog
+                                }
+                                toneLibrary.clear()
+                                toneLibrary.addAll(updated)
+                                updated.lastOrNull()?.let { latest ->
+                                    applyToneToSlot(selectedSlot, latest)
+                                }
+                            } catch (error: Exception) {
+                                android.util.Log.e("TMTECLAS_IMPORT", "Falha ao importar arquivo", error)
+                                importProgress = ImportProgressState(
+                                    isImporting = false,
+                                    statusSummary = "Falha ao importar arquivo: ${error.localizedMessage ?: "verifique o formato e tente novamente."}"
+                                )
                             }
                         }
                     }
@@ -468,20 +481,35 @@ class MainActivity : ComponentActivity() {
                 ) { treeUri ->
                     if (treeUri != null) {
                         try {
+                            // A biblioteca só precisa ler a pasta de origem; não solicita
+                            // permissão de escrita desnecessária ao provedor SAF.
                             context.contentResolver.takePersistableUriPermission(
                                 treeUri,
-                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION
                             )
                         } catch (_: Exception) {
                         }
                         scope.launch {
-                            val updated = SoundBankLoader.importFolderTree(context, treeUri) { prog ->
-                                importProgress = prog
-                            }
-                            toneLibrary.clear()
-                            toneLibrary.addAll(updated)
-                            if (layers[selectedSlot].soundPath.isEmpty() && updated.isNotEmpty()) {
-                                applyToneToSlot(selectedSlot, updated.first())
+                            importProgress = ImportProgressState(
+                                isImporting = true,
+                                currentLabel = "Pasta selecionada",
+                                statusSummary = "Lendo arquivos da pasta..."
+                            )
+                            try {
+                                val updated = SoundBankLoader.importFolderTree(context, treeUri) { prog ->
+                                    importProgress = prog
+                                }
+                                toneLibrary.clear()
+                                toneLibrary.addAll(updated)
+                                if (layers[selectedSlot].soundPath.isEmpty() && updated.isNotEmpty()) {
+                                    applyToneToSlot(selectedSlot, updated.first())
+                                }
+                            } catch (error: Exception) {
+                                android.util.Log.e("TMTECLAS_IMPORT", "Falha ao importar pasta", error)
+                                importProgress = ImportProgressState(
+                                    isImporting = false,
+                                    statusSummary = "Falha ao importar pasta: ${error.localizedMessage ?: "selecione outra pasta e tente novamente."}"
+                                )
                             }
                         }
                     }
