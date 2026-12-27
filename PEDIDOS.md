@@ -1251,3 +1251,11 @@ Pedido e implementação:
 - [ ] Testar abertura da biblioteca em retrato e paisagem: somente biblioteca visível; nenhum teclado/knob/mixer; duplo toque fecha e mantém a atribuição escolhida.
 
 **Status:** implementação enviada à branch de desenvolvimento. A persistência do catálogo e dos SLOTs já existia e foi reforçada contra nomes duplicados; a tela exclusiva foi corrigida. Build e testes físicos ainda pendentes.
+
+
+### Correção da build #866 — 27/12/2026
+- Build #866 (run 52160983105), SHA `efb10ce9cfe68fbc0db14eb4c7cdf834ba2dd780`: **failure** na compilação Kotlin.
+- Erros identificados em `LiveStageUi.kt`: o efeito `LaunchedEffect(midiLearnArmed)` referenciava `showSecondKeyboard` e `showFadersFullScreen` antes das declarações dessas variáveis.
+- [x] Movido o efeito para depois das declarações de estado, preservando seu comportamento.
+- [ ] Confirmar nova build verde após a correção.
+- [ ] Manter testes físicos do Pedido 026 pendentes até validação no Android.
