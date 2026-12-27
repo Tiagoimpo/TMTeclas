@@ -106,6 +106,8 @@ TSFDEF int tsf_get_presetindex(const tsf* f, int bank, int preset_number);
 
 // Returns the number of presets in the loaded SoundFont
 TSFDEF int tsf_get_presetcount(const tsf* f);
+TSFDEF int tsf_get_presetbank(const tsf* f, int preset_index);
+TSFDEF int tsf_get_presetnumber(const tsf* f, int preset_index);
 
 // Returns the name of a preset index >= 0 and < tsf_get_presetcount()
 TSFDEF const char* tsf_get_presetname(const tsf* f, int preset_index);
