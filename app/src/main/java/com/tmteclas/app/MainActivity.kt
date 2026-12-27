@@ -595,7 +595,7 @@ class MainActivity : ComponentActivity() {
                                 essential || Math.floorMod(event.step * 17 + currentBar.toInt() * 13 + event.midiNote, 100) < (sectionConfig.density * 100).toInt()
                             }
                         }
-                        val steps = if (arrangerStyle == GospelStyle.WORSHIP_68) 24 else 16
+                        val steps = if (arrangerStyle == GospelStyle.WORSHIP_68) 12 else 16
                         val stepMs = (60_000.0 / arrangerBpm.coerceIn(40, 220) / 4.0).toLong().coerceAtLeast(1L)
                         val startAt = System.currentTimeMillis()
                         // Kit e timbre de baixo são aplicados na fronteira do compasso, sem trabalho no callback Oboe.
