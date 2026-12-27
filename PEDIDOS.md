@@ -13,6 +13,7 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 007 | 26/12/2026 | Permitir escolher explicitamente qual equipamento MIDI usar quando houver vários dispositivos conectados, mantendo a opção automática. | Build Debug APK aprovado no run 51879724315 (run 587), SHA 03b44557; artefato TMTeclas-debug-apk ID 17885645241. Implementação e compilação concluídas; falta validação física com múltiplos equipamentos. |
 | 008 | 26/12/2026 | Corrigir regressão visual do PALCO: retirar bloco SLOT/Timbre/transpose intermediário, compactar MASTER em knob, ampliar faders e evitar corte lateral; remover timbres fictícios nos slots vazios; persistir sessão; centralizar Home com toggle; corrigir URL de atualização HTTP 404. | Implementações compiladas com sucesso no run 596, commit `6eea3e4fe132ecd4d92de4c39f124b4b8c8ca0d4`, artefato `TMTeclas-debug-apk` ID `17885971994` e release `tmteclas-build-596`. Pendente somente validação visual/física no aparelho, restauração real da sessão e teste do atualizador. |
 | 011 | 26/12/2026 | Integrar e expandir o Arranjador Inteligente: seis pistas independentes, detecção de acordes/inversões/extensões/Bass Lock, estilos Gospel, seções, Tap Tempo, editor de estilos e sincronização OLED. | Implementação inicial enviada; build e validação física pendentes. |
+| 013 | 27/12/2026 | Limpar a tela de performance e concentrar navegação, temas, status MIDI, atualização e pausa no menu Home integrado à coluna MASTER. | Em implementação — alterações de UI enviadas; aguardando build verde e validação no aparelho. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -886,3 +887,26 @@ Pedido e implementação:
 - [ ] Testar em sessão ao vivo com Launchkey MK4, verificando resposta de áudio/MIDI e ausência de glitches ao operar fader/PAN e ações.
 
 **Status:** refatoração visual enviada; aguardando compilação verde e validação física. Não marcar como concluído antes dessas verificações.
+
+
+## Pedido 013 — Tela de performance limpa e navegação no Home — 27/12/2026
+
+### Requisitos
+- Remover a barra superior de navegação e a sub-barra com TEMAS, status MIDI, atualização e PAUSA.
+- Manter no palco principal somente o piano, os oito canais CH 1–CH 8 com knobs e a coluna MASTER.
+- Concentrar no painel Home: MÓDULOS, PALCO, TIMBRES, MIDI, FADERS, 2º TECLADO, VS, CIFRAS, PANIC, AJUSTES, ARRANJADOR, TEMAS, status MIDI, atualização e PAUSA.
+- Posicionar o gatilho Home na coluna MASTER, abaixo do knob/indicador e junto ao atalho do 2º teclado, com estado visual ativo e sem sobreposição.
+- Preservar áudio, roteamento MIDI, volume dos oito canais, MUTE/ON e comportamento do MASTER.
+
+### Implementação enviada
+- [x] Removida a barra superior e eliminada a reserva de altura/espaço lateral da antiga Menu Bar.
+- [x] Criado painel Home centralizado, com navegação em grade, status MIDI, controles TEMAS/teclado, atualização e PAUSA.
+- [x] Movido o botão Home para a coluna MASTER, entre o indicador e o atalho do 2º teclado; o botão destaca visualmente quando o painel está aberto.
+- [x] Mantidos os atalhos do 2º teclado e o painel de configuração de TIMBRES/MIDI acessíveis pelo Home.
+- [x] Ajustado o tamanho mínimo do piano e ampliados os knobs de canal em retrato; os knobs de paisagem permanecem em 58dp.
+- [x] Alterações limitadas à interface Compose em `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`; nenhum arquivo C/C++, Oboe, TinySoundFont, JNI ou gerenciador MIDI foi alterado.
+- [ ] Confirmar build Debug APK verde no GitHub Actions após os commits desta solicitação.
+- [ ] Validar em retrato e paisagem: palco sem barras, alinhamento do piano/canais, acesso Home, grade do menu, atualização, pausa, temas e status MIDI.
+- [ ] Validar no aparelho que o MASTER, CH 1–CH 8, MUTE/ON, áudio e MIDI continuam funcionando sem alteração.
+
+**Status:** interface refatorada e enviada à branch de desenvolvimento. A compilação e a validação física ainda são obrigatórias; não marcar como concluído antes dessas etapas.
