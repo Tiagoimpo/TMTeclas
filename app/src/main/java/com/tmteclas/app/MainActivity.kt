@@ -38,7 +38,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.tmteclas.app.arranger.ArrangerTrack
+import com.tmteclas.app.arranger.ArrangerTrackSettings
+import com.tmteclas.app.arranger.ArrangerUiState
+import com.tmteclas.app.arranger.GospelStyle
+import com.tmteclas.app.arranger.ArrangementSection
+import com.tmteclas.app.arranger.GospelArrangerEngine
+import com.tmteclas.app.arranger.IntelligentChordDetector
+import com.tmteclas.app.arranger.ArrangerStylePackage
+import com.tmteclas.app.arranger.ArrangerSectionSettings
+import com.tmteclas.app.arranger.track
 import kotlin.math.roundToInt
 
 @Volatile var cleanToneImportEnabled: Boolean = true
@@ -257,6 +271,35 @@ class MainActivity : ComponentActivity() {
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
 
+                val arrangerPrefs = remember(context) { context.getSharedPreferences("tmteclas_arranger", android.content.Context.MODE_PRIVATE) }
+                val chordDetector = remember { IntelligentChordDetector() }
+                val arrangerEngine = remember { GospelArrangerEngine() }
+                var arrangerPlaying by remember { mutableStateOf(false) }
+                var arrangerStyle by remember {
+                    mutableStateOf(runCatching { GospelStyle.valueOf(arrangerPrefs.getString("style", GospelStyle.WORSHIP_44.name) ?: GospelStyle.WORSHIP_44.name) }.getOrDefault(GospelStyle.WORSHIP_44))
+                }
+                var arrangerSection by remember {
+                    mutableStateOf(runCatching { ArrangementSection.valueOf(arrangerPrefs.getString("section", ArrangementSection.VERSE.name) ?: ArrangementSection.VERSE.name) }.getOrDefault(ArrangementSection.VERSE))
+                }
+                var arrangerBpm by remember { mutableIntStateOf(arrangerPrefs.getInt("bpm", arrangerStyle.defaultBpm).coerceIn(40, 220)) }
+                var arrangerBar by remember { mutableStateOf(1L) }
+                var arrangerChord by remember { mutableStateOf("—") }
+                var bassLockEnabled by remember { mutableStateOf(arrangerPrefs.getBoolean("bass_lock", true)) }
+                val arrangerTracks = remember(arrangerPrefs) {
+                    androidx.compose.runtime.mutableStateMapOf<ArrangerTrack, ArrangerTrackSettings>().apply {
+                        ArrangerTrack.entries.forEach { track ->
+                            put(track, ArrangerTrackSettings(
+                                enabled = arrangerPrefs.getBoolean("${track.name}_enabled", false),
+                                volume = arrangerPrefs.getFloat("${track.name}_volume", 0.8f).coerceIn(0f, 1f),
+                                soundFontPath = arrangerPrefs.getString("${track.name}_path", "") ?: "",
+                                bank = arrangerPrefs.getInt("${track.name}_bank", 0),
+                                preset = arrangerPrefs.getInt("${track.name}_preset", 0)
+                            ))
+                        }
+                    }
+                }
+                val tapTempoTimes = remember { mutableListOf<Long>() }
+
                 LaunchedEffect(Unit) {
                     toneLibrary.clear()
                     toneLibrary.addAll(SoundBankLoader.loadSavedTones(context))
@@ -420,6 +463,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOn = { note, channel, velocity ->
+                            chordDetector.noteOn(note, channel, velocity)
                             lastMidiSummary = "Nota $note • Vel $velocity (Ch ${channel + 1})"
                             if (velocity > 0) activeNoteSlot = channel.coerceIn(0, 7)
                             if (midiLearnArmed && velocity > 0) {
@@ -440,6 +484,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOff = { note, channel ->
+                            chordDetector.noteOff(note, channel)
                             activeNoteSlot = -1
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
                             if (noteRules.isEmpty()) {
@@ -462,6 +507,75 @@ class MainActivity : ComponentActivity() {
                         },
                         onLastMidiEvent = { ev -> lastMidiEvent = ev }
                     )
+                }
+
+                LaunchedEffect(arrangerTracks.toMap()) {
+                    arrangerTracks.forEach { (track, settings) ->
+                        arrangerPrefs.edit()
+                            .putBoolean("${track.name}_enabled", settings.enabled)
+                            .putFloat("${track.name}_volume", settings.volume)
+                            .putString("${track.name}_path", settings.soundFontPath)
+                            .putInt("${track.name}_bank", settings.bank)
+                            .putInt("${track.name}_preset", settings.preset)
+                            .apply()
+                        safeAudio {
+                            AudioBridge.nativeSetLayerEnabled(track.layer, settings.enabled)
+                            AudioBridge.nativeSetLayerVolume(track.layer, settings.volume)
+                            AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath)
+                            AudioBridge.nativeSetLayerBankPreset(track.layer, settings.bank, settings.preset)
+                        }
+                    }
+                }
+
+                LaunchedEffect(arrangerPlaying, arrangerStyle, arrangerBpm) {
+                    if (!arrangerPlaying) return@LaunchedEffect
+                    val engine = arrangerEngine
+                    engine.setStyle(arrangerStyle)
+                    engine.setTempo(arrangerBpm)
+                    var currentBar = arrangerBar
+                    while (isActive) {
+                        engine.setSection(arrangerSection)
+                        val chord = withContext(Dispatchers.Default) { chordDetector.current() }
+                        arrangerChord = chord?.displayName ?: "—"
+                        val events = withContext(Dispatchers.Default) { engine.generateBar(chord, currentBar.toInt()) }
+                        val steps = if (arrangerStyle == GospelStyle.WORSHIP_68) 24 else 16
+                        val stepMs = (60_000.0 / arrangerBpm.coerceIn(40, 220) / 4.0).toLong().coerceAtLeast(1L)
+                        val startAt = System.currentTimeMillis()
+                        for (step in 0 until steps) {
+                            if (!isActive || !arrangerPlaying) break
+                            val target = startAt + step * stepMs
+                            val wait = target - System.currentTimeMillis()
+                            if (wait > 0) delay(wait)
+                            val activeTracks = arrangerTracks.toMap()
+                            val stepEvents = events.filter { it.step == step }
+                            withContext(Dispatchers.Default) {
+                                stepEvents.forEach { event ->
+                                    val track = event.role.track()
+                                    val settings = activeTracks[track] ?: return@forEach
+                                    if (!settings.enabled || settings.soundFontPath.isBlank()) return@forEach
+                                    val velocity = (event.velocity * settings.volume).toInt().coerceIn(1, 127)
+                                    AudioBridge.nativeNoteOn(track.layer, event.midiNote, velocity)
+                                    midiManager.sendNoteOn(event.midiNote, velocity, track.midiChannel)
+                                    launch(Dispatchers.Default) {
+                                        delay((event.durationSteps * stepMs).coerceAtLeast(35L))
+                                        AudioBridge.nativeNoteOff(track.layer, event.midiNote)
+                                        midiManager.sendNoteOff(event.midiNote, track.midiChannel)
+                                    }
+                                }
+                            }
+                        }
+                        currentBar++
+                        arrangerBar = currentBar
+                        val nextSection = engine.advanceBar()
+                        if (nextSection != arrangerSection) arrangerSection = nextSection
+                        arrangerPrefs.edit()
+                            .putString("style", arrangerStyle.name)
+                            .putString("section", arrangerSection.name)
+                            .putInt("bpm", arrangerBpm)
+                            .putBoolean("bass_lock", bassLockEnabled)
+                            .apply()
+                        midiManager.updateLaunchkeyArranger(arrangerStyle.title, arrangerChord, "BAR ${currentBar}")
+                    }
                 }
 
                 DisposableEffect(Unit) {
