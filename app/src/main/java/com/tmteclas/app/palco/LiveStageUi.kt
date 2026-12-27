@@ -1406,7 +1406,7 @@ private fun TmTimbresConfigSheet(
                         }
                         if (allLibraryTones.isEmpty()) {
                             item(key = "library-empty") {
-                                Text("Importe arquivos SF2 ou WAV em ARQUIVO ou PASTA.",
+                                Text("Importe arquivos SF2 em ARQUIVO ou PASTA. WAV ainda não reproduz som.",
                                     color = palette.textSecondary, fontSize = 9.sp,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
                             }
@@ -2060,8 +2060,8 @@ private fun ModulesAndFadersScreen(
             Card(modifier = Modifier.fillMaxWidth().height(520.dp), colors = CardDefaults.cardColors(containerColor = palette.surface), shape = RoundedCornerShape(14.dp)) {
                 Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("BIBLIOTECA • MÓDULO ${String.format("%02d", slot + 1)}", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                    if (toneLibrary.isEmpty()) {
-                        Text("Nenhum timbre disponível. Importe arquivos pela aba TIMBRES.", color = palette.textSecondary, fontSize = 11.sp)
+                    if (toneLibrary.none { it.format.startsWith("SF2", ignoreCase = true) }) {
+                        Text("Nenhum preset SF2 disponível. Importe um SF2 válido pela aba TIMBRES.", color = palette.textSecondary, fontSize = 11.sp)
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             items(toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }, key = { it.id }) { tone ->
