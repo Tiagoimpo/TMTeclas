@@ -712,6 +712,12 @@ private fun SecondIndependentKeyboardModal(
     val savedIndependentTonePath = remember(secondKeyboardPrefs) {
         secondKeyboardPrefs.getString("tone_path", "") ?: ""
     }
+    val savedIndependentToneBank = remember(secondKeyboardPrefs) {
+        secondKeyboardPrefs.getInt("tone_bank", -1)
+    }
+    val savedIndependentToneProgram = remember(secondKeyboardPrefs) {
+        secondKeyboardPrefs.getInt("tone_program", -1)
+    }
     var showTonePicker by remember { mutableStateOf(false) }
     var showImportThemeMenu by remember { mutableStateOf(false) }
     var fixedNote by remember(secondKeyboardPrefs) { mutableStateOf(secondKeyboardPrefs.getBoolean("fixed_note", false)) }
@@ -771,13 +777,21 @@ private fun SecondIndependentKeyboardModal(
         if (toneLibrary.isEmpty()) return@LaunchedEffect
         val restoredTone = savedIndependentTonePath
             .takeIf { it.isNotBlank() }
-            ?.let { path -> toneLibrary.firstOrNull { it.internalPath == path } }
+            ?.let { path ->
+                toneLibrary.firstOrNull {
+                    it.internalPath == path &&
+                        (savedIndependentToneBank < 0 ||
+                            (it.bank == savedIndependentToneBank && it.program == savedIndependentToneProgram))
+                } ?: toneLibrary.firstOrNull { it.internalPath == path }
+            }
         if (restoredTone != null) {
             selectedToneName = restoredTone.displayName
             selectedToneFormat = restoredTone.format
             secondKeyboardPrefs.edit()
                 .putString("tone_name", restoredTone.displayName)
                 .putString("tone_format", restoredTone.format)
+                .putInt("tone_bank", restoredTone.bank)
+                .putInt("tone_program", restoredTone.program)
                 .apply()
             onSelectIndependentTone(restoredTone)
         } else {
@@ -788,6 +802,8 @@ private fun SecondIndependentKeyboardModal(
                     .putString("tone_path", "")
                     .putString("tone_name", "Synth Lead Independente")
                     .putString("tone_format", "INT")
+                    .putInt("tone_bank", -1)
+                    .putInt("tone_program", -1)
                     .apply()
                 selectedToneName = "Synth Lead Independente"
                 selectedToneFormat = "INT"
@@ -944,6 +960,8 @@ private fun SecondIndependentKeyboardModal(
                                                 .putString("tone_path", "")
                                                 .putString("tone_name", selectedToneName)
                                                 .putString("tone_format", selectedToneFormat)
+                                                .putInt("tone_bank", -1)
+                                                .putInt("tone_program", -1)
                                                 .apply()
                                             onSelectIndependentTone(null)
                                             showTonePicker = false
@@ -968,6 +986,8 @@ private fun SecondIndependentKeyboardModal(
                                                 .putString("tone_path", tone.internalPath)
                                                 .putString("tone_name", tone.displayName)
                                                 .putString("tone_format", tone.format)
+                                                .putInt("tone_bank", tone.bank)
+                                                .putInt("tone_program", tone.program)
                                                 .apply()
                                             onSelectIndependentTone(tone)
                                             showTonePicker = false
@@ -2060,7 +2080,12 @@ fun TMTeclasStageScreen(
             onImportFolder = onImportFolder,
             onTriggerIndependentNote = { note, vel, _ -> runCatching { AudioBridge.nativeNoteOn(8, note, vel) } },
             onReleaseIndependentNote = { note -> runCatching { AudioBridge.nativeNoteOff(8, note) } },
-            onSelectIndependentTone = { tone -> runCatching { AudioBridge.nativeSetLayerSoundPath(8, tone?.internalPath ?: "") } },
+            onSelectIndependentTone = { tone -> runCatching {
+                AudioBridge.nativeSetLayerSoundPath(8, tone?.internalPath ?: "")
+                if (tone != null && tone.bank >= 0 && tone.program >= 0) {
+                    AudioBridge.nativeSetLayerBankPreset(8, tone.bank, tone.program)
+                }
+            } },
             onChangeIndependentVolume = { volume -> runCatching { AudioBridge.nativeSetLayerEnabled(8, true); AudioBridge.nativeSetLayerVolume(8, volume) } },
             onChangeIndependentSustain = { down -> runCatching { AudioBridge.nativeSetLayerSustain(8, down) } },
             onChangeIndependentPitchBend = { semitones -> runCatching { AudioBridge.nativeSetLayerPitchBend(8, semitones) } },
