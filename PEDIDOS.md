@@ -1203,3 +1203,28 @@ Pedido e implementação:
 - [ ] Fechar e reabrir o aplicativo e confirmar que os timbres válidos continuam carregando e reproduzindo áudio.
 
 **Status:** correções de código enviadas à branch de desenvolvimento. A build desta revisão e os testes físicos ainda estão pendentes. Build verde, isoladamente, não comprova reprodução real no aparelho.
+
+
+## Pedido 025 — MIDI Learn por toque longo nos controles de volume — 27/12/2026
+
+### Comportamento solicitado
+- Segurar por um instante um knob de volume do palco, de canal ou do Segundo Teclado deve abrir uma confirmação perguntando se o usuário deseja mapear aquele controle.
+- Ao confirmar, o app entra em escuta MIDI e aguarda o usuário mover o knob/fader no controlador físico.
+- Ao receber o primeiro controle MIDI válido, o vínculo deve ser salvo, a escuta encerrada e a tela/modal de configuração fechada automaticamente.
+- O mapeamento deve continuar salvo após fechar e abrir o aplicativo.
+
+### Implementação enviada
+- [x] Toque longo nos knobs de volume dos oito canais principais.
+- [x] Toque longo no knob MASTER, tanto no palco quanto na tela Módulos/Faders.
+- [x] Toque longo no knob de volume do Segundo Teclado.
+- [x] Confirmação antes de armar o MIDI Learn, com texto identificando o controle de destino.
+- [x] Captura do CC/NOTE recebido pelo controlador MIDI conectado e gravação da regra em `midi_mappings.json`.
+- [x] Ação dedicada para aplicar o mapeamento ao volume do Segundo Teclado (layer 8).
+- [x] Após capturar o controle, encerra o MIDI Learn e fecha as telas/modais de configuração automaticamente.
+- [ ] Confirmar build Debug APK verde após a implementação.
+- [ ] Testar no aparelho: toque curto continua ajustando volume normalmente; toque longo abre confirmação sem alterar volume.
+- [ ] Confirmar, cancelar e mover um knob físico no controlador MIDI; verificar captura correta de CC/canal e mensagem de sucesso.
+- [ ] Reabrir o app e confirmar que o mapeamento continua salvo e controla o volume correto.
+- [ ] Testar separadamente os oito knobs, MASTER e volume do Segundo Teclado.
+
+**Status:** implementação enviada à branch de desenvolvimento. Aguardando build verde e validação física com o controlador MIDI. A captura de eventos MIDI depende de um controlador conectado e reconhecido pelo aplicativo.
