@@ -185,7 +185,7 @@ object SoundBankLoader {
             }
         }
         if (!isSupportedToneFile(displayName)) {
-            displayName = "$displayName.sf2"
+            throw IllegalArgumentException("Formato não suportado: selecione um arquivo .SF2 ou .WAV.")
         }
 
         onProgress(
@@ -254,31 +254,36 @@ object SoundBankLoader {
         onProgress: (ImportProgressState) -> Unit
     ): List<ImportedToneItem> = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
-        val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
-        val rootFolderName = sanitizeSegment(rootDocId.substringAfterLast(':').substringAfterLast('/').ifBlank { "Pasta_Timbres" })
+        val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }
+            .getOrElse { throw IllegalStateException("O Android não reconheceu a pasta selecionada.", it) }
+        val rootFolderName = sanitizeSegment(
+            rootDocId.substringAfterLast(':').substringAfterLast('/').ifBlank { "Pasta_Timbres" }
+        )
 
         data class DiscoveredEntry(
             val docUri: Uri,
             val name: String,
-            val relativeFolder: String,
-            val isDirectory: Boolean
+            val relativeFolder: String
         )
 
         val toneEntries = mutableListOf<DiscoveredEntry>()
-
         onProgress(
             ImportProgressState(
                 isImporting = true,
                 totalFound = 0,
                 processedCount = 0,
                 currentLabel = rootFolderName,
-                statusSummary = "Varrendo pastas e subpastas..."
+                statusSummary = "Lendo a pasta e procurando SF2/WAV..."
             )
         )
 
+        // Fecha o cursor de cada pasta antes de consultar as subpastas.
+        // Alguns provedores SAF (Arquivos/Drive/USB) não suportam consultas
+        // recursivas enquanto o cursor pai continua aberto.
         fun scanDir(parentDocId: String, currentRelFolder: String) {
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
-            resolver.query(
+            val children = mutableListOf<Triple<String, String, String>>()
+            val cursor = resolver.query(
                 childrenUri,
                 arrayOf(
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -288,95 +293,118 @@ object SoundBankLoader {
                 null,
                 null,
                 null
-            )?.use { cursor ->
-                val idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            ) ?: throw IllegalStateException("Não foi possível ler a pasta selecionada. Tente escolher a pasta novamente.")
 
-                while (cursor.moveToNext()) {
-                    val childId = if (idCol >= 0) cursor.getString(idCol) else continue
-                    val childName = if (nameCol >= 0) (cursor.getString(nameCol) ?: "Item") else "Item"
-                    val mime = if (mimeCol >= 0) (cursor.getString(mimeCol) ?: "") else ""
-                    val isDir = mime == DocumentsContract.Document.MIME_TYPE_DIR
-                    val childDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
+            cursor.use {
+                val idCol = it.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = it.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = it.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                if (idCol < 0 || nameCol < 0 || mimeCol < 0) {
+                    throw IllegalStateException("O gerenciador de arquivos não informou os dados necessários da pasta.")
+                }
+                while (it.moveToNext()) {
+                    val childId = it.getString(idCol) ?: continue
+                    val childName = it.getString(nameCol) ?: "Item"
+                    val mime = it.getString(mimeCol) ?: ""
+                    children.add(Triple(childId, childName, mime))
+                }
+            }
 
-                    if (isDir) {
-                        val nextRel = "$currentRelFolder/${sanitizeSegment(childName)}"
-                        scanDir(childId, nextRel)
-                    } else if (isSupportedToneFile(childName)) {
-                        toneEntries.add(
-                            DiscoveredEntry(
-                                docUri = childDocUri,
-                                name = childName,
-                                relativeFolder = currentRelFolder,
-                                isDirectory = false
-                            )
+            children.forEach { (childId, childName, mime) ->
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    scanDir(childId, "$currentRelFolder/${sanitizeSegment(childName)}")
+                } else if (isSupportedToneFile(childName)) {
+                    toneEntries.add(
+                        DiscoveredEntry(
+                            docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId),
+                            name = childName,
+                            relativeFolder = currentRelFolder
                         )
-                    }
+                    )
                 }
             }
         }
 
         scanDir(rootDocId, rootFolderName)
+        if (toneEntries.isEmpty()) {
+            onProgress(
+                ImportProgressState(
+                    isImporting = false,
+                    totalFound = 0,
+                    processedCount = 0,
+                    currentLabel = rootFolderName,
+                    statusSummary = "Nenhum arquivo .SF2 ou .WAV encontrado nessa pasta."
+                )
+            )
+            return@withContext loadSavedTones(context)
+        }
 
-        val total = toneEntries.size
         val existing = loadSavedToneFiles(context).toMutableList()
-        var done = 0
+        var imported = 0
+        val failures = mutableListOf<String>()
+        val total = toneEntries.size
 
-        for (entry in toneEntries) {
-            done++
+        toneEntries.forEachIndexed { index, entry ->
             onProgress(
                 ImportProgressState(
                     isImporting = true,
                     totalFound = total,
-                    processedCount = done,
+                    processedCount = index,
                     currentLabel = entry.name,
-                    statusSummary = "Baixando para o app ($done/$total)..."
+                    statusSummary = "Importando ${index + 1}/$total..."
                 )
             )
-
             val destFolder = File(getLibraryRoot(context), entry.relativeFolder).apply { mkdirs() }
             val destFile = File(destFolder, sanitizeSegment(entry.name))
-
             try {
-                resolver.openInputStream(entry.docUri)?.use { input ->
+                val input = resolver.openInputStream(entry.docUri)
+                    ?: throw IllegalStateException("O Android não abriu o arquivo.")
+                input.use { source ->
                     FileOutputStream(destFile, false).use { output ->
                         val buffer = ByteArray(65536)
                         while (true) {
-                            val bytesRead = input.read(buffer)
-                            if (bytesRead <= 0) break
-                            output.write(buffer, 0, bytesRead)
+                            val bytesRead = source.read(buffer)
+                            if (bytesRead < 0) break
+                            if (bytesRead > 0) output.write(buffer, 0, bytesRead)
                         }
                         output.flush()
                     }
                 }
-                if (destFile.exists() && destFile.length() > 0L) {
-                    val item = ImportedToneItem(
-                        id = destFile.absolutePath,
-                        displayName = destFile.nameWithoutExtension,
-                        folderPath = entry.relativeFolder,
-                        internalPath = destFile.absolutePath,
-                        format = destFile.extension.uppercase(Locale.ROOT),
-                        status = "OK",
-                        sizeBytes = destFile.length()
-                    )
-                    existing.removeAll { it.internalPath == item.internalPath }
-                    existing.add(item)
+                if (!destFile.exists() || destFile.length() <= 0L) {
+                    throw IllegalStateException("O arquivo veio vazio.")
                 }
-            } catch (_: Exception) {
+                val item = ImportedToneItem(
+                    id = destFile.absolutePath,
+                    displayName = destFile.nameWithoutExtension,
+                    folderPath = entry.relativeFolder,
+                    internalPath = destFile.absolutePath,
+                    format = destFile.extension.uppercase(Locale.ROOT),
+                    status = "OK",
+                    sizeBytes = destFile.length()
+                )
+                existing.removeAll { it.internalPath == item.internalPath }
+                existing.add(item)
+                imported++
+            } catch (error: Exception) {
+                destFile.delete()
+                failures.add("${entry.name}: ${error.localizedMessage ?: "falha ao copiar"}")
             }
         }
 
         saveTonesIndex(context, existing)
         val finalList = loadSavedTones(context)
-
+        val summary = when {
+            imported == total -> "Importação concluída: $imported arquivo(s) salvos offline."
+            imported > 0 -> "Importados $imported de $total. Falharam ${total - imported}: ${failures.take(2).joinToString("; ")}"
+            else -> "Não foi possível importar os arquivos: ${failures.take(3).joinToString("; ")}"
+        }
         onProgress(
             ImportProgressState(
                 isImporting = false,
                 totalFound = total,
                 processedCount = total,
                 currentLabel = rootFolderName,
-                statusSummary = if (total > 0) "OK • $total timbre(s) salvos na galeria" else "Nenhum .sf2 ou .wav encontrado"
+                statusSummary = summary
             )
         )
         finalList
