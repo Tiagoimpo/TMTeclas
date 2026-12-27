@@ -2466,7 +2466,7 @@ fun TMTeclasStageScreen(
         }
     }
 
-    if (showModulesAndFaders) {
+    if (showModulesAndFaders && !tmTimbresExpanded) {
         ModulesAndFadersScreen(
             palette = palette,
             layers = layers,
