@@ -917,7 +917,7 @@ private fun SecondIndependentKeyboardModal(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("C3–B3", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("C${3 + octaveShift}–B${3 + octaveShift}", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     if (keyboardMoveMode) {
                         Text(
                             text = "TOQUE E ARRASTE O TECLADO PARA POSICIONAR",
@@ -942,7 +942,7 @@ private fun SecondIndependentKeyboardModal(
                             },
                             onNoteOff = { note ->
                                 val outputNote = adjustedNote(note)
-                                if (!fixedNote || latchedNote != outputNote) onReleaseIndependentNote(outputNote)
+                                if (!fixedNote) onReleaseIndependentNote(outputNote)
                             },
                             height = (keyHeightDp - 10).coerceAtLeast(70).dp,
                             startNote = startNote,
