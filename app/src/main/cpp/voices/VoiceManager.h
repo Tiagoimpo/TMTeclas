@@ -1,7 +1,7 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
-#include <mutex>
 
 namespace tmt::voices {
 
@@ -22,28 +22,27 @@ struct SynthVoice {
 
 class VoiceManager {
 public:
-    void noteOn(int midiNote, float velocity, int layer = 0, int soundingNote = -1);
-    void noteOff(int midiNote, bool sustainDown, int layer = -1);
-    void releaseSustainedNotes(int layer = -1);
-    void allNotesOff();
-    int activeVoiceCount();
+    // Todas as mutações e iterações pertencem exclusivamente ao thread de áudio.
+    void noteOn(int midiNote, float velocity, int layer = 0, int soundingNote = -1) noexcept;
+    void noteOff(int midiNote, bool sustainDown, int layer = -1) noexcept;
+    void releaseSustainedNotes(int layer = -1) noexcept;
+    void allNotesOff() noexcept;
+    void deactivate(SynthVoice& voice) noexcept;
+    int activeVoiceCount() const noexcept;
 
     template <typename Fn>
-    void forEachActiveVoice(Fn&& fn) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        for (auto& v : voices_) {
-            if (v.active) {
-                fn(v);
-            }
+    void forEachActiveVoice(Fn&& fn) noexcept {
+        for (auto& voice : voices_) {
+            if (voice.active) fn(voice);
         }
     }
 
 private:
-    int pickSlot(int midiNote, int layer);
+    int pickSlot(int midiNote, int layer) noexcept;
 
-    std::mutex mutex_;
-    SynthVoice voices_[kMaxVoices];
+    SynthVoice voices_[kMaxVoices]{};
     uint64_t counter_ = 0;
+    std::atomic<int> activeCount_{0};
 };
 
 } // namespace tmt::voices
