@@ -512,6 +512,7 @@ private fun CustomizablePianoKeyboard(
     keyFormat: KeyFormat,
     accentColor: Color,
     palette: StageThemePalette,
+    activeMidiNotes: Set<Int> = emptySet(),
     showLabels: Boolean = true,
     modifier: Modifier = Modifier,
     glideEnabled: Boolean = false
@@ -600,7 +601,7 @@ private fun CustomizablePianoKeyboard(
                         .fillMaxHeight()
                         .clip(whiteShape)
                         .background(
-                            if (pressed || glidePressedNote == midiNote) accentColor.copy(alpha = 0.55f)
+                            if (pressed || glidePressedNote == midiNote || midiNote in activeMidiNotes) accentColor.copy(alpha = 0.55f)
                             else Color(0xFFF1F5F9)
                         )
                         .then(
@@ -626,7 +627,7 @@ private fun CustomizablePianoKeyboard(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(bottom = 4.dp)
                     ) {
-                        if (keyFormat == KeyFormat.STAGE_LED && pressed) {
+                        if (keyFormat == KeyFormat.STAGE_LED && (pressed || midiNote in activeMidiNotes)) {
                             Box(
                                 modifier = Modifier
                                     .width(12.dp)
@@ -664,7 +665,7 @@ private fun CustomizablePianoKeyboard(
                                 .fillMaxHeight()
                                 .clip(blackShape)
                                 .background(
-                                    if (pressed || glidePressedNote == midiNote) accentColor
+                                    if (pressed || glidePressedNote == midiNote || midiNote in activeMidiNotes) accentColor
                                     else palette.surfaceElevated
                                 )
                                 .border(
@@ -2118,6 +2119,8 @@ fun TMTeclasStageScreen(
     midiStatus: String,
     availableMidiDevices: List<MidiDeviceOption>,
     activeNoteSlot: Int,
+    activeMidiNotes: Set<Int>,
+    midiFocusNote: Int,
     soloedSlot: Int,
     lastMidiSummary: String,
     masterVolume: Float,
@@ -2228,7 +2231,11 @@ fun TMTeclasStageScreen(
     val palette = remember(selectedTheme) { StageThemes.byType(selectedTheme) }
     val activeSlot = layers.getOrElse(selectedSlotIndex) { layers.first() }
     val activeFx = fxBySlot[activeSlot.index] ?: ChannelFxState(pan = (activeSlot.pan + 1f) / 2f)
-    val effectiveStartNote = (48 + keyboardOctaveShift * 12).coerceIn(24, 84)
+    val manualStartNote = (48 + keyboardOctaveShift * 12).coerceIn(24, 84)
+    // Acompanha a oitava do controlador enquanto houver nota pressionada fora da região visível.
+    val effectiveStartNote = if (midiFocusNote >= 0 && midiFocusNote !in manualStartNote..(manualStartNote + 23)) {
+        ((midiFocusNote / 12) * 12).coerceIn(24, 108)
+    } else manualStartNote
 
     if (showSecondKeyboard) {
         SecondIndependentKeyboardModal(
@@ -2355,6 +2362,7 @@ fun TMTeclasStageScreen(
             CustomizablePianoKeyboard(
                 onNoteOn = onTriggerQuickPad,
                 onNoteOff = onReleaseQuickPad,
+                activeMidiNotes = activeMidiNotes,
                 height = maxOf(keyboardHeightDp, if (isLandscape) 184 else 200).dp,
                 startNote = effectiveStartNote,
                 whiteKeyCount = keyboardWhiteKeys,
