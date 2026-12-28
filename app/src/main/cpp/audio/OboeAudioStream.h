@@ -60,6 +60,7 @@ public:
     void setLayerEnabled(int layer, bool enabled);
     void setLayerVolume(int layer, float volume);
     void setLayerPan(int layer, float pan);
+    void setLayerFxSend(int layer, float send);
     void setLayerTranspose(int layer, int semitones);
     int getActiveVoiceCount();
 
@@ -165,6 +166,7 @@ private:
     std::array<tmt::sf::SoundFontLoader, tmt::core::kMaxLayers> sfLoaders_;
     std::array<std::atomic<float>, tmt::core::kMaxLayers> layerPitchBend_{};
     std::array<std::atomic<bool>, tmt::core::kMaxLayers> layerSustainDown_{};
+    std::array<tmt::dsp::ParamSmoother, tmt::core::kMaxLayers> layerFxSendSmoothers_{};
     std::array<DrumSynthVoice, 16> drumVoices_{};
     std::atomic<float> secondKeyboardReleaseSeconds_{0.045f};
 
@@ -181,6 +183,7 @@ private:
     std::atomic<uint64_t> commandOverflowCount_{0};
 
     std::vector<float> sfScratch_;
+    std::vector<float> fxScratch_;
     std::vector<float> synthScratch_;
 };
 
