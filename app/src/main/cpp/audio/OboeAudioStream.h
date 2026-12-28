@@ -97,7 +97,7 @@ private:
             for (;;) {
                 CommandCell& cell = cells_[position & (kCommandCapacity - 1)];
                 const size_t sequence = cell.sequence.load(std::memory_order_acquire);
-                const intptr_t difference = static_cast<intptr_t>(sequence) - static_cast<intptr_t>(position);
+                const std::intptr_t difference = static_cast<std::intptr_t>(sequence) - static_cast<std::intptr_t>(position);
                 if (difference == 0) {
                     if (enqueuePosition_.compare_exchange_weak(position, position + 1, std::memory_order_relaxed)) {
                         cell.command = command;
@@ -115,7 +115,7 @@ private:
             const size_t position = dequeuePosition_.load(std::memory_order_relaxed);
             CommandCell& cell = cells_[position & (kCommandCapacity - 1)];
             const size_t sequence = cell.sequence.load(std::memory_order_acquire);
-            const intptr_t difference = static_cast<intptr_t>(sequence) - static_cast<intptr_t>(position + 1);
+            const std::intptr_t difference = static_cast<std::intptr_t>(sequence) - static_cast<std::intptr_t>(position + 1);
             if (difference != 0) return false;
             command = cell.command;
             cell.sequence.store(position + kCommandCapacity, std::memory_order_release);
