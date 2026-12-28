@@ -36,6 +36,8 @@ public:
     SoundFontLoadDiagnostics lastLoadDiagnostics() const;
     void unload();
     bool isLoaded() const;
+    // Snapshot atualizado no thread de render; leitura segura fora do callback.
+    int activeVoiceCount() const noexcept;
 
     // Após a publicação do SF2, estes métodos são chamados somente pelo thread de áudio.
     void setPreset(int bank, int preset) noexcept;
@@ -56,6 +58,7 @@ private:
     std::array<float, 8192> transitionScratch_{};
     std::atomic<uint32_t> renderReaders_{0};
     std::atomic<bool> loaded_{false};
+    std::atomic<int> activeVoiceCount_{0};
     struct CachedBank { std::string path; tsf* bank = nullptr; };
     std::vector<CachedBank> bankCache_; // LRU por canal; somente writerMutex_ acessa.
     static constexpr size_t kMaxCachedBanks = 2;
