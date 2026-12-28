@@ -1937,3 +1937,20 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Criadas entradas JNI/Kotlin `nativeGetLayerSoundFontActiveVoiceCount(slot)` e `nativeGetMainPartsSoundFontActiveVoiceCount()`, permitindo que a interface de diagnóstico leia contagens sem acessar ponteiros TSF e sem bloquear o callback.
 - O total retornado soma as vozes internas TSF dos slots 0 a 7 (SOM 01–08). Não soma Segundo Teclado, pré-escuta ou camadas do Arranger.
 - A telemetria está disponível para consulta, mas ainda não há painel visual nem orçamento global que limite a soma a 512. Não confundir contagem observada com capacidade garantida.
+
+
+## Pedido 061 — Seletor de teto de polifonia separado do buffer Oboe e relatório de carga (28/12/2026)
+
+**Auditoria da branch `melhorias/audio-midi-completo` (commit auditado `39dd7d95827788eb11353454a46336bae20c1b8b`):**
+
+- [x] Confirmar o significado do buffer Oboe: `getActualBufferSizeInFrames()` / JNI `nativeGetBufferSizeInFrames()` retorna frames de buffer de áudio. Em `OboeAudioStream::openStreamLocked()`, o código tenta configurar aproximadamente dois bursts (`setBufferSizeInFrames(burst * 2)`) e registra o tamanho efetivo informado pelo Oboe. Esse valor está relacionado ao processamento/latência, não é contagem de vozes.
+- [x] Confirmar a telemetria de vozes atualmente existente: `nativeGetLayerSoundFontActiveVoiceCount()` e `nativeGetMainPartsSoundFontActiveVoiceCount()` consultam snapshots de vozes internas TinySoundFont dos slots 0–7. Não representam um teto global configurável e não são contagem do FluidLiteBridge.
+- [x] Registrar que a auditoria da árvore da branch e dos arquivos Kotlin/C++ não localizou uma classe/ponte `FluidLiteBridge`, seletor numérico `256 / 512 / 1024+`, nem configuração AUTO/MÁXIMO conectada a um limite nativo. Portanto, não confirmar como existente uma função que não está presente no código auditado.
+- [ ] Criar na interface uma seção independente **Polifonia (vozes)** com opções numéricas 256, 512 e 1024+ (somente os valores que o motor nativo realmente suportar), além de AUTO/MÁXIMO. Não colocar essas opções junto ao controle **Buffer Oboe (frames)**.
+- [ ] Identificar o motor de síntese efetivamente usado e sua capacidade real. O teto escolhido deve ser limitado pelo máximo que o motor nativo consegue reservar/gerenciar; AUTO/MÁXIMO deve aplicar `min(teto escolhido, limite nativo real)`, reportando o valor solicitado e o efetivamente aplicado. Não criar pools de 1024+ por PART nem confundir vozes TSF com vozes FluidLite.
+- [ ] Instrumentar o relatório de diagnóstico com teto solicitado, teto nativo real, teto efetivamente aplicado, vozes ativas, vozes roubadas/steal e xruns. Contadores devem ser acumulados atomicamente no callback e lidos fora dele; não adicionar locks, alocações ou I/O no thread de áudio.
+- [ ] Exibir separadamente buffer Oboe em frames, taxa de amostragem e, se disponível, duração estimada do buffer em ms. O tamanho de buffer não deve alterar nem ser apresentado como polifonia.
+- [ ] Adicionar teste automatizado para seleção de cada teto, clamp ao limite nativo, AUTO/MÁXIMO e contadores; validar o relatório no aparelho sob carga real.
+- [ ] Build Android verde e teste físico no Samsung SM-S938B / Android 17. O build verde não substitui a medição de vozes roubadas e xruns durante teste real.
+
+**Estado inicial:** auditoria/documentação concluída; seletor e contadores de vozes roubadas/xruns ainda não implementados. O GitHub Actions #1007 (run ID `52405146606`) concluiu com sucesso para o commit `39dd7d95827788eb11353454a46336bae20c1b8b`; esse build não valida este pedido, que foi registrado depois. Não marcar os itens pendentes como implementados.
