@@ -4,6 +4,10 @@
 #include <android/log.h>
 #include <algorithm>
 #include <cstdio>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <vector>
 #include "../audio/OboeAudioStream.h"
 #include "../soundfont/tsf.h"
 
@@ -16,6 +20,108 @@ float clamp01(float v) {
 
 float clampPan(float p) {
     return std::max(-1.0f, std::min(1.0f, p));
+}
+
+struct Sf2PresetMetadata {
+    uint16_t bank = 0;
+    uint16_t preset = 0;
+    std::string name;
+};
+
+// Read only the RIFF/pdta/phdr metadata. Do not instantiate TinySoundFont just
+// to populate the library: parsing sample headers and allocating sample data
+// during import/listing caused a full, unnecessary SoundFont load.
+bool readSf2PresetMetadata(const std::string& path, std::vector<Sf2PresetMetadata>& presets) {
+    presets.clear();
+    std::ifstream file(path, std::ios::binary);
+    if (!file) return false;
+
+    file.seekg(0, std::ios::end);
+    const std::streamoff fileLength = file.tellg();
+    if (fileLength < 12) return false;
+    file.seekg(0, std::ios::beg);
+
+    auto readU32 = [&file](uint32_t& value) -> bool {
+        unsigned char b[4];
+        if (!file.read(reinterpret_cast<char*>(b), sizeof(b))) return false;
+        value = static_cast<uint32_t>(b[0]) |
+            (static_cast<uint32_t>(b[1]) << 8) |
+            (static_cast<uint32_t>(b[2]) << 16) |
+            (static_cast<uint32_t>(b[3]) << 24);
+        return true;
+    };
+    auto readU16 = [](const unsigned char* b) -> uint16_t {
+        return static_cast<uint16_t>(b[0]) |
+            (static_cast<uint16_t>(b[1]) << 8);
+    };
+
+    char riff[4], form[4];
+    uint32_t riffSize = 0;
+    if (!file.read(riff, 4) || std::memcmp(riff, "RIFF", 4) != 0 ||
+        !readU32(riffSize) || !file.read(form, 4) || std::memcmp(form, "sfbk", 4) != 0) {
+        return false;
+    }
+    const uint64_t riffEnd = 8ull + riffSize;
+    if (riffSize < 4 || riffEnd > static_cast<uint64_t>(fileLength)) return false;
+
+    bool foundPhdr = false;
+    uint64_t position = 12;
+    while (position + 8 <= riffEnd) {
+        file.seekg(static_cast<std::streamoff>(position), std::ios::beg);
+        char chunkId[4];
+        uint32_t chunkSize = 0;
+        if (!file.read(chunkId, 4) || !readU32(chunkSize)) return false;
+        const uint64_t dataStart = position + 8;
+        const uint64_t chunkEnd = dataStart + static_cast<uint64_t>(chunkSize);
+        if (chunkEnd > riffEnd || chunkEnd < dataStart) return false;
+
+        if (std::memcmp(chunkId, "LIST", 4) == 0 && chunkSize >= 4) {
+            file.seekg(static_cast<std::streamoff>(dataStart), std::ios::beg);
+            char listType[4];
+            if (!file.read(listType, 4)) return false;
+            if (std::memcmp(listType, "pdta", 4) == 0) {
+                uint64_t subPosition = dataStart + 4;
+                while (subPosition + 8 <= chunkEnd) {
+                    file.seekg(static_cast<std::streamoff>(subPosition), std::ios::beg);
+                    char subId[4];
+                    uint32_t subSize = 0;
+                    if (!file.read(subId, 4) || !readU32(subSize)) return false;
+                    const uint64_t subData = subPosition + 8;
+                    const uint64_t subEnd = subData + static_cast<uint64_t>(subSize);
+                    if (subEnd > chunkEnd || subEnd < subData) return false;
+
+                    if (std::memcmp(subId, "phdr", 4) == 0) {
+                        constexpr uint32_t kPresetHeaderBytes = 38;
+                        if (subSize < kPresetHeaderBytes * 2 ||
+                            subSize % kPresetHeaderBytes != 0) return false;
+                        const uint32_t records = subSize / kPresetHeaderBytes;
+                        presets.reserve(records - 1); // final EOP record is metadata only
+                        file.seekg(static_cast<std::streamoff>(subData), std::ios::beg);
+                        for (uint32_t i = 0; i + 1 < records; ++i) {
+                            unsigned char record[kPresetHeaderBytes];
+                            if (!file.read(reinterpret_cast<char*>(record), sizeof(record))) {
+                                presets.clear();
+                                return false;
+                            }
+                            size_t nameLength = 0;
+                            while (nameLength < 20 && record[nameLength] != 0) ++nameLength;
+                            Sf2PresetMetadata item;
+                            item.name.assign(reinterpret_cast<const char*>(record), nameLength);
+                            item.preset = readU16(record + 20);
+                            item.bank = readU16(record + 22);
+                            presets.push_back(std::move(item));
+                        }
+                        foundPhdr = true;
+                        break;
+                    }
+                    subPosition = subEnd + (subSize & 1u);
+                }
+                if (foundPhdr) break;
+            }
+        }
+        position = chunkEnd + (chunkSize & 1u);
+    }
+    return foundPhdr && !presets.empty();
 }
 } // namespace
 
@@ -31,22 +137,23 @@ Java_com_tmteclas_app_AudioBridge_nativeListSoundFontPresets(
 
     const char* rawPath = env->GetStringUTFChars(path, nullptr);
     if (rawPath == nullptr) return empty;
-    tsf* font = tsf_load_filename(rawPath);
+    const std::string filePath(rawPath);
     env->ReleaseStringUTFChars(path, rawPath);
-    if (font == nullptr) return empty;
 
-    const int count = std::max(0, tsf_get_presetcount(font));
-    jobjectArray result = env->NewObjectArray(count, stringClass, nullptr);
-    for (int i = 0; i < count; ++i) {
-        const char* rawName = tsf_get_presetname(font, i);
-        const std::string name = rawName != nullptr ? rawName : "Preset " + std::to_string(i + 1);
-        const std::string entry = std::to_string(tsf_get_presetbank(font, i)) + "\t" +
-            std::to_string(tsf_get_presetnumber(font, i)) + "\t" + name;
+    std::vector<Sf2PresetMetadata> presets;
+    if (!readSf2PresetMetadata(filePath, presets)) return empty;
+
+    jobjectArray result = env->NewObjectArray(static_cast<jsize>(presets.size()), stringClass, nullptr);
+    for (size_t i = 0; i < presets.size(); ++i) {
+        const auto& preset = presets[i];
+        const std::string name = preset.name.empty()
+            ? "Preset " + std::to_string(i + 1) : preset.name;
+        const std::string entry = std::to_string(preset.bank) + "\t" +
+            std::to_string(preset.preset) + "\t" + name;
         jstring value = env->NewStringUTF(entry.c_str());
-        env->SetObjectArrayElement(result, i, value);
+        env->SetObjectArrayElement(result, static_cast<jsize>(i), value);
         env->DeleteLocalRef(value);
     }
-    tsf_close(font);
     return result;
 }
 
