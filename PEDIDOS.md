@@ -1661,3 +1661,25 @@ Pedido e implementação:
 - [ ] Testar no aparelho as quatro opções, persistência após fechar/abrir e comportamento dos modais/teclado.
 
 **Status:** código enviado e compilação Debug APK aprovada no GitHub Actions (run #924); publicação e upload do APK também aprovados no run #925. Validação física ainda pendente. AUTO usa `SCREEN_ORIENTATION_FULL_SENSOR`; as opções horizontais usam landscape e reverseLandscape.
+
+
+## Pedido 047 — Corrigir atribuição dos presets SF2 nas pistas do Arranjador — 27/12/2026
+
+### Problema identificado
+- A seleção de um timbre SF2 na pista atualizava somente o caminho do arquivo (soundFontPath).
+- Os campos bank e preset continuavam com os valores anteriores (normalmente zero); em seguida, o efeito de sincronização carregava o arquivo e aplicava esse preset antigo.
+- Assim, o nome/caminho do SF2 selecionado não garantia que o banco e o programa escolhidos fossem usados na reprodução.
+
+### Correção aplicada
+- [x] Ao selecionar um SF2 na pista, salvar também tone.bank e tone.program em ArrangerTrackSettings.
+- [x] Reativar a pista após a atribuição, preservando seu volume e demais configurações.
+- [x] Alteração enviada à branch melhorias/audio-midi-completo, commit 601e4e94bb9190805afd79caa27a968ee882fa50.
+
+### Próximas validações e correções
+- [ ] Confirmar que cada pista usa seu próprio canal/camada e seu próprio SF2 sem interferir nas demais.
+- [ ] Auditar a aplicação de KIT/BAIXO por seção: o scheduler ainda envia Bank/Program para BATERIA e BAIXO a cada compasso, podendo sobrescrever o preset escolhido na pista.
+- [ ] Tratar falha de carregamento do SF2 na pista sem manter seleção visual falsa.
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Testar no aparelho bateria, baixo, pad, guitarra/arp, teclas e percussão com SF2 diferentes, além de troca de preset durante reprodução.
+
+Status: primeira correção de seleção banco/programa enviada; ainda não considerar integração SF2 do Arranjador concluída. Build e teste físico pendentes.
