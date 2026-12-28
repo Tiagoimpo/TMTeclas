@@ -1784,3 +1784,39 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 
 
 **Correção pós-build #967:** o log identificou erros de compilação no benchmark anterior (elapsedMs declarado após uso em função local e argumento readyMs inexistente no finish). O helper foi movido antes da função que o utiliza no commit 19acf10; a incompatibilidade de `readyMs` foi corrigida em `MainActivity.kt`, commit `febd687848cabc21c9700d5b7da1dd892539687f`. Build Debug APK aprovado no GitHub Actions run **#970** (ID `52363072378`), incluindo compilação, publicação da release e upload do artefato. A validação física do benchmark no aparelho permanece pendente.
+
+
+## Pedido 055 — Registrar e analisar benchmark físico de timbres (28/12/2026)
+
+**Dispositivo:** Samsung SM-S938B · Android 17 · RAM livre aproximada: 3.613 MB · 11 medições.
+
+**Resultado consolidado:** mediana de seleção **563,734 ms**; média **4.327,919 ms** (fortemente elevada pelos três carregamentos acima de 5 s); 7 de 11 seleções abaixo de 1 s. Os tempos abaixo são os valores reportados pelo app em `TOTAL_MS`; `LOAD_CALL_MS` inclui a chamada JNI e não deve ser confundido com parse puro ou swap isolado.
+
+| Nº | Timbre | Tamanho MB | Canal | Load call ms | Total ms | Resultado |
+|---:|---|---:|---|---:|---:|---|
+| 1 | AmbGuitarLirakeys | 102,45 | CH 1 | 379,251 | 382,737 | OK |
+| 2 | Amber Upright | 611,77 | CH 1 | 2.153,211 | 2.155,471 | OK |
+| 3 | C7 Natural Keyskape | 1.355,33 | CH 1 | 22.806,557 | 22.814,353 | OK |
+| 4 | Amber Upright | 611,77 | CH 1 | 3,583 | 7,125 | OK |
+| 5 | BluGrand studiologi | 1.003,19 | CH 1 | 13.946,269 | 13.968,505 | OK |
+| 6 | Drums Yamaha | 2,60 | CH 1 | 497,535 | 516,768 | OK |
+| 7 | DX Rubba Roads | 509,21 | CH 1 | 5.488,677 | 5.496,177 | OK |
+| 8 | Fantasy 90 | 27,19 | CH 1 | 389,730 | 392,329 | OK |
+| 9 | FX Worship | 55,19 | CH 1 | 892,349 | 895,420 | OK |
+| 10 | galax 6 camadas | 131,24 | CH 1 | 561,364 | 563,734 | OK |
+| 11 | Galaxy DX | 47,97 | CH 1 | 412,601 | 414,488 | OK |
+
+**Leitura técnica:**
+- O maior gargalo medido foi C7 Natural Keyskape (22,8 s), seguido de BluGrand studiologi (13,9 s) e DX Rubba Roads (5,49 s).
+- Amber Upright caiu de 2.153,211 ms para 3,583 ms na segunda seleção. Como o cache nativo mantém bancos LRU e essa seleção ocorreu após carregar outros arquivos, o resultado é compatível com reutilização LRU; o relatório atual, porém, registra apenas `MISS/RELOAD (ou LRU nativo)` e não prova qual caminho ocorreu.
+- Todos os 11 carregamentos reportaram OK. Isso comprova que a seleção terminou sem falha reportada, mas não comprova ausência de estalos, bloqueios perceptíveis ou xruns durante reprodução.
+- A RAM livre aproximada foi anotada, mas não há leitura de pico de memória por operação; não atribuir os tempos altos a falta de RAM sem medição.
+
+| Próxima ação | Status |
+|---|---|
+| Incorporar o relatório físico como baseline de desempenho | ✅ Dados recebidos e registrados |
+| Expor ao benchmark Kotlin o resultado nativo real do cache (hit/miss), parse_ms e swap_wait_ms por seleção, sem depender de coleta manual de Logcat | ⬜ Pendente |
+| Investigar os carregamentos de 22,8 s / 13,9 s / 5,49 s e reduzir latência sem bloquear callback de áudio nem descartar o timbre anterior em caso de falha | ⬜ Pendente |
+| Repetir benchmark após otimização, com os mesmos arquivos e sequência, comparando primeira carga e cache LRU | ⬜ Pendente |
+| Validar áudio contínuo, ausência de ANR/estalos/xruns e uso de memória no aparelho | ⬜ Pendente |
+
