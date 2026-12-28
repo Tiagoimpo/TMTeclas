@@ -1625,3 +1625,23 @@ Pedido e implementação:
 - [ ] Validar visualmente no Android em portrait/landscape, tema claro/escuro, safe area e leitura de STATUS MIDI/CC64.
 
 **Status:** implementação enviada à branch `melhorias/audio-midi-completo`; aguardando build verde e validação visual no aparelho. O build não substitui a inspeção física.
+
+
+## Pedido 045 — Corrigir layout MÓDULOS / FADERS e impedir canais ocultos — 27/12/2026
+
+### Problemas observados nas capturas do aparelho
+- [x] Faders verticais excessivamente altos ocupavam quase toda a tela e deixavam os controles inferiores fora da área visível.
+- [x] Organização em rolagem horizontal escondia parcialmente CH 8 e MASTER.
+- [x] Tiras com proporção e espaçamento inadequados para portrait e landscape.
+
+### Ajustes implementados
+- [x] Trocar a fileira horizontal por grade responsiva: 4 canais por linha em landscape e 2 em portrait.
+- [x] Reduzir e limitar a altura do fader, com valor percentual legível ao lado.
+- [x] Disponibilizar PAN com slider e leitura L/CENTER/R em cada canal.
+- [x] Colocar MUTE, SOLO, FX, TIMBRE e ON/OFF dentro da própria tira.
+- [x] Manter cabeçalho OLED do canal e destaque do canal selecionado.
+- [x] Colocar MASTER após os oito canais na mesma rolagem vertical, sem corte lateral.
+- [ ] Confirmar compilação Debug APK verde no GitHub Actions.
+- [ ] Validar no aparelho os oito canais, PAN, volume, MUTE, SOLO, FX, biblioteca e MASTER em portrait/landscape.
+
+**Status:** código enviado à branch `melhorias/audio-midi-completo`; aguardando resultado do GitHub Actions e teste físico. A grade foi implementada, mas não declarar validada antes do build e da inspeção no aparelho.
