@@ -143,8 +143,10 @@ data class LayerUiState(
 data class AudioOutputOption(val id: Int, val stableKey: String, val label: String, val deviceType: Int)
 
 private enum class ConfigSection(val label: String) {
-    TIMBRES("PASTA TIMBRES"),
-    MIDI_AUDIO("PASTA MIDI & ÁUDIO")
+    TIMBRES("TIMBRES"),
+    AUDIO("ÁUDIO"),
+    MIDI("MIDI"),
+    GERAL("GERAL")
 }
 
 private enum class KeyFormat(val label: String) {
@@ -1189,6 +1191,19 @@ private fun TmTimbresConfigSheet(
     onSelectSection: (ConfigSection) -> Unit,
     activeSlot: LayerUiState,
     toneLibrary: List<ImportedToneItem>,
+    importProgress: ImportProgressState,
+    selectedTheme: StageThemeType,
+    onCycleTheme: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onPanic: () -> Unit,
+    keyboardFormat: KeyFormat,
+    keyboardWhiteKeys: Int,
+    keyboardHeightDp: Int,
+    keyboardOctaveShift: Int,
+    onKeyboardFormat: (KeyFormat) -> Unit,
+    onKeyboardWhiteKeys: (Int) -> Unit,
+    onKeyboardHeight: (Int) -> Unit,
+    onKeyboardOctaveShift: (Int) -> Unit,
     midiStatus: String,
     availableMidiDevices: List<MidiDeviceOption>,
     lastMidiSummary: String,
@@ -1238,17 +1253,21 @@ private fun TmTimbresConfigSheet(
     }
     val defaultAudioBanner = audioRouteStatus
 
-    val latencyOptions = listOf("Ultra Baixa (2.5ms)", "Baixa (5ms)", "Estável (10ms)", "Segura (20ms)")
-    var selectedLatency by remember { mutableStateOf(latencyOptions[1]) }
-
-    val qualityOptions = listOf(
-        "Máxima 48kHz / 24-bit / 128 Vozes",
-        "Alta 48kHz / 16-bit / 64 Vozes",
-        "Padrão 44.1kHz / 16-bit / 32 Vozes"
-    )
-    var selectedQuality by remember { mutableStateOf(qualityOptions.first()) }
-    var expandMidiSection by remember { mutableStateOf(true) }
-    var expandAudioSection by remember { mutableStateOf(true) }
+    var audioSampleRate by remember { mutableIntStateOf(0) }
+    var audioBufferFrames by remember { mutableIntStateOf(0) }
+    var audioSharingMode by remember { mutableIntStateOf(-1) }
+    var audioEngineRunning by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (AudioBridge.nativeLoaded) {
+                audioSampleRate = runCatching { AudioBridge.nativeGetSampleRate() }.getOrDefault(0)
+                audioBufferFrames = runCatching { AudioBridge.nativeGetBufferSizeInFrames() }.getOrDefault(0)
+                audioSharingMode = runCatching { AudioBridge.nativeGetSharingMode() }.getOrDefault(-1)
+                audioEngineRunning = runCatching { AudioBridge.nativeIsRunning() }.getOrDefault(false)
+            }
+            kotlinx.coroutines.delay(1000)
+        }
+    }
 
     val actions = listOf("SLOT_VOL", "SLOT_TOGGLE", "SLOT_SEMITONE", "MASTER_VOL", "SUSTAIN", "PANIC")
 
@@ -1256,18 +1275,22 @@ private fun TmTimbresConfigSheet(
     val landscapeGridColumns = if (LocalConfiguration.current.screenWidthDp >= 700) 3 else 2
     // Apenas SoundFonts com presets podem ser atribuídos ao motor atual.
     // WAV continua armazenado, mas não aparece como opção de instrumento até existir reprodução WAV.
-    val allLibraryTones = toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }.sortedWith(
+    val allLibraryTones = toneLibrary.filter {
+        it.format.startsWith("SF2", ignoreCase = true) || it.format.startsWith("WAV", ignoreCase = true)
+    }.sortedWith(
         compareBy<ImportedToneItem> { it.displayName.lowercase() }
             .thenBy { it.sourceName.lowercase() }
             .thenBy { it.bank }
             .thenBy { it.program }
     )
     var expandedSoundFontPath by remember { mutableStateOf<String?>(null) }
-    val soundFontGroups = allLibraryTones.groupBy { it.internalPath }
+    val soundFontItems = allLibraryTones.filter { it.format.startsWith("SF2", ignoreCase = true) }
+    val wavItems = allLibraryTones.filter { it.format.startsWith("WAV", ignoreCase = true) }
+    val soundFontGroups = soundFontItems.groupBy { it.internalPath }
     val visibleLibraryTones = if (expandedSoundFontPath != null) {
         val selectedGroup = expandedSoundFontPath?.let { soundFontGroups[it] }.orEmpty()
         val first = selectedGroup.firstOrNull()
-        if (first == null) allLibraryTones else listOf(
+        if (first == null) soundFontItems else listOf(
             first.copy(
                 id = "group:" + first.internalPath,
                 displayName = "← " + first.sourceName.ifBlank { first.displayName },
@@ -1277,7 +1300,7 @@ private fun TmTimbresConfigSheet(
             )
         ) + selectedGroup
     } else {
-        soundFontGroups.values.map { group ->
+        (soundFontGroups.values.map { group ->
             val first = group.first()
             if (group.size > 1) first.copy(
                 id = "group:" + first.internalPath,
@@ -1286,7 +1309,7 @@ private fun TmTimbresConfigSheet(
                 bank = -2,
                 program = -2
             ) else first
-        }.sortedBy { it.displayName.lowercase() }
+        } + wavItems).sortedBy { it.displayName.lowercase() }
     }
     val internalBaseTone = ImportedToneItem(
         id = "internal:sinus-base",
@@ -1327,50 +1350,21 @@ private fun TmTimbresConfigSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = if (activeSection == ConfigSection.TIMBRES) "BIBLIOTECA DE TIMBRES" else "TM CONFIG",
-                    color = palette.accentPrimary,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (activeSection == ConfigSection.MIDI_AUDIO) {
+                Text("TM CONFIG", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold,
+                    fontSize = 10.sp, maxLines = 1, modifier = Modifier.widthIn(min = 54.dp), overflow = TextOverflow.Ellipsis)
+                Row(
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically
+                ) {
                     ConfigSection.entries.forEach { sec ->
                         val active = activeSection == sec
-                        Box(
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                                .background(if (active) palette.accentPrimary else palette.surfaceElevated)
-                                .clickable { onSelectSection(sec) }
-                                .padding(horizontal = 7.dp, vertical = 5.dp)
-                        ) {
+                        Box(Modifier.clip(RoundedCornerShape(6.dp))
+                            .background(if (active) palette.accentPrimary else palette.surfaceElevated)
+                            .border(1.dp, if (active) palette.accentPrimary else palette.border, RoundedCornerShape(6.dp))
+                            .clickable { onSelectSection(sec) }.padding(horizontal = 6.dp, vertical = 6.dp)) {
                             Text(sec.label, color = if (active) palette.background else palette.textPrimary,
-                                fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1)
+                                fontWeight = FontWeight.ExtraBold, fontSize = 8.sp, maxLines = 1, softWrap = false)
                         }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(palette.accentPrimary)
-                            .clickable(onClick = onImportSingleFile)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.UploadFile, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("ARQUIVO", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Row(
-                        modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(palette.accentActive)
-                            .clickable(onClick = onImportFolder)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("PASTA", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
                 Row(
@@ -1384,6 +1378,39 @@ private fun TmTimbresConfigSheet(
                     Icon(Icons.Default.Close, contentDescription = "Fechar Biblioteca de Timbres",
                         tint = palette.textPrimary, modifier = Modifier.size(15.dp))
                     Text("FECHAR", color = palette.textPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (activeSection == ConfigSection.TIMBRES) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(palette.accentPrimary)
+                        .clickable(onClick = onImportSingleFile).padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        Icon(Icons.Default.UploadFile, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("IMPORTAR SF2 / WAV", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Row(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(palette.accentActive)
+                        .clickable(onClick = onImportFolder).padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.background, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("IMPORTAR PASTA", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+                if (importProgress.isImporting || importProgress.statusSummary.isNotBlank()) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(palette.background).padding(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (importProgress.isImporting) "IMPORTANDO TIMBRES" else "BIBLIOTECA LOCAL",
+                            color = palette.accentActive, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(importProgress.currentLabel.ifBlank { importProgress.statusSummary },
+                            color = palette.textPrimary, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (importProgress.isImporting) LinearProgressIndicator(Modifier.fillMaxWidth(),
+                            color = palette.accentActive, trackColor = palette.surfaceElevated)
+                        if (importProgress.totalFound > 0) Text(
+                            "${importProgress.processedCount.coerceAtMost(importProgress.totalFound)}/${importProgress.totalFound} • ${importProgress.statusSummary}",
+                            color = palette.textSecondary, fontSize = 7.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
 
@@ -1442,7 +1469,7 @@ private fun TmTimbresConfigSheet(
                                         if (isSoundFontGroup) {
                                             expandedSoundFontPath = if (expandedSoundFontPath == item.internalPath) null else item.internalPath
                                             lastTappedToneId = null
-                                        } else {
+                                        } else if (item.format.startsWith("SF2", ignoreCase = true)) {
                                             handleLibraryToneTap(item)
                                         }
                                     }
@@ -1475,20 +1502,16 @@ private fun TmTimbresConfigSheet(
                                     )
                                 }
                                 if (isSoundFontGroup) Text("ABRIR", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                else if (item.format.startsWith("WAV", ignoreCase = true)) Text("ARQUIVADO", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                                 else if (selected) Text("ATIVO", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
                 }
 
-                ConfigSection.MIDI_AUDIO -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(250.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                ConfigSection.MIDI -> {
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1540,7 +1563,11 @@ private fun TmTimbresConfigSheet(
                                         text = ctrl,
                                         color = if (active) palette.background else palette.textPrimary,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp
+                                        fontSize = 9.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 220.dp)
                                     )
                                 }
                             }
@@ -1587,116 +1614,6 @@ private fun TmTimbresConfigSheet(
                             Button(onClick = { midiOutPitch = 8192; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("CENTRO", fontSize = 9.sp) }
                             Button(onClick = { midiOutPitch = 16383; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("+ MÁX", fontSize = 9.sp) }
                         }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.surface)
-                            .clickable { expandAudioSection = !expandAudioSection }
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "ÁUDIO • ${if (hasUsbAudioDevice) "USB disponível" else "Saída selecionada"}",
-                                color = palette.accentActive,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
-                            )
-                            Text(
-                                if (expandAudioSection) "▼ Fechar" else "▶ Abrir",
-                                color = palette.textSecondary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
-                    Text(
-                        defaultAudioBanner,
-                        color = if (hasUsbAudioDevice) palette.accentActive else palette.accentPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 10.sp
-                    )
-                    if (expandAudioSection) {
-                        Text("SAÍDA DE ÁUDIO", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            audioOutputs.forEach { dev ->
-                                val active = selectedAudioOutputKey == dev.stableKey
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(if (active) palette.accentActive else palette.surfaceElevated)
-                                        .clickable { onSelectAudioOutput(dev) }
-                                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = dev.label,
-                                        color = if (active) palette.background else palette.textPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp
-                                    )
-                                }
-                            }
-                        }
-
-                        Text("LATÊNCIA DO MOTOR DE ÁUDIO", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            latencyOptions.forEach { lat ->
-                                val active = selectedLatency == lat
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(if (active) palette.accentPrimary else palette.surfaceElevated)
-                                        .clickable { selectedLatency = lat }
-                                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = lat,
-                                        color = if (active) palette.background else palette.textPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp
-                                    )
-                                }
-                            }
-                        }
-
-                        Text("QUALIDADE MÁXIMA (SAMPLE RATE & POLIFONIA)", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            qualityOptions.forEach { qual ->
-                                val active = selectedQuality == qual
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(if (active) palette.accentPrimary else palette.surfaceElevated)
-                                        .clickable { selectedQuality = qual }
-                                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = qual,
-                                        color = if (active) palette.textPrimary else palette.textPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp
-                                    )
-                                }
-                            }
-                        }
-
-                        } // fecha if (expandAudioSection)
-                    HorizontalDivider(color = palette.border)
-
                         Text("MIDI LEARN ($lastMidiSummary)", color = palette.textSecondary, fontSize = 9.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1778,6 +1695,120 @@ private fun TmTimbresConfigSheet(
                                     modifier = Modifier.clickable { onDeleteMidiRule(rule.id) }
                                 )
                             }
+                        }
+                    }
+                }
+
+                ConfigSection.AUDIO -> {
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("MOTOR DE ÁUDIO • ${if (audioEngineRunning) "ATIVO" else "INATIVO"}",
+                            color = if (audioEngineRunning) palette.accentActive else palette.danger,
+                            fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("OBoe • LowLatency • Exclusive com fallback para Shared",
+                            color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("SAÍDA: ${audioRouteStatus} • MODO REAL: ${when (audioSharingMode) { 1 -> "EXCLUSIVE"; 0 -> "SHARED"; else -> "AGUARDANDO" }}",
+                            color = palette.textSecondary, fontSize = 8.sp)
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.background).padding(9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("TAXA DE AMOSTRAGEM", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                Text(if (audioSampleRate > 0) "${audioSampleRate} Hz" else "Aguardando stream",
+                                    color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.End) {
+                                Text("BUFFER OBOE", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                Text(if (audioBufferFrames > 0) "${audioBufferFrames} frames" else "Aguardando stream",
+                                    color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                        Text("SAÍDA DE ÁUDIO", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            audioOutputs.forEach { dev ->
+                                val active = selectedAudioOutputKey == dev.stableKey
+                                Box(Modifier.clip(RoundedCornerShape(7.dp))
+                                    .background(if (active) palette.accentActive else palette.surfaceElevated)
+                                    .clickable { onSelectAudioOutput(dev) }.padding(horizontal = 9.dp, vertical = 6.dp)) {
+                                    Text(dev.label, color = if (active) palette.background else palette.textPrimary,
+                                        fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1, softWrap = false)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.background).padding(9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("MASTER • LIMITER / ANTI-CLIPPING", color = palette.accentActive,
+                                    fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Proteção de pico aplicada continuamente na saída estéreo.",
+                                    color = palette.textSecondary, fontSize = 8.sp)
+                            }
+                            Text("ATIVO", color = palette.accentActive, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text("O Oboe solicita baixa latência. O stream tenta Exclusive e usa Shared quando Exclusive não está disponível.",
+                            color = palette.textSecondary, fontSize = 8.sp)
+                    }
+                }
+
+                ConfigSection.GERAL -> {
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("APARÊNCIA E TEMA", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.background)
+                            .clickable(onClick = onCycleTheme).padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Tema atual: ${selectedTheme.name.replace('_', ' ')}", color = palette.textPrimary, fontSize = 9.sp)
+                            Text("ALTERAR", color = palette.accentActive, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text("SISTEMA • TECLADO", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            KeyFormat.entries.forEach { format ->
+                                val active = keyboardFormat == format
+                                Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                    .background(if (active) palette.accentPrimary else palette.surfaceElevated)
+                                    .clickable { onKeyboardFormat(format) }.padding(vertical = 7.dp),
+                                    contentAlignment = Alignment.Center) {
+                                    Text(format.label, color = if (active) palette.background else palette.textPrimary,
+                                        fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
+                            }
+                        }
+                        Text("TECLAS: $keyboardWhiteKeys • ALTURA: ${keyboardHeightDp}dp • OITAVA: $keyboardOctaveShift",
+                            color = palette.textSecondary, fontSize = 8.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            listOf("TECLAS −" to { onKeyboardWhiteKeys((keyboardWhiteKeys - 2).coerceAtLeast(7)) },
+                                "TECLAS +" to { onKeyboardWhiteKeys((keyboardWhiteKeys + 2).coerceAtMost(28)) },
+                                "ALTURA −" to { onKeyboardHeight((keyboardHeightDp - 16).coerceAtLeast(90)) },
+                                "ALTURA +" to { onKeyboardHeight((keyboardHeightDp + 16).coerceAtMost(240)) }).forEach { (label, action) ->
+                                Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(palette.surfaceElevated)
+                                    .clickable(onClick = action).padding(vertical = 7.dp), contentAlignment = Alignment.Center) {
+                                    Text(label, color = palette.textPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(palette.surfaceElevated)
+                                .clickable { onKeyboardOctaveShift((keyboardOctaveShift - 1).coerceIn(-2, 2)) }.padding(8.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text("− OITAVA", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(palette.surfaceElevated)
+                                .clickable { onKeyboardOctaveShift((keyboardOctaveShift + 1).coerceIn(-2, 2)) }.padding(8.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text("+ OITAVA", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text("ATUALIZAÇÃO DO APLICATIVO", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Button(onClick = onCheckForUpdates, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary),
+                            contentPadding = PaddingValues(vertical = 8.dp)) {
+                            Text("PROCURAR ATUALIZAÇÃO", color = palette.background, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text("AÇÕES DO SISTEMA", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Button(onClick = onPanic, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.danger),
+                            contentPadding = PaddingValues(vertical = 8.dp)) {
+                            Text("PANIC • SOLTAR TODAS AS NOTAS", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2299,6 +2330,24 @@ fun TMTeclasStageScreen(
                 onSelectSection = { activeConfigSection = it },
                 activeSlot = activeSlot,
                 toneLibrary = toneLibrary,
+                importProgress = importProgress,
+                selectedTheme = selectedTheme,
+                onCycleTheme = {
+                    val themes = StageThemeType.entries
+                    val next = themes[(themes.indexOf(selectedTheme) + 1) % themes.size]
+                    selectedTheme = next
+                    prefs.edit().putString("theme_type", next.name).apply()
+                },
+                onCheckForUpdates = onCheckForUpdates,
+                onPanic = onPanic,
+                keyboardFormat = keyboardFormat,
+                keyboardWhiteKeys = keyboardWhiteKeys,
+                keyboardHeightDp = keyboardHeightDp,
+                keyboardOctaveShift = keyboardOctaveShift,
+                onKeyboardFormat = { keyboardFormat = it },
+                onKeyboardWhiteKeys = { keyboardWhiteKeys = it },
+                onKeyboardHeight = { keyboardHeightDp = it },
+                onKeyboardOctaveShift = { keyboardOctaveShift = it },
                 midiStatus = midiStatus,
                 availableMidiDevices = availableMidiDevices,
                 lastMidiSummary = lastMidiSummary,
@@ -2595,7 +2644,7 @@ fun TMTeclasStageScreen(
                         showSecondKeyboard = false
                         showFadersFullScreen = false
                         showVsExclusive = false
-                        activeConfigSection = ConfigSection.MIDI_AUDIO
+                        activeConfigSection = ConfigSection.MIDI
                         tmTimbresExpanded = true
                     }
                     "FADERS" -> showFadersFullScreen = true
