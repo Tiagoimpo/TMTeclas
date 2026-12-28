@@ -1645,3 +1645,19 @@ Pedido e implementação:
 - [ ] Validar no aparelho os oito canais, PAN, volume, MUTE, SOLO, FX, biblioteca e MASTER em portrait/landscape.
 
 **Status:** código enviado à branch `melhorias/audio-midi-completo`; aguardando resultado do GitHub Actions e teste físico. A grade foi implementada, mas não declarar validada antes do build e da inspeção no aparelho.
+
+
+## Pedido 046 — Controle manual e persistente da orientação da tela — 27/12/2026
+
+### Implementação
+- [x] Adicionar no HOME • CENTRAL DE CONTROLE a seção ORIENTAÇÃO DA TELA.
+- [x] Opção AUTO: permite rotação automática em todos os sensores.
+- [x] Opção VERTICAL: trava em portrait.
+- [x] Opção HORIZONTAL ↶: trava em reverse landscape.
+- [x] Opção HORIZONTAL ↷: trava em landscape.
+- [x] Salvar escolha em SharedPreferences (`tmteclas_display/screen_orientation`).
+- [x] Restaurar a orientação escolhida na abertura da MainActivity, antes de montar a interface.
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Testar no aparelho as quatro opções, persistência após fechar/abrir e comportamento dos modais/teclado.
+
+**Status:** código enviado à branch `melhorias/audio-midi-completo`; aguardando build e validação física. AUTO usa `SCREEN_ORIENTATION_FULL_SENSOR`; as opções horizontais usam landscape e reverseLandscape.
