@@ -1681,7 +1681,7 @@ Pedido e implementação:
 - [ ] Confirmar que cada pista usa seu próprio canal/camada e seu próprio SF2 sem interferir nas demais.
 - [x] Impedir que KIT/BAIXO da seção sobrescrevam banco/programa de uma pista com SF2 explicitamente atribuído; presets de seção continuam como fallback quando a pista não tem arquivo SF2.
 - [x] Tratar falha de carregamento do SF2 na pista sem manter seleção visual falsa.
-- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [x] Confirmar build Debug APK verde no GitHub Actions (run #939, commit 02a0e19bf51f023ded2d48d0b81c4a260ff9c1b8; Build Debug APK, publicação e upload do artifact concluídos com sucesso).
 - [ ] Testar no aparelho bateria, baixo, pad, guitarra/arp, teclas e percussão com SF2 diferentes, além de troca de preset durante reprodução.
 
 Status: seleção de banco/programa, proteção contra sobrescrita do scheduler, limite JNI e tratamento de falha no carregamento corrigidos. A recarga desnecessária dos SF2 quando volume/ON muda também foi corrigida. Build #937 verde (commit c156a07), com compilação Debug APK, publicação e upload concluídos. A correção do scheduler para permitir eventos de BAIXO sem SF2 próprio, usando o preset fallback da seção quando a pista está habilitada, foi compilada e publicada no build #938 (commit f1a343d), também com todas as etapas concluídas com sucesso. Permanecem pendentes a confirmação de independência das seis camadas/canais e o teste físico no aparelho com seis SF2 diferentes, incluindo troca de preset durante reprodução. Não considerar integração SF2 do Arranjador concluída antes dessas validações.
