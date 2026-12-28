@@ -3,6 +3,7 @@
 #include <chrono>
 #include <android/log.h>
 #include <algorithm>
+#include <cstdio>
 #include "../audio/OboeAudioStream.h"
 #include "../soundfont/tsf.h"
 
@@ -230,6 +231,19 @@ Java_com_tmteclas_app_AudioBridge_nativeIsLayerSoundFontLoaded(
 ) {
     if (slot < 0 || slot >= tmt::core::kMaxLayers) return JNI_FALSE;
     return gAudio.isSoundFontLoaded(static_cast<int>(slot)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeGetLayerSoundFontDiagnostics(
+    JNIEnv* env, jobject /*thiz*/, jint slot
+) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return env->NewStringUTF("0|0|0|0|0|0");
+    const auto d = gAudio.soundFontLoadDiagnostics(static_cast<int>(slot));
+    char buffer[160];
+    std::snprintf(buffer, sizeof(buffer), "%d|%d|%d|%.3f|%.3f|%.3f",
+        d.valid ? 1 : 0, d.success ? 1 : 0, d.cacheHit ? 1 : 0,
+        d.loadMs, d.parseMs, d.swapWaitMs);
+    return env->NewStringUTF(buffer);
 }
 
 JNIEXPORT jboolean JNICALL
