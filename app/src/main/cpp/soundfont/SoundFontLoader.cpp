@@ -47,6 +47,14 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     tsf* loaded = tsf_load_filename(filePath.c_str());
     if (!loaded) return false;
 
+    // Reserva toda a polifonia durante a carga, nunca no callback de áudio.
+    // Com maxVoiceNum fixo, TinySoundFont rouba vozes em release em vez de realocar.
+    constexpr int kSoundFontVoicesPerLayer = 32;
+    if (!tsf_set_max_voices(loaded, kSoundFontVoicesPerLayer)) {
+        tsf_close(loaded);
+        return false;
+    }
+
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED,
         sampleRate > 0.0f ? sampleRate : 48000.0f, 0.0f);
     tsf_set_release_time(loaded, releaseTimeSeconds_.load(std::memory_order_relaxed));
