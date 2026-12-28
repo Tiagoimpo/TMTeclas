@@ -19,26 +19,30 @@ public:
     ~SoundFontLoader();
 
     SoundFontInfo inspectFile(const std::string& filePath);
+    // A preparação do SF2 ocorre fora do callback. A troca do ponteiro é atômica;
+    // a liberação do banco anterior espera leitores terminarem no thread chamador.
     bool loadSoundFont(const std::string& filePath, float sampleRate);
     void unload();
     bool isLoaded() const;
 
-    void setPreset(int bank, int preset);
-    void setSustain(bool down);
-    void setPitchBend(int value14);
-    void setReleaseTime(float seconds);
-    void noteOn(int midiNote, float velocity);
-    void noteOff(int midiNote);
-    void renderSamples(float* stereoBuffer, int numFrames);
+    // Após a publicação do SF2, estes métodos são chamados somente pelo thread de áudio.
+    void setPreset(int bank, int preset) noexcept;
+    void setSustain(bool down) noexcept;
+    void setPitchBend(int value14) noexcept;
+    void setReleaseTime(float seconds) noexcept;
+    void noteOn(int midiNote, float velocity) noexcept;
+    void noteOff(int midiNote) noexcept;
+    void renderSamples(float* stereoBuffer, int numFrames) noexcept;
 
 private:
-    mutable std::mutex mutex_;
+    mutable std::mutex writerMutex_; // Exclusivo para load/unload fora do callback.
+    std::atomic<tsf*> tsf_{nullptr};
+    std::atomic<uint32_t> renderReaders_{0};
     std::atomic<bool> loaded_{false};
-    tsf* tsf_ = nullptr;
     std::string loadedPath_;
-    bool sustainDown_ = false;
-    int pitchBend_ = 8192;
-    float releaseTimeSeconds_ = 0.0f;
+    std::atomic<bool> sustainDown_{false};
+    std::atomic<int> pitchBend_{8192};
+    std::atomic<float> releaseTimeSeconds_{0.0f};
 };
 
 } // namespace tmt::sf
