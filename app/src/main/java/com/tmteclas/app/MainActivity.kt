@@ -41,9 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.tmteclas.app.arranger.ArrangerTrack
 import com.tmteclas.app.arranger.ArrangerTrackSettings
@@ -299,6 +304,9 @@ class MainActivity : ComponentActivity() {
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
+                val toneLoadJobs = remember { mutableMapOf<Int, Job>() }
+                val toneLoadMutexes = remember { List(8) { Mutex() } }
+                val toneLoadGenerations = remember { IntArray(8) }
 
                 val arrangerPrefs = remember(context) { context.getSharedPreferences("tmteclas_arranger", android.content.Context.MODE_PRIVATE) }
                 val chordDetector = remember { IntelligentChordDetector() }
@@ -370,87 +378,86 @@ class MainActivity : ComponentActivity() {
                     toneLibrary.addAll(SoundBankLoader.loadSavedTones(context))
                     midiRules.clear()
                     midiRules.addAll(SoundBankLoader.loadMidiMappings(context))
-
-                    safeAudio { AudioBridge.nativeStartEngine() }
-                    safeAudio { AudioBridge.nativeSetMasterVolume(masterVolume) }
-                    for (layer in layers) {
-                        safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, layer.isEnabled) }
-                        safeAudio { AudioBridge.nativeSetLayerVolume(layer.index, layer.volume) }
-                        safeAudio { AudioBridge.nativeSetLayerPan(layer.index, layer.pan) }
-                        safeAudio { AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones) }
-                        if (layer.soundPath.isBlank()) {
-                            safeAudio { AudioBridge.nativeSetLayerSoundPath(layer.index, "") }
-                        } else {
-                            val restored = runCatching {
-                                AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath)
-                            }.getOrDefault(false)
-                            if (restored) {
-                                if (layer.presetBank >= 0 && layer.presetProgram >= 0) {
-                                    safeAudio { AudioBridge.nativeSetLayerBankPreset(layer.index, layer.presetBank, layer.presetProgram) }
-                                }
-                            } else {
-                                android.util.Log.e("TMTECLAS_SF2", "Falha ao restaurar SF2 do SLOT ${layer.index + 1}: ${layer.soundPath}")
-                                layers[layer.index] = layer.copy(
-                                    soundName = "",
-                                    soundPath = "",
-                                    presetBank = -1,
-                                    presetProgram = -1
-                                )
+                    val failedRestoreSlots = withContext(Dispatchers.IO) {
+                        AudioBridge.nativeStartEngine()
+                        AudioBridge.nativeSetMasterVolume(masterVolume)
+                        buildList {
+                            for (layer in layers.toList()) {
+                                AudioBridge.nativeSetLayerEnabled(layer.index, layer.isEnabled)
+                                AudioBridge.nativeSetLayerVolume(layer.index, layer.volume)
+                                AudioBridge.nativeSetLayerPan(layer.index, layer.pan)
+                                AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones)
+                                val restored = layer.soundPath.isBlank() || AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath)
+                                if (restored && layer.soundPath.isNotBlank() && layer.presetBank >= 0 && layer.presetProgram >= 0) {
+                                    AudioBridge.nativeSetLayerBankPreset(layer.index, layer.presetBank, layer.presetProgram)
+                                } else if (!restored) add(layer.index)
                             }
                         }
+                    }
+                    failedRestoreSlots.forEach { index ->
+                        val layer = layers[index]
+                        android.util.Log.e("TMTECLAS_SF2", "Falha ao restaurar SF2 do CH ${index + 1}: ${layer.soundPath}")
+                        layers[index] = layer.copy(soundName = "", soundPath = "", presetBank = -1, presetProgram = -1)
                     }
                 }
 
                 fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
+                    val generation = ++toneLoadGenerations[slotIndex]
+                    toneLoadJobs[slotIndex]?.cancel()
+                    val previous = layers[slotIndex]
                     if (tone == null) {
-                        safeAudio { AudioBridge.nativeSetLayerSoundPath(slotIndex, "") }
-                        layers[slotIndex] = layers[slotIndex].copy(
-                            soundName = "",
-                            soundPath = "",
-                            presetBank = -1,
-                            presetProgram = -1
-                        )
+                        layers[slotIndex] = previous.copy(soundName = "Limpando CH ${slotIndex + 1}…")
+                        toneLoadJobs[slotIndex] = scope.launch {
+                            val cleared = withContext(Dispatchers.IO) {
+                                toneLoadMutexes[slotIndex].withLock {
+                                    currentCoroutineContext().ensureActive()
+                                    AudioBridge.nativeSetLayerSoundPath(slotIndex, "")
+                                }
+                            }
+                            if (generation != toneLoadGenerations[slotIndex]) return@launch
+                            layers[slotIndex] = if (cleared) previous.copy(soundName = "", soundPath = "", presetBank = -1, presetProgram = -1) else previous
+                        }
                         return
                     }
                     if (!tone.format.startsWith("SF2", ignoreCase = true)) {
-                        importProgress = ImportProgressState(
-                            isImporting = false,
-                            currentLabel = tone.displayName,
-                            statusSummary = "Arquivo salvo na biblioteca, mas este formato não pode ser reproduzido pelo motor SF2."
-                        )
+                        importProgress = ImportProgressState(isImporting = false, currentLabel = "CH ${slotIndex + 1}",
+                            statusSummary = "Este formato está salvo na biblioteca, mas não pode ser reproduzido pelo motor SF2.")
                         return
                     }
-                    val loaded = runCatching {
-                        AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
-                    }.getOrDefault(false)
-                    if (!loaded) {
-                        importProgress = ImportProgressState(
-                            isImporting = false,
-                            currentLabel = tone.displayName,
-                            statusSummary = "Falha ao carregar o SF2 no motor de áudio. O timbre não foi atribuído ao SLOT."
-                        )
-                        android.util.Log.e("TMTECLAS_SF2", "Falha ao carregar SF2: ${tone.internalPath}")
-                        return
+                    layers[slotIndex] = previous.copy(soundName = "Carregando CH ${slotIndex + 1} • ${tone.displayName}")
+                    importProgress = ImportProgressState(isImporting = true, currentLabel = "CH ${slotIndex + 1}",
+                        statusSummary = "Preparando ${tone.displayName} em segundo plano…")
+                    toneLoadJobs[slotIndex] = scope.launch {
+                        val loaded = runCatching {
+                            withContext(Dispatchers.IO) {
+                                toneLoadMutexes[slotIndex].withLock {
+                                    currentCoroutineContext().ensureActive()
+                                    val ok = AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
+                                    if (ok && tone.bank >= 0 && tone.program >= 0) AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)
+                                    ok
+                                }
+                            }
+                        }.getOrElse { error ->
+                            if (error !is kotlinx.coroutines.CancellationException) {
+                                AudioBridgeGuard.lastError = "CH ${slotIndex + 1}: ${error.message ?: "falha ao carregar SF2"}"
+                                android.util.Log.e("TMTECLAS_SF2", "Falha ao carregar SF2 no CH ${slotIndex + 1}", error)
+                            }
+                            false
+                        }
+                        if (!isActive || generation != toneLoadGenerations[slotIndex]) return@launch
+                        if (!loaded) {
+                            layers[slotIndex] = previous
+                            importProgress = ImportProgressState(isImporting = false, currentLabel = "CH ${slotIndex + 1}",
+                                statusSummary = "Falha ao carregar ${tone.displayName}. O timbre anterior foi mantido.")
+                            return@launch
+                        }
+                        layers[slotIndex] = previous.copy(soundName = "${tone.displayName} (${tone.format})",
+                            soundPath = tone.internalPath, presetBank = tone.bank, presetProgram = tone.program)
+                        importProgress = ImportProgressState(isImporting = false, totalFound = 1, processedCount = 1,
+                            currentLabel = "CH ${slotIndex + 1}", statusSummary = "${tone.displayName} carregado no CH ${slotIndex + 1}.")
                     }
-                    layers[slotIndex] = layers[slotIndex].copy(
-                        soundName = "${tone.displayName} (${tone.format})",
-                        soundPath = tone.internalPath,
-                        presetBank = tone.bank,
-                        presetProgram = tone.program
-                    )
-                    if (tone.bank >= 0 && tone.program >= 0) {
-                        safeAudio { AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program) }
-                    }
-                    importProgress = ImportProgressState(
-                        isImporting = false,
-                        totalFound = 1,
-                        processedCount = 1,
-                        currentLabel = tone.displayName,
-                        statusSummary = "SF2 carregado no SLOT ${slotIndex + 1}."
-                    )
                 }
-
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
                     val norm = (value0To127 / 127f).coerceIn(0f, 1f)
                     val sIdx = rule.slotIndex.coerceIn(0, 7)

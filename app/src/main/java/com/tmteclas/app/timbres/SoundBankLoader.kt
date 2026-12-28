@@ -25,7 +25,8 @@ data class ImportedToneItem(
     val program: Int = -1,
     val sourceName: String = "",
     val contentSha256: String = "",
-    val cachedPresets: List<String> = emptyList()
+    val cachedPresets: List<String> = emptyList(),
+    val presetsCached: Boolean = false
 )
 
 data class ImportProgressState(
@@ -115,7 +116,8 @@ object SoundBankLoader {
                                 status = "OK",
                                 sizeBytes = file.length(),
                                 contentSha256 = obj.optString("contentSha256", ""),
-                                cachedPresets = obj.optJSONArray("cachedPresets")?.let { a -> (0 until a.length()).mapNotNull { n -> a.optString(n).takeIf { it.isNotBlank() } } } ?: emptyList()
+                                cachedPresets = obj.optJSONArray("cachedPresets")?.let { a -> (0 until a.length()).mapNotNull { n -> a.optString(n).takeIf { it.isNotBlank() } } } ?: emptyList(),
+                                presetsCached = obj.optBoolean("presetsCached", false)
                             )
                         )
                     }
@@ -123,11 +125,10 @@ object SoundBankLoader {
             } catch (_: Exception) {
             }
         }
-        // Sempre reconcilia o índice com os arquivos reais. Isso recupera SF2/WAV
-        // antigos quando o índice ficou incompleto após uma atualização do app.
+        // Reconcilia somente na migração/primeira execução; a leitura normal usa o cache.
         val root = getLibraryRoot(context)
-        // A biblioteca possui diretório próprio; não varrer todo o armazenamento a cada abertura.
-        val scanRoots = listOf(root)
+        val needsReconcile = !primaryIndex.exists()
+        val scanRoots = if (needsReconcile) listOf(root) else emptyList()
         val knownPaths = result.map { runCatching { File(it.internalPath).canonicalPath }.getOrDefault(it.internalPath) }.toMutableSet()
         scanRoots.forEach { scanRoot ->
             scanRoot.walkTopDown().filter { it.isFile && isSupportedToneFile(it.name) && it.length() > 0L }.forEach { file ->
@@ -149,8 +150,7 @@ object SoundBankLoader {
                 }
             }
         }
-        // Regrava índice saneado para que a próxima abertura já encontre tudo.
-        runCatching { saveTonesIndex(context, result) }
+        if (needsReconcile) runCatching { saveTonesIndex(context, result) }
         return result.sortedBy { "${it.folderPath}/${it.displayName}".lowercase(Locale.ROOT) }
     }
 
@@ -160,9 +160,10 @@ object SoundBankLoader {
         val expanded = sources.flatMapIndexed { index, source ->
             if (!source.internalPath.endsWith(".sf2", ignoreCase = true)) listOf(source)
             else {
-                val presets = source.cachedPresets.ifEmpty {
+                val presets = if (source.presetsCached || source.cachedPresets.isNotEmpty()) source.cachedPresets else {
                     runCatching { AudioBridge.nativeListSoundFontPresets(source.internalPath).toList() }.getOrDefault(emptyList()).also {
-                        if (it.isNotEmpty()) { sources[index] = source.copy(cachedPresets = it); changed = true }
+                        sources[index] = source.copy(cachedPresets = it, presetsCached = true)
+                        changed = true
                     }
                 }
                 presets.mapNotNull { entry ->
@@ -203,6 +204,7 @@ object SoundBankLoader {
                     put("sourceName", item.sourceName)
                     put("contentSha256", item.contentSha256)
                     put("cachedPresets", JSONArray(item.cachedPresets))
+                    put("presetsCached", item.presetsCached || item.cachedPresets.isNotEmpty())
                 }
             )
         }
@@ -294,7 +296,7 @@ object SoundBankLoader {
             id = destFile.absolutePath, displayName = destFile.nameWithoutExtension,
             folderPath = "Importados", internalPath = destFile.absolutePath,
             format = destFile.extension.uppercase(Locale.ROOT), status = "OK", sizeBytes = destFile.length(),
-            contentSha256 = digest, cachedPresets = presets
+            contentSha256 = digest, cachedPresets = presets, presetsCached = true
         )
         current.removeAll { it.internalPath == item.internalPath }
         current.add(item)
