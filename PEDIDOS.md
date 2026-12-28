@@ -1837,7 +1837,7 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Inspecionar logs do novo relatório no aparelho | 🟢 Dados recebidos | Relatório de 10 medições recebido em 28/12/2026; cache real, parse_ms e swap_wait_ms foram analisados. |
 | Repetir benchmark físico com os mesmos SF2 e sequência do Pedido 055 | 🟡 Parcial | Novo relatório recebido; sequência/arquivos não são idênticos ao baseline 055, então a comparação direta é limitada. |
 
-**Benchmark físico complementar recebido (28/12/2026):** Samsung SM-S938B · Android 17 · RAM livre aproximada: 1.531 MB · 10 medições. Nove seleções SF2 concluíram OK; uma seleção "Sinus / Base" falhou com "Formato não reproduzível", pois o fluxo atual de seleção aceita reprodução apenas de SF2 (arquivos WAV podem ser importados, mas a reprodução WAV não está implementada). Entre as nove seleções OK, mediana de TOTAL_MS **552,599 ms**, média **1.073,631 ms**, e 5/9 abaixo de 1 s. O parse representou praticamente todo o LOAD_CALL_MS nas cargas frias; SWAP_WAIT_MS foi 0,000 ms nas medições válidas. Maribumba já ativo no canal teve LOAD_CALL_MS de 0,001 ms, com diagnóstico nativo indisponível (-1.000).
+**Benchmark físico complementar recebido (28/12/2026):** Samsung SM-S938B · Android 17 · RAM livre aproximada: 1.531 MB · 10 medições. Nove seleções SF2 concluíram OK; uma seleção "Sinus / Base" falhou com "Formato não reproduzível" antes da chamada JNI, porque o item não passou pela verificação de formato SF2. O relatório não informa o formato exato desse item; arquivos WAV podem ser importados, mas a reprodução WAV não está implementada. Entre as nove seleções OK, mediana de TOTAL_MS **552,599 ms**, média **1.073,631 ms**, e 5/9 abaixo de 1 s. O parse representou praticamente todo o LOAD_CALL_MS nas cargas frias; SWAP_WAIT_MS foi 0,000 ms nas medições válidas. Maribumba já ativo no canal teve LOAD_CALL_MS de 0,001 ms, com diagnóstico nativo indisponível (-1.000).
 
 | Nº | Timbre | Cache | Parse ms | Swap wait ms | Load call ms | Total ms | Resultado |
 |---:|---|---|---:|---:|---:|---:|---|
@@ -1863,5 +1863,5 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Confirmar build Android verde | ⬜ Aguardando GitHub Actions | Não marcar como compilado até workflow concluído com sucesso. |
 | Repetir sequência Black Upright → Cordas Tchambe → Black Upright e verificar HIT (LRU nativo) | ⬜ Pendente | A segunda seleção de Black Upright deve demonstrar o hit se a transição anterior já tiver terminado. |
 | Validar áudio sem estalos, interrupções, ANR ou xruns | ⬜ Pendente | Teste físico necessário após instalar a versão compilada. |
-| Definir tratamento de timbres WAV / "Sinus / Base" | ⬜ Pendente | Seleção atual recusa formatos diferentes de SF2; WAV é importável, mas o motor não o reproduz. Tratar em pedido separado sem mascarar a limitação. |
+| Definir tratamento de timbres WAV / "Sinus / Base" | ⬜ Pendente | Seleção atual recusa formatos diferentes de SF2; o relatório não identifica o formato exato de Sinus / Base. WAV é importável, mas o motor não o reproduz. Tratar em pedido separado sem mascarar a limitação. |
 
