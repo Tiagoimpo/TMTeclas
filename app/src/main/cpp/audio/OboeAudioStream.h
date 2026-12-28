@@ -66,6 +66,7 @@ public:
     bool loadSoundFontSlot(int slotIndex, const std::string& path);
     void setPreset(int bank, int preset, int layer = 0);
     bool isSoundFontLoaded() const;
+    bool isSoundFontLoaded(int slotIndex) const;
 
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream* audioStream,
