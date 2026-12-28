@@ -1912,3 +1912,11 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Teste físico no Samsung SM-S938B / Android 17 | ⬜ Pendente | Testar acordes densos, camadas, sustain, troca de timbre com pedal pressionado, 8 PARTS simultâneas, estabilidade, latência e xruns. |
 
 **Regra de implementação:** 512 representa o teto global desejado para as 8 PARTS, com distribuição adaptativa. Não multiplicar 512 por PART nem prometer 512 vozes efetivas sem telemetria e teste no aparelho. A troca de timbre deve ser adiada até a liberação do sustain, mantendo as notas antigas no timbre de origem.
+
+**Auditoria técnica adicional (28/12/2026):**
+- GitHub Actions #998 aprovado (run ID 52403799683; commit 15484f3492a89d5346eaa08b7ab6dcdd46e00d2d). Esse resultado valida apenas a compilação do estado anterior, não os itens deste pedido.
+- TinySoundFont já expõe `tsf_active_voice_count(tsf*)` e retorna contagem de vozes internas por instância. Isso permite iniciar telemetria real por PART e total sem inferir polifonia pelo número de teclas MIDI. Próxima etapa: encapsular consulta com proteção de leitor e publicar métricas agregadas fora do callback.
+- `tsf_note_on` pode criar múltiplas vozes por nota conforme regiões do preset; limite de voz TSF não equivale a quantidade de notas MIDI.
+- A troca de SF2 atualmente publica o banco novo imediatamente e mantém o anterior apenas por fade curto de cerca de 12 ms. Isso não atende ao sustain solicitado. A solução precisa manter a instância antiga viva enquanto o pedal estiver pressionado, encaminhar Note Off/CC64 corretamente e só ativar o banco pendente após Sustain OFF, sem liberar ponteiros usados pelo render thread.
+- A alteração do orçamento global depende de telemetria e coordenação entre as instâncias; não basta aumentar `kSoundFontVoiceLimits` para 512 em cada PART.
+
