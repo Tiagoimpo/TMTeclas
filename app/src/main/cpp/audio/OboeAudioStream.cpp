@@ -372,10 +372,10 @@ int OboeAudioStream::getActiveVoiceCount() {
 
 bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) {
     if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return false;
-    registry_.registerPath(slotIndex, path);
     auto& loader = sfLoaders_[static_cast<size_t>(slotIndex)];
     if (path.empty()) {
         loader.unload();
+        registry_.registerPath(slotIndex, "");
         return true;
     }
     float sr = static_cast<float>(core_.getSampleRate());
@@ -384,9 +384,14 @@ bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) 
     }
     const bool ok = loader.loadSoundFont(path, sr);
     if (!ok) {
+        // Não manter caminho inválido nem um timbre antigo associado à nova seleção.
+        loader.unload();
+        registry_.registerPath(slotIndex, "");
         LOGE("Falha ao carregar SoundFont em '%s'", path.c_str());
+        return false;
     }
-    return ok;
+    registry_.registerPath(slotIndex, path);
+    return true;
 }
 
 void OboeAudioStream::setPreset(int bank, int preset, int layer) {
