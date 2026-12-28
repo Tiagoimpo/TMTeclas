@@ -1834,5 +1834,34 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Incluir cache LRU real, parse_ms e swap_wait_ms no relatório copiado do benchmark | 🟡 Implementado no código; aguardando build | Colunas novas; valor -1.000 indica dado indisponível ou timbre já ativo. |
 | Corrigir semântica de swap_wait_ms para medir somente a espera dos leitores de renderização | 🟡 Implementado no código; aguardando build | Medição encerrada imediatamente após o contador renderReaders_ zerar, antes da limpeza/LRU. |
 | Build Android verde | 🟢 Build #983 verde | Debug APK, publicação e upload do artefato concluídos com sucesso. |
-| Inspecionar logs do novo relatório no aparelho | ⬜ Pendente | Conferir cache_hit, parse_ms e swap_wait_ms antes de iniciar otimização. |
-| Repetir benchmark físico com os mesmos SF2 e sequência do Pedido 055 | ⬜ Pendente | Comparar carga fria, hit LRU e tempos de parse/swap. |
+| Inspecionar logs do novo relatório no aparelho | 🟢 Dados recebidos | Relatório de 10 medições recebido em 28/12/2026; cache real, parse_ms e swap_wait_ms foram analisados. |
+| Repetir benchmark físico com os mesmos SF2 e sequência do Pedido 055 | 🟡 Parcial | Novo relatório recebido; sequência/arquivos não são idênticos ao baseline 055, então a comparação direta é limitada. |
+
+**Benchmark físico complementar recebido (28/12/2026):** Samsung SM-S938B · Android 17 · RAM livre aproximada: 1.531 MB · 10 medições. Nove seleções SF2 concluíram OK; uma seleção "Sinus / Base" falhou com "Formato não reproduzível", pois o fluxo atual de seleção aceita reprodução apenas de SF2 (arquivos WAV podem ser importados, mas a reprodução WAV não está implementada). Entre as nove seleções OK, mediana de TOTAL_MS **552,599 ms**, média **1.073,631 ms**, e 5/9 abaixo de 1 s. O parse representou praticamente todo o LOAD_CALL_MS nas cargas frias; SWAP_WAIT_MS foi 0,000 ms nas medições válidas. Maribumba já ativo no canal teve LOAD_CALL_MS de 0,001 ms, com diagnóstico nativo indisponível (-1.000).
+
+| Nº | Timbre | Cache | Parse ms | Swap wait ms | Load call ms | Total ms | Resultado |
+|---:|---|---|---:|---:|---:|---:|---|
+| 1 | Sinus / Base | N/D | -1,000 | -1,000 | 0,000 | 0,455 | Falha: formato não reproduzível |
+| 2 | AmbGuitarLirakeys | MISS | 497,948 | 0,000 | 498,157 | 504,688 | OK |
+| 3 | Black Upright | MISS | 1.111,492 | 0,000 | 1.111,637 | 1.114,962 | OK |
+| 4 | Cordas Tchambe | MISS | 549,368 | 0,000 | 549,503 | 552,599 | OK |
+| 5 | Black Upright | MISS | 1.084,112 | 0,000 | 1.279,624 | 1.282,449 | OK |
+| 6 | Amber Upright | MISS | 2.853,467 | 0,000 | 2.879,949 | 2.884,289 | OK |
+| 7 | Drums Yamaha | MISS | 15,745 | 0,000 | 69,047 | 74,152 | OK |
+| 8 | DX Rubba Roads | MISS | 3.076,130 | 0,000 | 3.102,371 | 3.107,558 | OK |
+| 9 | FM-Growth | MISS | 80,884 | 0,000 | 133,281 | 136,008 | OK |
+| 10 | Maribumba | HIT (já ativo) | -1,000 | -1,000 | 0,001 | 5,974 | OK |
+
+**Leitura técnica:** o parse é o gargalo dominante das cargas frias; não há evidência de espera relevante pelos leitores de renderização nesta amostra. Black Upright voltou a ser reportado como MISS após ter sido selecionado anteriormente. A inspeção do fluxo nativo mostrou que um SoundFont cuja transição terminou era promovido ao LRU somente depois da busca da seleção atual, provocando um parse redundante nessa revisita. RAM livre de 1.531 MB é menor que a amostra anterior (3.613 MB), mas não existe medição de pico por operação; não atribuir causalidade à RAM sem telemetria adicional.
+
+## Pedido 057 — Corrigir promoção tardia do cache LRU de SoundFonts (28/12/2026)
+
+| Item | Status | Evidência / observação |
+|---|---|---|
+| Promover bancos cuja transição já terminou antes de procurar o arquivo solicitado no LRU | 🟡 Implementado no código; aguardando build | Evita parse redundante quando o banco solicitado já está em finishedTransitionTsf_; commit b7172b0a8dda8003757a7ea345756308bd122140. |
+| Preservar segurança de ponteiros e transição de áudio durante a promoção | 🟡 Implementado no código; aguardando build | Promoção ocorre sob writerMutex_; aguarda renderReaders_ zerar antes de reutilizar/liberar a instância concluída. |
+| Confirmar build Android verde | ⬜ Aguardando GitHub Actions | Não marcar como compilado até workflow concluído com sucesso. |
+| Repetir sequência Black Upright → Cordas Tchambe → Black Upright e verificar HIT (LRU nativo) | ⬜ Pendente | A segunda seleção de Black Upright deve demonstrar o hit se a transição anterior já tiver terminado. |
+| Validar áudio sem estalos, interrupções, ANR ou xruns | ⬜ Pendente | Teste físico necessário após instalar a versão compilada. |
+| Definir tratamento de timbres WAV / "Sinus / Base" | ⬜ Pendente | Seleção atual recusa formatos diferentes de SF2; WAV é importável, mas o motor não o reproduz. Tratar em pedido separado sem mascarar a limitação. |
+
