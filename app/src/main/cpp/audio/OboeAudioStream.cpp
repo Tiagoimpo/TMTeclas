@@ -403,14 +403,19 @@ bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) 
     return true;
 }
 
-void OboeAudioStream::setPreset(int bank, int preset, int layer) {
-    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+bool OboeAudioStream::setPreset(int bank, int preset, int layer) {
+    if (layer < 0 || layer >= tmt::core::kMaxLayers || bank < 0 || bank > 65535 || preset < 0 || preset > 127) return false;
     AudioCommand command;
     command.type = CommandType::Preset;
     command.layer = layer;
-    command.note = std::max(0, preset);
-    command.data = std::max(0, bank);
-    enqueueCommand(command);
+    command.note = preset;
+    command.data = bank;
+    return enqueueCommand(command);
+}
+
+tmt::sf::SoundFontPresetDiagnostics OboeAudioStream::layerPresetDiagnostics(int slotIndex) const noexcept {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return {};
+    return sfLoaders_[static_cast<size_t>(slotIndex)].presetDiagnostics();
 }
 
 tmt::sf::SoundFontLoadDiagnostics OboeAudioStream::soundFontLoadDiagnostics(int slotIndex) const {
@@ -514,9 +519,12 @@ void OboeAudioStream::processPendingCommands() noexcept {
                 }
                 break;
             }
-            case CommandType::Preset:
+            case CommandType::Preset: {
+                // Failure is published atomically by SoundFontLoader; do not
+                // silently replace an unavailable Bank/Program with piano.
                 sfLoaders_[static_cast<size_t>(command.layer)].setPreset(command.data, command.note);
                 break;
+            }
             case CommandType::ReleaseTime:
                 sfLoaders_[static_cast<size_t>(command.layer)].setReleaseTime(command.value);
                 break;

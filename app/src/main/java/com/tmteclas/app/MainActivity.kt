@@ -95,7 +95,8 @@ object AudioBridge {
     external fun nativeSetLayerFxSend(slot: Int, send: Float)
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
-    external fun nativeSetLayerBankPreset(slot: Int, bank: Int, program: Int)
+    external fun nativeSetLayerBankPreset(slot: Int, bank: Int, program: Int): Boolean
+    external fun nativeGetLayerPresetDiagnostics(slot: Int): String
     external fun nativeListSoundFontPresets(path: String): Array<String>
     external fun nativeSetPitchBend(semitones: Float)
     external fun nativeSetLayerSoundPath(slot: Int, path: String): Boolean
@@ -297,6 +298,8 @@ class MainActivity : ComponentActivity() {
                 var availableMidiDevices by remember { mutableStateOf<List<MidiDeviceOption>>(emptyList()) }
                 var lastMidiSummary by remember { mutableStateOf("Aguardando tecla/fader/pedal...") }
                 var lastMidiEvent by remember { mutableStateOf<LastMidiEvent?>(null) }
+                var midiConnectedAtMs by remember { mutableStateOf(android.os.SystemClock.elapsedRealtime()) }
+                val lastLibraryPresetChangeAtMs = remember { LongArray(8) { android.os.SystemClock.elapsedRealtime() } }
 
                 var midiLearnArmed by remember { mutableStateOf(false) }
                 var showMidiLearnConfirm by remember { mutableStateOf(false) }
@@ -384,6 +387,7 @@ class MainActivity : ComponentActivity() {
                     toneLibrary.addAll(SoundBankLoader.loadSavedTones(context))
                     midiRules.clear()
                     midiRules.addAll(SoundBankLoader.loadMidiMappings(context))
+                    val failedRestorePresets = mutableListOf<Int>()
                     val failedRestoreSlots = withContext(Dispatchers.IO) {
                         AudioBridge.nativeStartEngine()
                         AudioBridge.nativeSetMasterVolume(masterVolume)
@@ -395,7 +399,24 @@ class MainActivity : ComponentActivity() {
                                 AudioBridge.nativeSetLayerTranspose(layer.index, layer.transposeSemitones)
                                 val restored = layer.soundPath.isBlank() || AudioBridge.nativeSetLayerSoundPath(layer.index, layer.soundPath)
                                 if (restored && layer.soundPath.isNotBlank() && layer.presetBank >= 0 && layer.presetProgram >= 0) {
-                                    AudioBridge.nativeSetLayerBankPreset(layer.index, layer.presetBank, layer.presetProgram)
+                                    val beforeRevision = AudioBridge.nativeGetLayerPresetDiagnostics(layer.index).split('|').getOrNull(5)?.toLongOrNull() ?: 0L
+                                    val queued = AudioBridge.nativeSetLayerBankPreset(layer.index, layer.presetBank, layer.presetProgram)
+                                    var confirmed = false
+                                    if (queued) {
+                                        for (attempt in 0 until 100) {
+                                            val state = AudioBridge.nativeGetLayerPresetDiagnostics(layer.index).split('|')
+                                            val revision = state.getOrNull(5)?.toLongOrNull() ?: 0L
+                                            if (revision > beforeRevision) {
+                                                confirmed = state.getOrNull(0)?.toIntOrNull() == layer.presetBank &&
+                                                    state.getOrNull(1)?.toIntOrNull() == layer.presetProgram &&
+                                                    state.getOrNull(2)?.toIntOrNull() == layer.presetBank &&
+                                                    state.getOrNull(3)?.toIntOrNull() == layer.presetProgram && state.getOrNull(4) == "1"
+                                                break
+                                            }
+                                            Thread.sleep(10)
+                                        }
+                                    }
+                                    if (!confirmed) failedRestorePresets.add(layer.index)
                                 } else if (!restored) add(layer.index)
                             }
                         }
@@ -405,6 +426,12 @@ class MainActivity : ComponentActivity() {
                         android.util.Log.e("TMTECLAS_SF2", "Falha ao restaurar SF2 do CH ${index + 1}: ${layer.soundPath}")
                         layers[index] = layer.copy(soundName = "", soundPath = "", presetBank = -1, presetProgram = -1)
                     }
+                    failedRestorePresets.forEach { index ->
+                        val layer = layers[index]
+                        val message = "TinySoundFont não restaurou B${layer.presetBank} P${layer.presetProgram} no CH ${index + 1}; verificar se o preset existe no SoundFont salvo."
+                        AudioBridgeGuard.lastError = message
+                        android.util.Log.e("TMTECLAS_SF2", message)
+                    }
                 }
 
                 fun elapsedMs(startNs: Long): Double =
@@ -412,6 +439,7 @@ class MainActivity : ComponentActivity() {
 
                 fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
+                    if (tone != null) lastLibraryPresetChangeAtMs[slotIndex] = android.os.SystemClock.elapsedRealtime()
                     val benchmarkId = ToneSelectionBenchmark.beginIfEnabled(
                         toneName = tone?.displayName ?: "Timbre interno",
                         fileBytes = tone?.sizeBytes ?: 0L,
@@ -483,8 +511,34 @@ class MainActivity : ComponentActivity() {
                                     }
                                     if (ok && tone.bank >= 0 && tone.program >= 0) {
                                         val presetStart = android.os.SystemClock.elapsedRealtimeNanos()
-                                        AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)
+                                        val beforeRevision = AudioBridge.nativeGetLayerPresetDiagnostics(slotIndex).split('|').getOrNull(5)?.toLongOrNull() ?: 0L
+                                        if (!AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)) {
+                                            throw IllegalStateException("Fila de áudio recusou Bank ${tone.bank} / Preset ${tone.program} no CH ${slotIndex + 1}")
+                                        }
+                                        var confirmed = false
+                                        var lastPresetState = "sem resposta do motor"
+                                        for (attempt in 0 until 100) {
+                                            currentCoroutineContext().ensureActive()
+                                            val state = AudioBridge.nativeGetLayerPresetDiagnostics(slotIndex).split('|')
+                                            lastPresetState = state.joinToString("|")
+                                            val revision = state.getOrNull(5)?.toLongOrNull() ?: 0L
+                                            if (revision > beforeRevision) {
+                                                confirmed = state.getOrNull(0)?.toIntOrNull() == tone.bank &&
+                                                    state.getOrNull(1)?.toIntOrNull() == tone.program &&
+                                                    state.getOrNull(2)?.toIntOrNull() == tone.bank &&
+                                                    state.getOrNull(3)?.toIntOrNull() == tone.program &&
+                                                    state.getOrNull(4) == "1"
+                                                break
+                                            }
+                                            delay(10)
+                                        }
                                         presetMs = elapsedMs(presetStart)
+                                        if (!confirmed) {
+                                            val errorMessage = "TinySoundFont não confirmou B${tone.bank} P${tone.program} no CH ${slotIndex + 1}; estado=$lastPresetState"
+                                            AudioBridgeGuard.lastError = errorMessage
+                                            android.util.Log.e("TMTECLAS_SF2", errorMessage)
+                                            throw IllegalStateException(errorMessage)
+                                        }
                                     }
                                     android.util.Log.i("TMTeclasSF2_BENCH", "CH ${slotIndex + 1} cache=${cacheStatus} cache_check_ms=${elapsedMs(cacheCheckStart)} kotlin_load_call_ms=${loadMs} native_parse_ms=${nativeParseMs} native_swap_wait_ms=${nativeSwapWaitMs} select_preset_ms=${presetMs}")
                                     ok
@@ -665,7 +719,12 @@ class MainActivity : ComponentActivity() {
                 val midiManager = remember {
                     MidiControllerManager(
                         context = context,
-                        onControllerStatusChange = { status -> midiStatus = status },
+                        onControllerStatusChange = { status ->
+                            midiStatus = status
+                            if (status.contains("conect", ignoreCase = true) && !status.contains("desconect", ignoreCase = true)) {
+                                midiConnectedAtMs = android.os.SystemClock.elapsedRealtime()
+                            }
+                        },
                         onMidiDevicesChange = { devices -> availableMidiDevices = devices },
                         onMidiControlChange = { cc, channel, value ->
                             val arrangerTrack = ArrangerTrack.entries.firstOrNull { it.midiChannel == channel }
@@ -738,9 +797,45 @@ class MainActivity : ComponentActivity() {
                             lastMidiSummary = "Timbre MIDI: Programa ${program + 1} • Banco $bank (Ch ${channel + 1})"
                             if (channel !in 0..7) return@MidiControllerManager
                             val midiSlot = channel
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            val isStartupDefaultProgram = bank == 0 && program == 0 &&
+                                (now - midiConnectedAtMs in 0..1500L || now - lastLibraryPresetChangeAtMs[midiSlot] in 0..1000L)
+                            if (isStartupDefaultProgram) {
+                                lastMidiSummary = "Program Change 0 inicial ignorado no CH ${midiSlot + 1}; preset local preservado"
+                                android.util.Log.i("TMTECLAS_MIDI", lastMidiSummary)
+                                return@MidiControllerManager
+                            }
                             val targetLayer = layers.getOrNull(midiSlot)
-                            if (targetLayer != null && targetLayer.isEnabled && targetLayer.soundPath.isNotBlank()) {
-                                safeAudio { AudioBridge.nativeSetLayerBankPreset(midiSlot, bank, program) }
+                            if (targetLayer != null && targetLayer.soundPath.isNotBlank()) {
+                                val beforeRevision = AudioBridge.nativeGetLayerPresetDiagnostics(midiSlot).split('|').getOrNull(5)?.toLongOrNull() ?: 0L
+                                if (!AudioBridge.nativeSetLayerBankPreset(midiSlot, bank, program)) {
+                                    val message = "Fila de áudio recusou MIDI Bank $bank / Program $program no CH ${midiSlot + 1}"
+                                    AudioBridgeGuard.lastError = message
+                                    android.util.Log.e("TMTECLAS_MIDI", message)
+                                } else scope.launch {
+                                    val applied = withContext(Dispatchers.IO) {
+                                        for (attempt in 0 until 100) {
+                                            val state = AudioBridge.nativeGetLayerPresetDiagnostics(midiSlot).split('|')
+                                            val revision = state.getOrNull(5)?.toLongOrNull() ?: 0L
+                                            if (revision > beforeRevision) {
+                                                return@withContext state.getOrNull(0)?.toIntOrNull() == bank &&
+                                                    state.getOrNull(1)?.toIntOrNull() == program &&
+                                                    state.getOrNull(2)?.toIntOrNull() == bank &&
+                                                    state.getOrNull(3)?.toIntOrNull() == program &&
+                                                    state.getOrNull(4) == "1"
+                                            }
+                                            delay(10)
+                                        }
+                                        false
+                                    }
+                                    if (applied) {
+                                        layers[midiSlot] = layers[midiSlot].copy(presetBank = bank, presetProgram = program)
+                                    } else {
+                                        val message = "TinySoundFont rejeitou MIDI Bank $bank / Program $program no CH ${midiSlot + 1}"
+                                        AudioBridgeGuard.lastError = message
+                                        android.util.Log.e("TMTECLAS_MIDI", message)
+                                    }
+                                }
                             }
                         },
                         onMidiPitchBend = { value14, channel ->

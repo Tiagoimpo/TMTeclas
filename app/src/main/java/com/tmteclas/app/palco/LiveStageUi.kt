@@ -1904,6 +1904,15 @@ private fun TmTimbresConfigSheet(
                                                         " • Pan=" + String.format(java.util.Locale.US, "%.3f", layer.pan) +
                                                         " • FX=N/D (send por canal não publicado)" +
                                                         " • Timbre=" + layer.soundName.ifBlank { "Sem timbre SF2 atribuído" })
+                                                    val presetState = runCatching { AudioBridge.nativeGetLayerPresetDiagnostics(layer.index).split('|') }.getOrDefault(emptyList())
+                                                    val requested = "B" + (presetState.getOrNull(0) ?: "N/D") + " P" + (presetState.getOrNull(1) ?: "N/D")
+                                                    val applied = "B" + (presetState.getOrNull(2) ?: "N/D") + " P" + (presetState.getOrNull(3) ?: "N/D")
+                                                    val presetStatus = when {
+                                                        presetState.getOrNull(0)?.toIntOrNull() == -1 -> "SEM PRESET SOLICITADO"
+                                                        presetState.getOrNull(4) == "1" -> "APLICADO"
+                                                        else -> "FALHA/NÃO CONFIRMADO"
+                                                    }
+                                                    appendLine("   TSF motor: solicitado $requested • efetivo $applied • $presetStatus")
                                                 }
                                                 appendLine()
                                                 appendLine("[BENCHMARK]")

@@ -2005,3 +2005,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Build Android verde e teste físico | ⬜ Pendente | Aguardar GitHub Actions para este commit. Depois validar com Launchkey MK4, alterações de Scene/SUPER KNOB e cliques de teste na biblioteca. |
 
 **Limites importantes:** o modelo LayerUiState não contém FX send por canal; o motor ainda não publica contagem de steals, XRunCount, burst size, teto global de polifonia nem estatísticas LRU. Esses itens permanecem pendentes e não podem ser declarados concluídos por este commit.
+
+
+## Pedido 065 — Corrigir seleção real de presets SoundFont no TinySoundFont (28/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Fazer as notas usarem o preset Bank/Program selecionado no canal TSF | 🟡 Implementação enviada | Corrigido o caminho de nota: antes chamava `tsf_note_on(..., preset_index=0)`, ignorando o preset selecionado no canal. Agora chama `tsf_channel_note_on(..., channel=0)`, que respeita `tsf_channel_set_bank_preset`. |
+| Validar Bank/Program e impedir fallback silencioso para piano | 🟡 Implementação enviada | O setter valida o retorno de `tsf_channel_set_bank_preset`, publica solicitado/efetivo/status/revisão e não substitui seleção inválida por preset 0. A fila de comandos também retorna falha de enfileiramento. |
+| Preservar preset selecionado ao recarregar/reutilizar SoundFont | 🟡 Implementação enviada | Antes de publicar a instância TSF carregada ou retirada do LRU, tenta restaurar o último Bank/Program efetivamente aplicado; seleção explícita posterior é confirmada pelo Kotlin. |
+| Sincronizar MIDI Program Change com o estado do canal | 🟡 Implementação enviada | Program Change recebido é aplicado no mesmo slot/canal, inclusive em layer MUTE; Kotlin aguarda confirmação nativa antes de atualizar os campos persistidos. PC B0/P0 espúrio nos primeiros 1,5 s após conexão MIDI ou 1 s após seleção local é ignorado para preservar o preset escolhido. Falhas são registradas em Logcat e AudioBridgeGuard. |
+| Mostrar Bank/Program solicitado e efetivo por canal no TM CONFIG | 🟡 Implementação enviada | O relatório consulta o snapshot nativo por CH 1–8 e imprime solicitado, efetivo e status do TSF. |
+| Build Android verde e validação de áudio | ⬜ Pendente | Aguardar GitHub Actions e testar fisicamente Basic Worship Nord: Shimmer_Pad B0 P6, Reverse 1_Pad B0 P5 e Efeitos 2_Pad B0 P4, além de troca MIDI e reinício. |
+
+**Arquivos previstos:** `SoundFontLoader.h/.cpp`, `OboeAudioStream.h/.cpp`, `jni_bridge.cpp`, `MainActivity.kt`, `LiveStageUi.kt` e este `PEDIDOS.md`.

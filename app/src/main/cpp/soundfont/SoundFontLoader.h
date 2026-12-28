@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstdint>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -25,6 +26,15 @@ struct SoundFontLoadDiagnostics {
     double swapWaitMs = 0.0;
 };
 
+struct SoundFontPresetDiagnostics {
+    int requestedBank = -1;
+    int requestedPreset = -1;
+    int appliedBank = -1;
+    int appliedPreset = -1;
+    bool success = false;
+    uint64_t revision = 0;
+};
+
 class SoundFontLoader {
 public:
     ~SoundFontLoader();
@@ -38,9 +48,10 @@ public:
     bool isLoaded() const;
     // Snapshot atualizado no thread de render; leitura segura fora do callback.
     int activeVoiceCount() const noexcept;
+    SoundFontPresetDiagnostics presetDiagnostics() const noexcept;
 
     // Após a publicação do SF2, estes métodos são chamados somente pelo thread de áudio.
-    void setPreset(int bank, int preset) noexcept;
+    bool setPreset(int bank, int preset) noexcept;
     void setSustain(bool down) noexcept;
     void setPitchBend(int value14) noexcept;
     void setReleaseTime(float seconds) noexcept;
@@ -59,6 +70,12 @@ private:
     std::atomic<uint32_t> renderReaders_{0};
     std::atomic<bool> loaded_{false};
     std::atomic<int> activeVoiceCount_{0};
+    std::atomic<int> requestedPresetBank_{-1};
+    std::atomic<int> requestedPresetNumber_{-1};
+    std::atomic<int> appliedPresetBank_{-1};
+    std::atomic<int> appliedPresetNumber_{-1};
+    std::atomic<bool> presetApplySuccess_{false};
+    std::atomic<uint64_t> presetRevision_{0};
     struct CachedBank { std::string path; tsf* bank = nullptr; };
     std::vector<CachedBank> bankCache_; // LRU por canal; somente writerMutex_ acessa.
     static constexpr size_t kMaxCachedBanks = 2;

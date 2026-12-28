@@ -308,11 +308,12 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerTranspose(
     gAudio.setLayerTranspose(static_cast<int>(slot), static_cast<int>(semitones));
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetLayerBankPreset(
     JNIEnv* /*env*/, jobject /*thiz*/, jint slot, jint bank, jint program
 ) {
-    gAudio.setPreset(static_cast<int>(bank), static_cast<int>(program), static_cast<int>(slot));
+    return gAudio.setPreset(static_cast<int>(bank), static_cast<int>(program), static_cast<int>(slot))
+        ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
@@ -338,6 +339,19 @@ Java_com_tmteclas_app_AudioBridge_nativeIsLayerSoundFontLoaded(
 ) {
     if (slot < 0 || slot >= tmt::core::kMaxLayers) return JNI_FALSE;
     return gAudio.isSoundFontLoaded(static_cast<int>(slot)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeGetLayerPresetDiagnostics(
+    JNIEnv* env, jobject /*thiz*/, jint slot
+) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return env->NewStringUTF("-1|-1|-1|-1|0|0");
+    const auto d = gAudio.layerPresetDiagnostics(static_cast<int>(slot));
+    char buffer[128];
+    std::snprintf(buffer, sizeof(buffer), "%d|%d|%d|%d|%d|%llu",
+        d.requestedBank, d.requestedPreset, d.appliedBank, d.appliedPreset,
+        d.success ? 1 : 0, static_cast<unsigned long long>(d.revision));
+    return env->NewStringUTF(buffer);
 }
 
 JNIEXPORT jint JNICALL

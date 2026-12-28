@@ -198,6 +198,18 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     if (sustainDown_.load(std::memory_order_relaxed)) tsf_channel_midi_control(loaded, 0, 64, 127);
     tsf_channel_set_pitchrange(loaded, 0, 2.0f);
     tsf_channel_set_pitchwheel(loaded, 0, pitchBend_.load(std::memory_order_relaxed));
+    // tsf_reset()/new loads reset channel 0 to bank 0/program 0. Restore the
+    // last successfully applied selection before publishing this instance.
+    const int restoreBank = appliedPresetBank_.load(std::memory_order_acquire);
+    const int restorePreset = appliedPresetNumber_.load(std::memory_order_acquire);
+    if (restoreBank >= 0 && restorePreset >= 0) {
+        const bool restored = tsf_channel_set_bank_preset(loaded, 0, restoreBank, restorePreset) != 0;
+        presetApplySuccess_.store(restored, std::memory_order_release);
+        if (!restored) {
+            appliedPresetBank_.store(-1, std::memory_order_release);
+            appliedPresetNumber_.store(-1, std::memory_order_release);
+        }
+    }
 
     tsf* previous = tsf_.exchange(loaded, std::memory_order_seq_cst);
     tsf* previousTransition = transitionTsf_.exchange(previous, std::memory_order_seq_cst);
@@ -281,6 +293,12 @@ void SoundFontLoader::unload() {
     transitionTotalFrames_.store(0, std::memory_order_release);
     loaded_.store(false, std::memory_order_release);
     activeVoiceCount_.store(0, std::memory_order_release);
+    requestedPresetBank_.store(-1, std::memory_order_release);
+    requestedPresetNumber_.store(-1, std::memory_order_release);
+    appliedPresetBank_.store(-1, std::memory_order_release);
+    appliedPresetNumber_.store(-1, std::memory_order_release);
+    presetApplySuccess_.store(false, std::memory_order_release);
+    presetRevision_.fetch_add(1, std::memory_order_acq_rel);
     loadedPath_.clear(); transitionPath_.clear(); finishedTransitionPath_.clear();
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
 #if TM_HAS_TSF
@@ -307,15 +325,39 @@ int SoundFontLoader::activeVoiceCount() const noexcept {
     return activeVoiceCount_.load(std::memory_order_acquire);
 }
 
-void SoundFontLoader::setPreset(int bank, int preset) noexcept {
+SoundFontPresetDiagnostics SoundFontLoader::presetDiagnostics() const noexcept {
+    SoundFontPresetDiagnostics state;
+    state.requestedBank = requestedPresetBank_.load(std::memory_order_acquire);
+    state.requestedPreset = requestedPresetNumber_.load(std::memory_order_acquire);
+    state.appliedBank = appliedPresetBank_.load(std::memory_order_acquire);
+    state.appliedPreset = appliedPresetNumber_.load(std::memory_order_acquire);
+    state.success = presetApplySuccess_.load(std::memory_order_acquire);
+    state.revision = presetRevision_.load(std::memory_order_acquire);
+    return state;
+}
+
+bool SoundFontLoader::setPreset(int bank, int preset) noexcept {
+    requestedPresetBank_.store(bank, std::memory_order_relaxed);
+    requestedPresetNumber_.store(preset, std::memory_order_relaxed);
+    presetApplySuccess_.store(false, std::memory_order_relaxed);
+    bool applied = false;
 #if TM_HAS_TSF
     renderReaders_.fetch_add(1, std::memory_order_seq_cst);
     tsf* current = tsf_.load(std::memory_order_seq_cst);
-    if (current) tsf_channel_set_bank_preset(current, 0, bank, preset);
+    if (current && bank >= 0 && preset >= 0) {
+        applied = tsf_channel_set_bank_preset(current, 0, bank, preset) != 0;
+    }
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
     (void)bank; (void)preset;
 #endif
+    if (applied) {
+        appliedPresetBank_.store(bank, std::memory_order_relaxed);
+        appliedPresetNumber_.store(preset, std::memory_order_relaxed);
+    }
+    presetApplySuccess_.store(applied, std::memory_order_release);
+    presetRevision_.fetch_add(1, std::memory_order_acq_rel);
+    return applied;
 }
 
 void SoundFontLoader::setPitchBend(int value14) noexcept {
@@ -360,7 +402,10 @@ void SoundFontLoader::noteOn(int midiNote, float velocity) noexcept {
 #if TM_HAS_TSF
     renderReaders_.fetch_add(1, std::memory_order_seq_cst);
     tsf* current = tsf_.load(std::memory_order_seq_cst);
-    if (current && midiNote >= 0 && midiNote <= 127) tsf_note_on(current, 0, midiNote, velocity);
+    // Use the channel preset selected by tsf_channel_set_bank_preset().
+    // tsf_note_on(current, 0, ...) hard-coded preset index 0 and ignored the
+    // selected Bank/Program, making every library item sound like piano.
+    if (current && midiNote >= 0 && midiNote <= 127) tsf_channel_note_on(current, 0, midiNote, velocity);
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
     (void)midiNote; (void)velocity;
