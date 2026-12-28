@@ -114,25 +114,24 @@ bool OboeAudioStream::openStreamLocked() {
 }
 
 void OboeAudioStream::closeStreamLocked(bool unloadSoundFonts) {
-    running_.store(false);
+    running_.store(false, std::memory_order_release);
     actualSampleRate_.store(0, std::memory_order_release);
     actualBufferSizeInFrames_.store(0, std::memory_order_release);
     actualSharingMode_.store(-1, std::memory_order_release);
-    voices_.allNotesOff();
 
-    // Solta as notas SoundFont antes da troca, sem perder o estado do pedal.
+    // Primeiro encerra o callback; só depois toca no estado exclusivo do áudio.
+    if (stream_ != nullptr) {
+        stream_->stop();
+        stream_->close();
+        stream_.reset();
+    }
+    voices_.allNotesOff();
     for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
         const size_t index = static_cast<size_t>(layer);
         const bool sustainWasDown = layerSustainDown_[index].load(std::memory_order_relaxed);
         sfLoaders_[index].setSustain(false);
         for (int note = 0; note < 128; ++note) sfLoaders_[index].noteOff(note);
         sfLoaders_[index].setSustain(sustainWasDown);
-    }
-
-    if (stream_ != nullptr) {
-        stream_->stop();
-        stream_->close();
-        stream_.reset();
     }
     if (unloadSoundFonts) {
         for (auto& loader : sfLoaders_) loader.unload();
@@ -189,37 +188,39 @@ float OboeAudioStream::getMasterVolume() const {
 }
 
 void OboeAudioStream::setPitchBend(float semitones) {
-    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
-        setLayerPitchBend(layer, semitones);
-    }
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) setLayerPitchBend(layer, semitones);
 }
 
 void OboeAudioStream::setSustain(bool down) {
-    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
-        setLayerSustain(layer, down);
-    }
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) setLayerSustain(layer, down);
 }
 
 void OboeAudioStream::setLayerPitchBend(int layer, float semitones) {
     if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
-    const float normalized = std::max(-2.0f, std::min(2.0f, semitones));
-    layerPitchBend_[static_cast<size_t>(layer)].store(normalized, std::memory_order_relaxed);
-    const int wheel = static_cast<int>(std::lround(8192.0f + (normalized / 2.0f) * 8192.0f));
-    sfLoaders_[static_cast<size_t>(layer)].setPitchBend(wheel);
+    AudioCommand command;
+    command.type = CommandType::PitchBend;
+    command.layer = layer;
+    command.value = std::clamp(semitones, -2.0f, 2.0f);
+    enqueueCommand(command);
 }
 
 void OboeAudioStream::setSecondKeyboardRelease(float seconds) {
-    const float normalized = seconds <= 0.0f ? 0.0f : std::max(0.05f, std::min(5.0f, seconds));
+    const float normalized = seconds <= 0.0f ? 0.0f : std::clamp(seconds, 0.05f, 5.0f);
     secondKeyboardReleaseSeconds_.store(normalized > 0.0f ? normalized : 0.045f, std::memory_order_relaxed);
-    // O loader é independente por layer; nunca propagar aos SOM 01–08 ou preview.
-    sfLoaders_[8].setReleaseTime(normalized);
+    AudioCommand command;
+    command.type = CommandType::ReleaseTime;
+    command.layer = 8;
+    command.value = normalized;
+    enqueueCommand(command);
 }
 
 void OboeAudioStream::setLayerSustain(int layer, bool down) {
     if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
-    layerSustainDown_[static_cast<size_t>(layer)].store(down, std::memory_order_relaxed);
-    sfLoaders_[static_cast<size_t>(layer)].setSustain(down);
-    if (!down) voices_.releaseSustainedNotes(layer);
+    AudioCommand command;
+    command.type = CommandType::Sustain;
+    command.layer = layer;
+    command.data = down ? 1 : 0;
+    enqueueCommand(command);
 }
 
 void OboeAudioStream::setReverbMix(float mix) {
@@ -318,36 +319,22 @@ void OboeAudioStream::renderDrumFallback(float* stereoOut, int frames, float sam
 }
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
-    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
-    const auto config = core_.getLayerConfig(layer);
-    if (!config.enabled) return;
-
-    // Bateria interna sem SF2: sons percussivos sintetizados, independentes dos canais principais.
-    if (layer == tmt::core::kDrumsArrangerLayer &&
-        !sfLoaders_[static_cast<size_t>(layer)].isLoaded()) {
-        triggerDrum(midiNote, velocity);
-        return;
-    }
-
-    const int soundingNote = midiNote + config.transpose;
-    voices_.noteOn(midiNote, velocity, layer, soundingNote);
-    sfLoaders_[static_cast<size_t>(layer)].noteOn(midiNote + config.transpose, velocity);
+    if (midiNote < 0 || midiNote > 127 || layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    AudioCommand command;
+    command.type = CommandType::NoteOn;
+    command.note = midiNote;
+    command.layer = layer;
+    command.value = std::clamp(velocity, 0.0f, 1.0f);
+    enqueueCommand(command);
 }
 
 void OboeAudioStream::noteOff(int midiNote, int layer) {
-    if (layer >= 0 && layer < tmt::core::kMaxLayers) {
-        const auto cfg = core_.getLayerConfig(layer);
-        const auto index = static_cast<size_t>(layer);
-        voices_.noteOff(midiNote, layerSustainDown_[index].load(std::memory_order_relaxed), layer);
-        sfLoaders_[index].noteOff(midiNote + cfg.transpose);
-        return;
-    }
-    for (int index = 0; index < tmt::core::kMaxLayers; ++index) {
-        const auto cfg = core_.getLayerConfig(index);
-        const auto slot = static_cast<size_t>(index);
-        voices_.noteOff(midiNote, layerSustainDown_[slot].load(std::memory_order_relaxed), index);
-        sfLoaders_[slot].noteOff(midiNote + cfg.transpose);
-    }
+    if (midiNote < 0 || midiNote > 127 || (layer < 0 ? layer != -1 : layer >= tmt::core::kMaxLayers)) return;
+    AudioCommand command;
+    command.type = CommandType::NoteOff;
+    command.note = midiNote;
+    command.layer = layer;
+    enqueueCommand(command);
 }
 
 
@@ -400,12 +387,103 @@ bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) 
 
 void OboeAudioStream::setPreset(int bank, int preset, int layer) {
     if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
-    sfLoaders_[static_cast<size_t>(layer)].setPreset(bank, preset);
+    AudioCommand command;
+    command.type = CommandType::Preset;
+    command.layer = layer;
+    command.note = std::max(0, preset);
+    command.data = std::max(0, bank);
+    enqueueCommand(command);
 }
 
 bool OboeAudioStream::isSoundFontLoaded() const {
     for (const auto& loader : sfLoaders_) if (loader.isLoaded()) return true;
     return false;
+}
+
+bool OboeAudioStream::enqueueCommand(const AudioCommand& command) noexcept {
+    if (commandQueue_.push(command)) return true;
+    commandOverflowCount_.fetch_add(1, std::memory_order_relaxed);
+    // Perder Note Off/Sustain up nunca pode deixar uma nota presa: silencia tudo no próximo callback.
+    emergencyPanic_.store(true, std::memory_order_release);
+    return false;
+}
+
+void OboeAudioStream::applyPanic() noexcept {
+    voices_.allNotesOff();
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
+        const size_t index = static_cast<size_t>(layer);
+        layerSustainDown_[index].store(false, std::memory_order_relaxed);
+        auto& loader = sfLoaders_[index];
+        loader.setSustain(false);
+        for (int note = 0; note < 128; ++note) loader.noteOff(note);
+    }
+    for (auto& voice : drumVoices_) voice.state.store(0, std::memory_order_release);
+}
+
+void OboeAudioStream::processPendingCommands() noexcept {
+    if (emergencyPanic_.exchange(false, std::memory_order_acq_rel)) applyPanic();
+
+    AudioCommand command;
+    while (commandQueue_.pop(command)) {
+        switch (command.type) {
+            case CommandType::NoteOn: {
+                const auto config = core_.getLayerConfig(command.layer);
+                if (!config.enabled || command.value <= 0.001f) break;
+                auto& loader = sfLoaders_[static_cast<size_t>(command.layer)];
+                if (command.layer == tmt::core::kDrumsArrangerLayer && !loader.isLoaded()) {
+                    triggerDrum(command.note, command.value);
+                    break;
+                }
+                const int soundingNote = command.note + config.transpose;
+                voices_.noteOn(command.note, command.value, command.layer, soundingNote);
+                loader.noteOn(soundingNote, command.value);
+                break;
+            }
+            case CommandType::NoteOff: {
+                const int first = command.layer < 0 ? 0 : command.layer;
+                const int last = command.layer < 0 ? tmt::core::kMaxLayers : command.layer + 1;
+                for (int layer = first; layer < last; ++layer) {
+                    const auto config = core_.getLayerConfig(layer);
+                    const size_t index = static_cast<size_t>(layer);
+                    voices_.noteOff(command.note, layerSustainDown_[index].load(std::memory_order_relaxed), layer);
+                    sfLoaders_[index].noteOff(command.note + config.transpose);
+                }
+                break;
+            }
+            case CommandType::Sustain: {
+                const int first = command.layer < 0 ? 0 : command.layer;
+                const int last = command.layer < 0 ? tmt::core::kMaxLayers : command.layer + 1;
+                const bool down = command.data != 0;
+                for (int layer = first; layer < last; ++layer) {
+                    const size_t index = static_cast<size_t>(layer);
+                    layerSustainDown_[index].store(down, std::memory_order_relaxed);
+                    sfLoaders_[index].setSustain(down);
+                    if (!down) voices_.releaseSustainedNotes(layer);
+                }
+                break;
+            }
+            case CommandType::PitchBend: {
+                const int first = command.layer < 0 ? 0 : command.layer;
+                const int last = command.layer < 0 ? tmt::core::kMaxLayers : command.layer + 1;
+                const float semitones = std::clamp(command.value, -2.0f, 2.0f);
+                for (int layer = first; layer < last; ++layer) {
+                    layerPitchBend_[static_cast<size_t>(layer)].store(semitones, std::memory_order_relaxed);
+                    const int wheel = static_cast<int>(std::lround(8192.0f + (semitones / 2.0f) * 8192.0f));
+                    sfLoaders_[static_cast<size_t>(layer)].setPitchBend(wheel);
+                }
+                break;
+            }
+            case CommandType::Preset:
+                sfLoaders_[static_cast<size_t>(command.layer)].setPreset(command.data, command.note);
+                break;
+            case CommandType::ReleaseTime:
+                sfLoaders_[static_cast<size_t>(command.layer)].setReleaseTime(command.value);
+                break;
+            case CommandType::Panic:
+                applyPanic();
+                break;
+        }
+    }
 }
 
 oboe::DataCallbackResult OboeAudioStream::onAudioReady(
@@ -421,9 +499,11 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     const int frames = static_cast<int>(numFrames);
     std::fill(out, out + frames * 2, 0.0f);
 
-    if (!running_.load()) {
+    if (!running_.load(std::memory_order_acquire)) {
         return oboe::DataCallbackResult::Continue;
     }
+
+    processPendingCommands();
 
     const int srInt = core_.getSampleRate() > 0 ? core_.getSampleRate() : 48000;
     const double sr = static_cast<double>(srInt);
@@ -479,7 +559,7 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
                 ? 1.0f / std::max(1.0f, releaseSeconds * static_cast<float>(sr))
                 : defaultReleaseStep;
             v.env -= releaseStep;
-            if (v.env <= 0.0f) { v.env = 0.0f; v.active = false; v.releasing = false; return; }
+            if (v.env <= 0.0f) { voices_.deactivate(v); return; }
         }
         else if (v.env < 1.0f) { v.env += attackStep; if (v.env > 1.0f) v.env = 1.0f; }
         const float layerBend = layerPitchBend_[static_cast<size_t>(v.layer)].load(std::memory_order_relaxed);
