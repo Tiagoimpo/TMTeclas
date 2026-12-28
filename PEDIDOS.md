@@ -1676,11 +1676,12 @@ Pedido e implementação:
 - [x] Alteração enviada à branch melhorias/audio-midi-completo, commit 601e4e94bb9190805afd79caa27a968ee882fa50.
 
 ### Próximas validações e correções
+- [x] Tratar falha real de carregamento: o motor não registra caminho SF2 inválido, descarrega o timbre inválido e retorna falha; o app desativa e limpa a atribuição que não carregou e grava diagnóstico com o nome da pista.
 - [x] Corrigir limite JNI de carregamento SF2: a ponte rejeitava slots a partir de 10, embora as pistas do Arranjador usem camadas 10–15; agora valida contra `tmt::core::kMaxLayers`.
 - [ ] Confirmar que cada pista usa seu próprio canal/camada e seu próprio SF2 sem interferir nas demais.
 - [x] Impedir que KIT/BAIXO da seção sobrescrevam banco/programa de uma pista com SF2 explicitamente atribuído; presets de seção continuam como fallback quando a pista não tem arquivo SF2.
-- [ ] Tratar falha de carregamento do SF2 na pista sem manter seleção visual falsa.
+- [x] Tratar falha de carregamento do SF2 na pista sem manter seleção visual falsa.
 - [ ] Confirmar build Debug APK verde no GitHub Actions.
 - [ ] Testar no aparelho bateria, baixo, pad, guitarra/arp, teclas e percussão com SF2 diferentes, além de troca de preset durante reprodução.
 
-Status: seleção de banco/programa, proteção contra sobrescrita do scheduler e limite JNI para slots do Arranjador corrigidos e enviados. Build da primeira correção (#927) verde; build destas novas alterações e teste físico ainda pendentes. A integração ainda precisa de validação ponta a ponta. Não considerar integração SF2 do Arranjador concluída.
+Status: seleção de banco/programa, proteção contra sobrescrita do scheduler e limite JNI corrigidos; build #932 verde e publicação concluída. Tratamento de falha no carregamento também implementado, aguardando novo build. Teste físico e validação ponta a ponta ainda pendentes. Não considerar integração SF2 do Arranjador concluída.
