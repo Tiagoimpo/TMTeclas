@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -1232,6 +1233,7 @@ private fun TmTimbresConfigSheet(
     var selectedTargetSlot by remember(learnTargetSlot) { mutableIntStateOf(learnTargetSlot) }
     var lastTappedToneId by remember { mutableStateOf<String?>(null) }
     var lastToneTapAt by remember { mutableStateOf(0L) }
+    var expandMidiSection by remember { mutableStateOf(true) }
 
     val midiControllers = remember(availableMidiDevices) {
         buildList {
@@ -1246,12 +1248,6 @@ private fun TmTimbresConfigSheet(
     var midiOutBank by remember { mutableIntStateOf(0) }
     var midiOutProgram by remember { mutableIntStateOf(0) }
     var midiOutPitch by remember { mutableIntStateOf(8192) }
-
-    val hasUsbAudioDevice = audioOutputs.any {
-        it.deviceType == android.media.AudioDeviceInfo.TYPE_USB_DEVICE ||
-            it.deviceType == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
-    }
-    val defaultAudioBanner = audioRouteStatus
 
     var audioSampleRate by remember { mutableIntStateOf(0) }
     var audioBufferFrames by remember { mutableIntStateOf(0) }
@@ -1336,9 +1332,8 @@ private fun TmTimbresConfigSheet(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(1f)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .fillMaxSize()
+            .safeDrawingPadding()
             .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp))
     ) {
         Column(
@@ -1451,7 +1446,7 @@ private fun TmTimbresConfigSheet(
                         }
                         if (allLibraryTones.isEmpty()) {
                             item(key = "library-empty") {
-                                Text("Importe arquivos SF2 em ARQUIVO ou PASTA. WAV ainda não reproduz som.",
+                                Text("Importe arquivos SF2 ou WAV. SF2 pode ser atribuído aos slots; WAV fica armazenado na biblioteca.",
                                     color = palette.textSecondary, fontSize = 9.sp,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
                             }
@@ -1614,7 +1609,9 @@ private fun TmTimbresConfigSheet(
                             Button(onClick = { midiOutPitch = 8192; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("CENTRO", fontSize = 9.sp) }
                             Button(onClick = { midiOutPitch = 16383; onSendMidiPitchBend(midiOutPitch, midiOutChannel) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 5.dp)) { Text("+ MÁX", fontSize = 9.sp) }
                         }
-                        Text("MIDI LEARN ($lastMidiSummary)", color = palette.textSecondary, fontSize = 9.sp)
+                        Text("MAPEAMENTO DOS KNOBS / PADS • 8 CONTROLES", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Use MIDI Learn para associar cada controle físico a uma ação e a um SLOT.", color = palette.textSecondary, fontSize = 8.sp)
+                        Text("MIDI LEARN • $lastMidiSummary", color = palette.textSecondary, fontSize = 9.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1702,7 +1699,7 @@ private fun TmTimbresConfigSheet(
                 ConfigSection.AUDIO -> {
                     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("MOTOR DE ÁUDIO • ${if (audioEngineRunning) "ATIVO" else "INATIVO"}",
+                        Text("ENGINE_V2 / OBOE • ${if (audioEngineRunning) "ATIVO" else "INATIVO"}",
                             color = if (audioEngineRunning) palette.accentActive else palette.danger,
                             fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         Text("OBoe • LowLatency • Exclusive com fallback para Shared",
