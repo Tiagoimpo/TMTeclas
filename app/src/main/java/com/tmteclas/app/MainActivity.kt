@@ -1128,7 +1128,12 @@ class MainActivity : ComponentActivity() {
                                 onArrangerAssignTone = { track, tone ->
                                     if (tone != null) {
                                         val current = arrangerTracks[track] ?: ArrangerTrackSettings()
-                                        arrangerTracks[track] = current.copy(soundFontPath = tone.internalPath, enabled = true)
+                                        arrangerTracks[track] = current.copy(
+                                            soundFontPath = tone.internalPath,
+                                            bank = tone.bank.coerceAtLeast(0),
+                                            preset = tone.program.coerceAtLeast(0),
+                                            enabled = true
+                                        )
                                     }
                                 },
                                 onArrangerSectionSettings = { section, settings -> arrangerSectionSettings[section] = settings.normalized() },
