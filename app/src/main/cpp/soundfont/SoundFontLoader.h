@@ -4,6 +4,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <vector>
 
 struct tsf;
 
@@ -45,7 +46,12 @@ private:
     std::array<float, 8192> transitionScratch_{};
     std::atomic<uint32_t> renderReaders_{0};
     std::atomic<bool> loaded_{false};
+    struct CachedBank { std::string path; tsf* bank = nullptr; };
+    std::vector<CachedBank> bankCache_; // LRU por canal; somente writerMutex_ acessa.
+    static constexpr size_t kMaxCachedBanks = 2;
     std::string loadedPath_;
+    std::string transitionPath_;
+    std::string finishedTransitionPath_;
     std::atomic<bool> sustainDown_{false};
     std::atomic<int> pitchBend_{8192};
     std::atomic<float> releaseTimeSeconds_{0.0f};

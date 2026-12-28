@@ -1,6 +1,10 @@
 #include "SoundFontLoader.h"
 #include <algorithm>
 #include <thread>
+#include <chrono>
+#include <android/log.h>
+
+#define TM_SF_LOG(...) __android_log_print(ANDROID_LOG_INFO, "TMTeclasSF2", __VA_ARGS__)
 
 #if defined(__has_include)
 #  if __has_include("tsf.h")
@@ -44,41 +48,83 @@ SoundFontInfo SoundFontLoader::inspectFile(const std::string& filePath) {
 bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRate) {
     std::lock_guard<std::mutex> writerLock(writerMutex_);
 #if TM_HAS_TSF
-    tsf* loaded = tsf_load_filename(filePath.c_str());
+    using Clock = std::chrono::steady_clock;
+    const auto loadStart = Clock::now();
+    tsf* loaded = nullptr;
+    bool cacheHit = false;
+    for (auto it = bankCache_.begin(); it != bankCache_.end(); ++it) {
+        if (it->path == filePath && it->bank) {
+            loaded = it->bank;
+            bankCache_.erase(it);
+            cacheHit = true;
+            break;
+        }
+    }
+    if (loaded) {
+        // Instância TSF é exclusiva deste canal. Zera vozes antigas e reaproveita
+        // o SoundFont já parseado; a troca de preset ocorre depois no callback.
+        tsf_reset(loaded);
+    } else {
+        loaded = tsf_load_filename(filePath.c_str());
+    }
+    const auto parsedAt = Clock::now();
     if (!loaded) return false;
 
-    // Reserva toda a polifonia durante a carga, nunca no callback de áudio.
-    // Com maxVoiceNum fixo, TinySoundFont rouba vozes em release em vez de realocar.
     constexpr int kSoundFontVoicesPerLayer = 32;
-    if (!tsf_set_max_voices(loaded, kSoundFontVoicesPerLayer)) {
+    if (!cacheHit && !tsf_set_max_voices(loaded, kSoundFontVoicesPerLayer)) {
         tsf_close(loaded);
         return false;
     }
-
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED,
         sampleRate > 0.0f ? sampleRate : 48000.0f, 0.0f);
     tsf_set_release_time(loaded, releaseTimeSeconds_.load(std::memory_order_relaxed));
-    if (sustainDown_.load(std::memory_order_relaxed)) {
-        tsf_channel_midi_control(loaded, 0, 64, 127);
-    }
+    if (sustainDown_.load(std::memory_order_relaxed)) tsf_channel_midi_control(loaded, 0, 64, 127);
     tsf_channel_set_pitchrange(loaded, 0, 2.0f);
     tsf_channel_set_pitchwheel(loaded, 0, pitchBend_.load(std::memory_order_relaxed));
 
-    // O callback nunca espera: só incrementa/decrementa o contador e usa o ponteiro publicado.
     tsf* previous = tsf_.exchange(loaded, std::memory_order_seq_cst);
     tsf* previousTransition = transitionTsf_.exchange(previous, std::memory_order_seq_cst);
     tsf* completedTransition = finishedTransitionTsf_.exchange(nullptr, std::memory_order_seq_cst);
+    const std::string previousPath = loadedPath_;
+    const std::string previousTransitionPath = transitionPath_;
+    const std::string completedPath = finishedTransitionPath_;
     const int fadeFrames = previous
         ? std::clamp(static_cast<int>((sampleRate > 1000.0f ? sampleRate : 48000.0f) * 0.012f), 128, 2048)
         : 0;
     transitionTotalFrames_.store(fadeFrames, std::memory_order_release);
     transitionFramesRemaining_.store(fadeFrames, std::memory_order_release);
     loadedPath_ = filePath;
+    transitionPath_ = previousPath;
+    finishedTransitionPath_ = previousPath;
     loaded_.store(true, std::memory_order_release);
+
+    const auto swapStart = Clock::now();
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
-    if (previousTransition && previousTransition != previous) tsf_close(previousTransition);
-    if (completedTransition && completedTransition != previousTransition &&
-        completedTransition != previous) tsf_close(completedTransition);
+    auto rememberBank = [&](const std::string& path, tsf* bank) {
+        if (!bank || path.empty()) { if (bank) tsf_close(bank); return; }
+        for (auto it = bankCache_.begin(); it != bankCache_.end();) {
+            if (it->path == path || it->bank == bank) {
+                if (it->bank != bank) tsf_close(it->bank);
+                it = bankCache_.erase(it);
+            } else ++it;
+        }
+        bankCache_.insert(bankCache_.begin(), CachedBank{path, bank});
+        while (bankCache_.size() > kMaxCachedBanks) {
+            tsf_close(bankCache_.back().bank);
+            bankCache_.pop_back();
+        }
+    };
+    if (previousTransition && previousTransition != previous) rememberBank(previousTransitionPath, previousTransition);
+    if (completedTransition && completedTransition != previousTransition && completedTransition != previous) {
+        rememberBank(completedPath, completedTransition);
+    }
+    const auto finishedAt = Clock::now();
+    TM_SF_LOG("load_ms=%lld cache=%s parse_ms=%lld swap_wait_ms=%lld path=%s",
+        static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(finishedAt-loadStart).count()),
+        cacheHit ? "hit" : "miss",
+        static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(parsedAt-loadStart).count()),
+        static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(finishedAt-swapStart).count()),
+        filePath.c_str());
     return true;
 #else
     (void)filePath;
@@ -95,12 +141,14 @@ void SoundFontLoader::unload() {
     transitionFramesRemaining_.store(0, std::memory_order_release);
     transitionTotalFrames_.store(0, std::memory_order_release);
     loaded_.store(false, std::memory_order_release);
-    loadedPath_.clear();
+    loadedPath_.clear(); transitionPath_.clear(); finishedTransitionPath_.clear();
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
 #if TM_HAS_TSF
     if (previous) tsf_close(previous);
     if (transition && transition != previous) tsf_close(transition);
     if (completed && completed != previous && completed != transition) tsf_close(completed);
+    for (auto& entry : bankCache_) if (entry.bank && entry.bank != previous && entry.bank != transition && entry.bank != completed) tsf_close(entry.bank);
+    bankCache_.clear();
 #else
     (void)previous;
 #endif

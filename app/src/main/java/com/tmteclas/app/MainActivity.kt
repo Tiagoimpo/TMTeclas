@@ -426,15 +426,18 @@ class MainActivity : ComponentActivity() {
                             statusSummary = "Este formato está salvo na biblioteca, mas não pode ser reproduzido pelo motor SF2.")
                         return
                     }
-                    layers[slotIndex] = previous.copy(soundName = "Carregando CH ${slotIndex + 1} • ${tone.displayName}")
-                    importProgress = ImportProgressState(isImporting = true, currentLabel = "CH ${slotIndex + 1}",
-                        statusSummary = "Preparando ${tone.displayName} em segundo plano…")
+                    val requestedFile = java.io.File(tone.internalPath)
                     toneLoadJobs[slotIndex] = scope.launch {
                         val loaded = runCatching {
                             withContext(Dispatchers.IO) {
                                 toneLoadMutexes[slotIndex].withLock {
                                     currentCoroutineContext().ensureActive()
-                                    // Não reabrir SF2 ao trocar apenas o preset do mesmo arquivo.
+                                    val resolveStart = System.nanoTime()
+                                    val validLocalFile = requestedFile.isFile && requestedFile.canRead() && requestedFile.length() > 0L
+                                    val resolveMs = (System.nanoTime() - resolveStart) / 1_000_000L
+                                    android.util.Log.i("TMTeclasSF2", "CH ${slotIndex + 1} file_resolve_ms=${resolveMs} local=${validLocalFile} bytes=${requestedFile.length()}")
+                                    if (!validLocalFile) return@withLock false
+                                    // O native loader mantém LRU por canal e devolve bancos já parseados.
                                     val sameSoundFont = previous.soundPath == tone.internalPath && AudioBridge.nativeIsLayerSoundFontLoaded(slotIndex)
                                     val ok = sameSoundFont || AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
                                     if (ok && tone.bank >= 0 && tone.program >= 0) AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)
@@ -450,15 +453,11 @@ class MainActivity : ComponentActivity() {
                         }
                         if (!isActive || generation != toneLoadGenerations[slotIndex]) return@launch
                         if (!loaded) {
-                            layers[slotIndex] = previous
-                            importProgress = ImportProgressState(isImporting = false, currentLabel = "CH ${slotIndex + 1}",
-                                statusSummary = "Falha ao carregar ${tone.displayName}. O timbre anterior foi mantido.")
+                            AudioBridgeGuard.lastError = "CH ${slotIndex + 1}: falha ao ativar ${tone.displayName}; timbre anterior mantido"
                             return@launch
                         }
                         layers[slotIndex] = previous.copy(soundName = "${tone.displayName} (${tone.format})",
                             soundPath = tone.internalPath, presetBank = tone.bank, presetProgram = tone.program)
-                        importProgress = ImportProgressState(isImporting = false, totalFound = 1, processedCount = 1,
-                            currentLabel = "CH ${slotIndex + 1}", statusSummary = "${tone.displayName} carregado no CH ${slotIndex + 1}.")
                     }
                 }
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {

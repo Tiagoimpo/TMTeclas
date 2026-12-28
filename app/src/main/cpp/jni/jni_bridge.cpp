@@ -1,5 +1,7 @@
 #include <jni.h>
 #include <string>
+#include <chrono>
+#include <android/log.h>
 #include <algorithm>
 #include "../audio/OboeAudioStream.h"
 #include "../soundfont/tsf.h"
@@ -234,13 +236,16 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(
     if (path == nullptr) {
         return gAudio.loadSoundFontSlot(static_cast<int>(slot), "") ? JNI_TRUE : JNI_FALSE;
     }
+    const auto resolveStart = std::chrono::steady_clock::now();
     const char* cStr = env->GetStringUTFChars(path, nullptr);
     if (cStr == nullptr) return JNI_FALSE;
     std::string stdPath(cStr);
     env->ReleaseStringUTFChars(path, cStr);
-    if (stdPath.empty()) {
-        return gAudio.loadSoundFontSlot(static_cast<int>(slot), "") ? JNI_TRUE : JNI_FALSE;
-    }
+    const auto resolveMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - resolveStart).count();
+    __android_log_print(ANDROID_LOG_INFO, "TMTeclasSF2", "slot=%d file_resolve_ms=%lld path=%s",
+        static_cast<int>(slot) + 1, static_cast<long long>(resolveMs), stdPath.c_str());
+    if (stdPath.empty()) return gAudio.loadSoundFontSlot(static_cast<int>(slot), "") ? JNI_TRUE : JNI_FALSE;
     const bool loaded = gAudio.loadSoundFontSlot(static_cast<int>(slot), stdPath);
     return loaded ? JNI_TRUE : JNI_FALSE;
 }

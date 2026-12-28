@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include <chrono>
 
 #define LOG_TAG "TMTeclasAudio"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -378,14 +379,14 @@ bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) 
         registry_.registerPath(slotIndex, "");
         return true;
     }
+    const auto loadStart = std::chrono::steady_clock::now();
     float sr = static_cast<float>(core_.getSampleRate());
-    if (sr <= 0.0f) {
-        sr = 48000.0f;
-    }
+    if (sr <= 0.0f) sr = 48000.0f;
     const bool ok = loader.loadSoundFont(path, sr);
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - loadStart).count();
+    LOGI("slot=%d engine_swap_ms=%lld path=%s", slotIndex + 1, static_cast<long long>(elapsed), path.c_str());
     if (!ok) {
-        // A carga é preparada em um TSF temporário. Se falhar, preserva o ponteiro
-        // e o caminho do timbre anterior; nunca destrói o som ativo por uma seleção inválida.
         LOGE("Falha ao carregar SoundFont em '%s'; mantendo o timbre anterior", path.c_str());
         return false;
     }
