@@ -1824,6 +1824,9 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 
 ## Pedido 056 — Expor diagnóstico nativo real de cache/parse/swap no benchmark (28/12/2026)
 
+**Correção pós-build #981:** a compilação Kotlin apontou incompatibilidade na chamada de `ToneSelectionBenchmark.finish` em `MainActivity.kt`: a mensagem de erro estava em posição agora reservada a `nativeParseMs` (`Double`). Corrigido usando o argumento nomeado `error = ...` no commit `46a12a84a3f48c918e7d4d4159ceb65d3ebbd7bc`. O novo build deste commit ainda precisa terminar com sucesso; não considerar o Pedido 056 compilado até a confirmação do GitHub Actions.
+
+
 | Item | Status | Evidência |
 |---|---|---|
 | Retornar diagnóstico estruturado do SoundFontLoader (cache LRU hit/miss, parse_ms, swap_wait_ms e load_ms com precisão sub-ms) | 🟡 Implementado no código; aguardando build | Estrutura nativa protegida pelo mutex do loader; tempos em milissegundos fracionários. |
