@@ -50,6 +50,7 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
 #if TM_HAS_TSF
     using Clock = std::chrono::steady_clock;
     const auto loadStart = Clock::now();
+    lastLoadDiagnostics_ = SoundFontLoadDiagnostics{};
     tsf* loaded = nullptr;
     bool cacheHit = false;
     for (auto it = bankCache_.begin(); it != bankCache_.end(); ++it) {
@@ -68,11 +69,20 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         loaded = tsf_load_filename(filePath.c_str());
     }
     const auto parsedAt = Clock::now();
-    if (!loaded) return false;
+    lastLoadDiagnostics_.valid = true;
+    lastLoadDiagnostics_.cacheHit = cacheHit;
+    lastLoadDiagnostics_.parseMs = std::chrono::duration<double, std::milli>(parsedAt - loadStart).count();
+    if (!loaded) {
+        lastLoadDiagnostics_.success = false;
+        lastLoadDiagnostics_.loadMs = std::chrono::duration<double, std::milli>(Clock::now() - loadStart).count();
+        return false;
+    }
 
     constexpr int kSoundFontVoicesPerLayer = 32;
     if (!cacheHit && !tsf_set_max_voices(loaded, kSoundFontVoicesPerLayer)) {
         tsf_close(loaded);
+        lastLoadDiagnostics_.success = false;
+        lastLoadDiagnostics_.loadMs = std::chrono::duration<double, std::milli>(Clock::now() - loadStart).count();
         return false;
     }
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED,
@@ -100,6 +110,8 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
 
     const auto swapStart = Clock::now();
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
+    const auto swapFinishedAt = Clock::now();
+    lastLoadDiagnostics_.swapWaitMs = std::chrono::duration<double, std::milli>(swapFinishedAt - swapStart).count();
     auto rememberBank = [&](const std::string& path, tsf* bank) {
         if (!bank || path.empty()) { if (bank) tsf_close(bank); return; }
         for (auto it = bankCache_.begin(); it != bankCache_.end();) {
@@ -119,12 +131,12 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         rememberBank(completedPath, completedTransition);
     }
     const auto finishedAt = Clock::now();
-    TM_SF_LOG("load_ms=%lld cache=%s parse_ms=%lld swap_wait_ms=%lld path=%s",
-        static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(finishedAt-loadStart).count()),
-        cacheHit ? "hit" : "miss",
-        static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(parsedAt-loadStart).count()),
-        static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(finishedAt-swapStart).count()),
-        filePath.c_str());
+    lastLoadDiagnostics_.valid = true;
+    lastLoadDiagnostics_.success = true;
+    lastLoadDiagnostics_.loadMs = std::chrono::duration<double, std::milli>(finishedAt - loadStart).count();
+    TM_SF_LOG("load_ms=%.3f cache=%s parse_ms=%.3f swap_wait_ms=%.3f path=%s",
+        lastLoadDiagnostics_.loadMs, cacheHit ? "hit" : "miss",
+        lastLoadDiagnostics_.parseMs, lastLoadDiagnostics_.swapWaitMs, filePath.c_str());
     return true;
 #else
     (void)filePath;
@@ -152,6 +164,11 @@ void SoundFontLoader::unload() {
 #else
     (void)previous;
 #endif
+}
+
+SoundFontLoadDiagnostics SoundFontLoader::lastLoadDiagnostics() const {
+    std::lock_guard<std::mutex> lock(writerMutex_);
+    return lastLoadDiagnostics_;
 }
 
 bool SoundFontLoader::isLoaded() const {
