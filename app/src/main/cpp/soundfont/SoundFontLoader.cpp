@@ -71,7 +71,7 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     const auto parsedAt = Clock::now();
     lastLoadDiagnostics_.valid = true;
     lastLoadDiagnostics_.cacheHit = cacheHit;
-    lastLoadDiagnostics_.parseMs = std::chrono::duration<double, std::milli>(parsedAt - loadStart).count();
+    lastLoadDiagnostics_.parseMs = cacheHit ? 0.0 : std::chrono::duration<double, std::milli>(parsedAt - loadStart).count();
     if (!loaded) {
         lastLoadDiagnostics_.success = false;
         lastLoadDiagnostics_.loadMs = std::chrono::duration<double, std::milli>(Clock::now() - loadStart).count();
