@@ -1978,3 +1978,16 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Commit inicial:** `56ec0083fb5b133f6df49c880ba37164b69787e7`.
 
 **Limites registrados:** o código atual não expõe XRunCount, burst size, contador de steals, snapshot global do cache LRU, limite global de polifonia, portas MIDI abertas/último evento, nem estado Montage M completo (8 PARTS, Scene e SUPER KNOB) ao painel. O relatório não fabrica esses valores: declara-os indisponíveis. Próxima etapa é publicar essas métricas a partir dos subsistemas proprietários e ampliar o snapshot por canal antes de marcar o pedido como completo.
+
+
+## Pedido 063 — Remover “Sinus / Base (Interno)” da Biblioteca Local (28/12/2026)
+
+| Item | Status | Evidência / critério |
+|---|---|---|
+| Remover a entrada sintética da UI TIMBRES | 🟡 Implementado no código | Removido o card interno fixo; a grade exibe somente itens SF2/WAV importados e estado vazio quando não houver arquivos. |
+| Limpar registro legado do JSON da biblioteca | 🟡 Implementado no código | Leitura filtra o ID `internal:sinus-base` e registros equivalentes antigos; regrava o índice sem a entrada removida. |
+| Preservar fallback de áudio interno | 🟡 Preservado | A remoção não altera o caminho `tone == null` que limpa a atribuição SF2 no slot e deixa o motor lidar com seu fallback interno. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions. |
+| Validar biblioteca vazia e slots sem SF2 no aparelho | ⬜ Pendente | Teste físico necessário. |
+
+**Arquivos alterados:** `LiveStageUi.kt`, `SoundBankLoader.kt`, `PEDIDOS.md`.
