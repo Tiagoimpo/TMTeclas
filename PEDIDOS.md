@@ -1438,3 +1438,18 @@ Pedido e implementação:
 - [ ] Testar com SLOTs mutados/desativados e com modo SOLO; somente os SLOTs ativos devem responder.
 
 **Status:** implementação enviada à branch de desenvolvimento. Build e teste físico ainda pendentes; não considerar a reprodução simultânea validada até testar no Android com teclado MIDI.
+
+
+## Pedido 038 — Remover trabalho desnecessário do callback de reverb — 27/12/2026
+
+### Problema identificado
+- `StereoReverb::processStereo()` chamava `ensureBuffers()` em toda amostra de áudio. Os buffers já são preparados por `setSampleRate()` antes de iniciar o stream Oboe; repetir a verificação no caminho de tempo real é trabalho desnecessário e deixa aberta a possibilidade de realocação caso o estado interno mude.
+
+### Correção aplicada
+- [x] Remover a chamada de preparação/verificação de buffers de dentro do processamento por amostra.
+- [x] Marcar o processamento do reverb como `noexcept` e documentar que a preparação ocorre antes do callback.
+- [ ] Confirmar build Debug APK verde.
+- [ ] Testar reverb desligado e em diferentes intensidades, com oito camadas e bateria simultâneas.
+- [ ] Verificar ausência de estalos, xruns e aumento de uso de CPU no aparelho.
+
+**Status:** otimização de caminho crítico aplicada ao código; build e teste físico pendentes. A mudança não comprova, por si só, melhoria audível.
