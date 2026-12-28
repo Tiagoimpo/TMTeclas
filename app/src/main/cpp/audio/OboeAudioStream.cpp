@@ -68,11 +68,14 @@ bool OboeAudioStream::openStreamLocked() {
 
         const int sr = stream_->getSampleRate() > 0 ? stream_->getSampleRate() : 48000;
         core_.setSampleRate(sr);
+        actualSampleRate_.store(sr, std::memory_order_release);
+        actualSharingMode_.store(mode == oboe::SharingMode::Exclusive ? 1 : 0, std::memory_order_release);
         // Prepara buffers do reverb antes de iniciar o callback de tempo real.
         reverb_.setSampleRate(static_cast<float>(sr));
         const int32_t burst = stream_->getFramesPerBurst();
         if (burst > 0) stream_->setBufferSizeInFrames(burst * 2);
         const int32_t configuredFrames = stream_->getBufferSizeInFrames();
+        actualBufferSizeInFrames_.store(std::max<int32_t>(0, configuredFrames), std::memory_order_release);
         const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
         sfScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
         synthScratch_.resize(static_cast<size_t>(scratchFrames));
@@ -112,6 +115,9 @@ bool OboeAudioStream::openStreamLocked() {
 
 void OboeAudioStream::closeStreamLocked(bool unloadSoundFonts) {
     running_.store(false);
+    actualSampleRate_.store(0, std::memory_order_release);
+    actualBufferSizeInFrames_.store(0, std::memory_order_release);
+    actualSharingMode_.store(-1, std::memory_order_release);
     voices_.allNotesOff();
 
     // Solta as notas SoundFont antes da troca, sem perder o estado do pedal.
@@ -159,7 +165,19 @@ bool OboeAudioStream::setOutputDevice(int32_t deviceId) {
 }
 
 bool OboeAudioStream::isRunning() const {
-    return running_.load() && stream_ != nullptr;
+    return running_.load(std::memory_order_acquire);
+}
+
+int OboeAudioStream::getActualSampleRate() const {
+    return actualSampleRate_.load(std::memory_order_acquire);
+}
+
+int OboeAudioStream::getActualBufferSizeInFrames() const {
+    return actualBufferSizeInFrames_.load(std::memory_order_acquire);
+}
+
+int OboeAudioStream::getActualSharingMode() const {
+    return actualSharingMode_.load(std::memory_order_acquire);
 }
 
 void OboeAudioStream::setMasterVolume(float volume) {
