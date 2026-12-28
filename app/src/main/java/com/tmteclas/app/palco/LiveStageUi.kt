@@ -1328,13 +1328,6 @@ private fun TmTimbresConfigSheet(
             ) else first
         } + wavItems).sortedBy { it.displayName.lowercase() }
     } }
-    val internalBaseTone = ImportedToneItem(
-        id = "internal:sinus-base",
-        displayName = "Sinus / Base",
-        folderPath = "Internos",
-        internalPath = "",
-        format = "INT"
-    )
     fun handleLibraryToneTap(tone: ImportedToneItem) {
         val now = android.os.SystemClock.uptimeMillis()
         if (lastTappedToneId == tone.id && now - lastToneTapAt <= 360L) {
@@ -1482,28 +1475,6 @@ private fun TmTimbresConfigSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        item(key = internalBaseTone.id) {
-                            val selected = activeSlot.soundPath.isEmpty() &&
-                                activeSlot.soundName == "${internalBaseTone.displayName} (${internalBaseTone.format})"
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (selected) palette.surfaceElevated else palette.background)
-                                    .border(1.dp, if (selected) palette.accentActive else palette.border, RoundedCornerShape(7.dp))
-                                    .clickable { handleLibraryToneTap(internalBaseTone) }
-                                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.MusicNote, contentDescription = null,
-                                    tint = if (selected) palette.accentActive else palette.accentPrimary,
-                                    modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Sinus / Base (Interno)", color = palette.textPrimary,
-                                    fontWeight = FontWeight.SemiBold, fontSize = 9.sp,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                if (selected) Text("ATIVO", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
                         if (allLibraryTones.isEmpty()) {
                             item(key = "library-empty") {
                                 Text("Importe arquivos SF2 ou WAV. SF2 pode ser atribuído aos slots; WAV fica armazenado na biblioteca.",
