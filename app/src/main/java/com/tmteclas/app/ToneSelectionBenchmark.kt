@@ -21,7 +21,10 @@ object ToneSelectionBenchmark {
     @Volatile var enabled: Boolean = false
     private val entries = mutableStateListOf<ToneBenchmarkEntry>()
     @Synchronized fun beginIfEnabled(toneName: String, fileBytes: Long, channel: Int): Long {
-        return if (enabled) android.os.SystemClock.elapsedRealtimeNanos() else 0L
+        if (!enabled) return 0L
+        val id = android.os.SystemClock.elapsedRealtimeNanos()
+        pendingMetadata[id] = Triple(toneName, fileBytes, channel)
+        return id
     }
 
     @Synchronized fun finish(
