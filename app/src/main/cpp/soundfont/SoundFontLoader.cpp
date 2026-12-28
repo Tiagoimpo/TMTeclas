@@ -89,8 +89,10 @@ bool SoundFontLoader::isLoaded() const {
 
 void SoundFontLoader::setPreset(int bank, int preset) noexcept {
 #if TM_HAS_TSF
-    tsf* current = tsf_.load(std::memory_order_acquire);
+    renderReaders_.fetch_add(1, std::memory_order_seq_cst);
+    tsf* current = tsf_.load(std::memory_order_seq_cst);
     if (current) tsf_channel_set_bank_preset(current, 0, bank, preset);
+    renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
     (void)bank; (void)preset;
 #endif
@@ -100,8 +102,10 @@ void SoundFontLoader::setPitchBend(int value14) noexcept {
     const int value = std::clamp(value14, 0, 16383);
     pitchBend_.store(value, std::memory_order_relaxed);
 #if TM_HAS_TSF
-    tsf* current = tsf_.load(std::memory_order_acquire);
+    renderReaders_.fetch_add(1, std::memory_order_seq_cst);
+    tsf* current = tsf_.load(std::memory_order_seq_cst);
     if (current) tsf_channel_set_pitchwheel(current, 0, value);
+    renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #endif
 }
 
@@ -109,23 +113,29 @@ void SoundFontLoader::setReleaseTime(float seconds) noexcept {
     const float value = std::clamp(seconds, 0.0f, 5.0f);
     releaseTimeSeconds_.store(value, std::memory_order_relaxed);
 #if TM_HAS_TSF
-    tsf* current = tsf_.load(std::memory_order_acquire);
+    renderReaders_.fetch_add(1, std::memory_order_seq_cst);
+    tsf* current = tsf_.load(std::memory_order_seq_cst);
     if (current) tsf_set_release_time(current, value);
+    renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #endif
 }
 
 void SoundFontLoader::setSustain(bool down) noexcept {
     sustainDown_.store(down, std::memory_order_relaxed);
 #if TM_HAS_TSF
-    tsf* current = tsf_.load(std::memory_order_acquire);
+    renderReaders_.fetch_add(1, std::memory_order_seq_cst);
+    tsf* current = tsf_.load(std::memory_order_seq_cst);
     if (current) tsf_channel_midi_control(current, 0, 64, down ? 127 : 0);
+    renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #endif
 }
 
 void SoundFontLoader::noteOn(int midiNote, float velocity) noexcept {
 #if TM_HAS_TSF
-    tsf* current = tsf_.load(std::memory_order_acquire);
+    renderReaders_.fetch_add(1, std::memory_order_seq_cst);
+    tsf* current = tsf_.load(std::memory_order_seq_cst);
     if (current && midiNote >= 0 && midiNote <= 127) tsf_note_on(current, 0, midiNote, velocity);
+    renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
     (void)midiNote; (void)velocity;
 #endif
@@ -133,8 +143,10 @@ void SoundFontLoader::noteOn(int midiNote, float velocity) noexcept {
 
 void SoundFontLoader::noteOff(int midiNote) noexcept {
 #if TM_HAS_TSF
-    tsf* current = tsf_.load(std::memory_order_acquire);
+    renderReaders_.fetch_add(1, std::memory_order_seq_cst);
+    tsf* current = tsf_.load(std::memory_order_seq_cst);
     if (current && midiNote >= 0 && midiNote <= 127) tsf_channel_note_off(current, 0, midiNote);
+    renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
     (void)midiNote;
 #endif
