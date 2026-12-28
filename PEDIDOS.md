@@ -1495,3 +1495,39 @@ Pedido e implementação:
 - [ ] Confirmar build Debug APK verde e realizar teste físico com 5–8 SLOTs simultâneos, incluindo troca de timbre enquanto toca; medir xruns/callback timing.
 
 **Status:** auditoria do código concluída; risco de bloqueio e silêncio intermitente confirmado. Nenhuma correção de áudio foi marcada como implementada neste pedido. A refatoração deve ser feita em etapas pequenas, preservando a reprodução atual e validando cada etapa por build.
+
+## Pedido 041 — Reorganizar o modal TM CONFIG em quatro abas independentes — 27/12/2026
+
+### Estrutura e navegação
+- [x] Substituir o agrupamento único PASTA MIDI & ÁUDIO por abas TIMBRES, ÁUDIO, MIDI e GERAL.
+- [x] Manter FECHAR no cabeçalho, alinhado à direita e visível em todas as abas.
+- [x] Destacar a aba ativa e mostrar somente o conteúdo da categoria selecionada.
+- [x] Aplicar safe drawing insets para barras do sistema e recortes de tela em portrait/landscape.
+
+### TIMBRES
+- [x] Manter importação por arquivo e pasta na aba TIMBRES.
+- [x] Exibir progresso e resumo da importação.
+- [x] Exibir arquivos SF2 e WAV da biblioteca local; WAV fica identificado como arquivado e não é enviado ao player SF2.
+- [x] Preservar a carga da biblioteca local salva no início da sessão (SoundBankLoader.loadSavedTones), sem reimportar ao abrir o modal.
+- [ ] Validar importação, persistência e reabertura no aparelho.
+
+### ÁUDIO
+- [x] Separar seleção de saída e diagnóstico do motor da aba MIDI.
+- [x] Exibir estado real do motor, taxa de amostragem, tamanho do buffer e modo real Exclusive/Shared por getters atômicos Oboe/JNI.
+- [x] Exibir configuração LowLatency, tentativa Exclusive com fallback Shared e limiter/anti-clipping master.
+- [ ] Confirmar no aparelho a leitura dos diagnósticos em diferentes saídas e rotações.
+
+### MIDI
+- [x] Separar status do controlador, seleção de entrada, MIDI OUT (canal 1–16, BANK, PROGRAM, Bank Select + Program Change e Pitch Bend) e MIDI Learn/mapeamentos.
+- [x] Limitar largura dos chips de dispositivo e manter rolagem horizontal para evitar corte lateral.
+- [ ] Validar conexão real com Launchkey MK4 e estado DAW/OLED no aparelho.
+
+### GERAL
+- [x] Disponibilizar tema, formato e dimensões do teclado, ajuste de oitava, busca de atualização e PANIC.
+- [ ] Validar atualização, tema e PANIC no aparelho.
+
+### Validação
+- [ ] Build Debug APK verde no GitHub Actions para o commit final.
+- [ ] Teste físico em portrait e landscape, com barras do sistema/recortes, e validação das quatro abas.
+
+**Status:** implementação enviada para compilação. Teste físico ainda pendente. Os itens de build só serão concluídos após Actions verde.
