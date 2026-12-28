@@ -49,6 +49,7 @@ class MidiControllerManager(
     private val launchkeyDisplay = LaunchkeyMk4Display(::sendDawSysEx)
     private var connectionGeneration: Long = 0L
     private var connectedDeviceId: Int? = null
+    private var connectedControllerOutputPorts: Int = 0
     private var isStarted: Boolean = false
     private var selectedDeviceId: Int? = null
 
@@ -281,6 +282,15 @@ class MidiControllerManager(
         launchkeyDisplay.updateArranger(style, chord, octave)
     }
 
+    /** Snapshot das portas efetivamente abertas, não apenas anunciadas pelo dispositivo. */
+    fun diagnosticSnapshot(): String = synchronized(this) {
+        val deviceId = connectedDeviceId?.toString() ?: "N/D"
+        val controllerInputs = connectedControllerOutputPorts
+        val appOutputPorts = midiInputPorts.size
+        val daw = if (dawInputPort != null) "aberta" else "fechada"
+        "deviceId=$deviceId; portas MIDI IN conectadas=$controllerInputs; portas MIDI OUT abertas=$appOutputPorts; porta DAW=$daw"
+    }
+
     fun sendNoteOn(note: Int, velocity: Int, channel: Int = 0) {
         sendMessage(byteArrayOf((0x90 or (channel and 0x0F)).toByte(), (note and 0x7F).toByte(), velocity.coerceIn(1, 127).toByte()))
     }
@@ -401,6 +411,7 @@ class MidiControllerManager(
                 midiInputPorts.clear()
                 openDevice = null
                 connectedDeviceId = null
+                connectedControllerOutputPorts = 0
             }
             oldPorts.forEach { runCatching { it.close() } }
             runCatching { oldDevice?.close() }
@@ -423,6 +434,7 @@ class MidiControllerManager(
             val oldDevice = openDevice
             openDevice = null
             connectedDeviceId = null
+            connectedControllerOutputPorts = 0
             oldPorts.forEach { runCatching { it.close() } }
             runCatching { oldDevice?.close() }
             token
@@ -475,6 +487,7 @@ class MidiControllerManager(
                             boundPorts++
                         }
                     }
+                    connectedControllerOutputPorts = boundPorts
                     var midiOutPorts = 0
                     val inputPortNumbers = if (inputPortInfos.isNotEmpty()) {
                         inputPortInfos.map { it.portNumber }
@@ -525,6 +538,7 @@ class MidiControllerManager(
             midiInputPorts.clear()
             openDevice = null
             connectedDeviceId = null
+            connectedControllerOutputPorts = 0
         }
         if (wasStarted) {
             try {

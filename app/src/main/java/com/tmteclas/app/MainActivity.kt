@@ -1045,6 +1045,8 @@ class MainActivity : ComponentActivity() {
                                 midiStatus = midiStatus,
                                 availableMidiDevices = availableMidiDevices,
                                 lastMidiSummary = lastMidiSummary,
+                                lastMidiEvent = lastMidiEvent,
+                                midiPortDiagnostics = midiManager.diagnosticSnapshot(),
                                 masterVolume = masterVolume,
                                 layers = layers.toList(),
                                 toneLoadingStates = toneLoadingStates,

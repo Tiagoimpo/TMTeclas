@@ -1871,15 +1871,16 @@ private fun TmTimbresConfigSheet(
                                                 appendLine("Sample rate: " + rate + " Hz")
                                                 appendLine("Buffer Oboe: " + frames + " frames")
                                                 appendLine("Latência estimada do buffer: " + if (latency.isNaN()) "N/D" else String.format(java.util.Locale.US, "%.2f ms", latency))
-                                                appendLine("Burst, xruns, vozes roubadas e teto global: não expostos pelo motor atual")
+                                                appendLine("Burst, xruns, vozes roubadas e teto global: ainda não publicados pelo motor")
                                                 appendLine("Vozes TSF ativas nas PARTS principais: " + voices)
-                                                appendLine("Cache LRU global (bancos/tamanho/hits/misses): não exposto")
+                                                appendLine("Cache LRU global (bancos/tamanho/hits/misses): ainda não publicado pelo motor")
                                                 appendLine("Backend SoundFont: TinySoundFont; FluidLiteBridge não localizado nesta branch")
                                                 appendLine()
                                                 appendLine("[MIDI]")
                                                 appendLine("Status: " + midiStatus)
                                                 appendLine("Dispositivos: " + availableMidiDevices.joinToString { it.name }.ifBlank { "nenhum detectado" })
-                                                appendLine("Portas abertas / último evento: não expostos ao TM CONFIG")
+                                                appendLine("Portas abertas: " + midiPortDiagnostics)
+                                                appendLine("Último evento recebido: " + (lastMidiEvent?.summary ?: "nenhum evento recebido nesta sessão"))
                                                 appendLine()
                                                 appendLine("[BIBLIOTECA]")
                                                 appendLine("Arquivo: " + lib.absolutePath)
@@ -1888,11 +1889,25 @@ private fun TmTimbresConfigSheet(
                                                 appendLine("Falhas ao abrir: contador global não disponível")
                                                 appendLine()
                                                 appendLine("[MONTAGE M]")
-                                                appendLine("CH " + (activeSlot.index + 1) + ": " + activeSlot.soundName)
-                                                appendLine("Estado: " + (if (activeSlot.isEnabled) "ON" else "MUTE") + " • Volume: " + activeSlot.volume + " • Pan: " + activeSlot.pan)
-                                                appendLine("CH 1–8 completo, FX por canal, Scene ativa e SUPER KNOB: não fornecidos ao TM CONFIG")
+                                                val montagePrefs = context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE)
+                                                appendLine("Scene ativa: " + (montagePrefs.getInt("active_scene", 0).coerceIn(0, 7) + 1) + " / 8")
+                                                val superValue = montagePrefs.getFloat("super_knob", masterVolume).coerceIn(0f, 1f)
+                                                appendLine("SUPER KNOB: " + String.format(java.util.Locale.US, "%.1f%%", superValue * 100f) + " • curva: linear • destino: MASTER MIX")
+                                                layers.sortedBy { it.index }.forEach { layer ->
+                                                    val state = when {
+                                                        soloedSlot == layer.index -> "SOLO"
+                                                        layer.isEnabled -> "ON"
+                                                        else -> "MUTE"
+                                                    }
+                                                    appendLine("CH " + (layer.index + 1) + ": " + state +
+                                                        " • Volume=" + String.format(java.util.Locale.US, "%.3f", layer.volume) +
+                                                        " • Pan=" + String.format(java.util.Locale.US, "%.3f", layer.pan) +
+                                                        " • FX=N/D (send por canal não publicado)" +
+                                                        " • Timbre=" + layer.soundName.ifBlank { "Sem timbre SF2 atribuído" })
+                                                }
                                                 appendLine()
                                                 appendLine("[BENCHMARK]")
+                                                appendLine("Registros mantidos no singleton durante a sessão; fechar/reabrir este modal não limpa as medições.")
                                                 val recent = ToneSelectionBenchmark.snapshot().takeLast(10)
                                                 if (recent.isEmpty()) appendLine("Nenhum benchmark registrado nesta sessão.")
                                                 recent.forEach { appendLine("CH " + it.channel + " • " + it.name + " • " + it.totalMs + " ms • " + it.cache + " • " + if (it.success) "OK" else "FALHA/CANCELADO") }
@@ -2223,10 +2238,10 @@ private fun ModulesAndFadersScreen(
     onDismiss: () -> Unit
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
-    var selectedScene by remember { mutableIntStateOf(0) }
-    var superKnob by remember { mutableFloatStateOf(masterVolume.coerceIn(0f, 1f)) }
     val context = LocalContext.current
     val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
+    var selectedScene by remember(scenePrefs) { mutableIntStateOf(scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)) }
+    var superKnob by remember(scenePrefs) { mutableFloatStateOf(scenePrefs.getFloat("super_knob", masterVolume).coerceIn(0f, 1f)) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val orderedLayers = layers.sortedBy { it.index }
@@ -2244,7 +2259,7 @@ private fun ModulesAndFadersScreen(
                 put("v", layer.volume.toDouble()); put("a", layer.pan.toDouble()); put("t", layer.transposeSemitones)
             })
         }
-        scenePrefs.edit().putString("scene_" + scene, data.toString()).apply()
+        scenePrefs.edit().putString("scene_" + scene, data.toString()).putInt("active_scene", scene).apply()
         selectedScene = scene
     }
     fun loadScene(scene: Int) {
@@ -2265,6 +2280,7 @@ private fun ModulesAndFadersScreen(
                 onChangeSlotTranspose(index, item.optInt("t", current.transposeSemitones).coerceIn(-24, 24))
             }
         }
+        scenePrefs.edit().putInt("active_scene", scene).apply()
         selectedScene = scene
     }
 
@@ -2307,7 +2323,7 @@ private fun ModulesAndFadersScreen(
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.width(if (compact) 62.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         Text("SUPER KNOB", color = accent, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                        ConsoleKnob("MIX", superKnob, { superKnob = it; onChangeMasterVolume(it) }, accent, palette, size = if (compact) 48.dp else 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
+                        ConsoleKnob("MIX", superKnob, { superKnob = it; scenePrefs.edit().putFloat("super_knob", it).apply(); onChangeMasterVolume(it) }, accent, palette, size = if (compact) 48.dp else 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
                         Text("MASTER MIX", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2399,6 +2415,8 @@ private fun ModulesAndFadersScreen(
 fun TMTeclasStageScreen(
     midiStatus: String,
     availableMidiDevices: List<MidiDeviceOption>,
+    lastMidiEvent: LastMidiEvent?,
+    midiPortDiagnostics: String,
     activeNoteSlot: Int,
     activeMidiNotes: Set<Int>,
     midiFocusNote: Int,

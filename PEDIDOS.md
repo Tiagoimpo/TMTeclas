@@ -1991,3 +1991,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Validar biblioteca vazia e slots sem SF2 no aparelho | ⬜ Pendente | Teste físico necessário. |
 
 **Arquivos alterados:** `LiveStageUi.kt`, `SoundBankLoader.kt`, `PEDIDOS.md`.
+
+
+## Pedido 064 — Telemetria completa, estado Montage/MIDI e benchmark no TM CONFIG (28/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Publicar burst size, xruns/underruns, teto global, vozes TSF ativas/roubadas e métricas LRU | 🟡 Parcial | O motor já possui snapshots atômicos de vozes TSF ativas por PART; burst, xruns, steals, teto global e estatísticas LRU ainda não estão publicados. Não apresentar valores simulados. |
+| Refletir TinySoundFont e remover referências residuais a FluidLiteBridge | 🟡 Parcial | O relatório já identifica TinySoundFont e registra que FluidLiteBridge não foi localizado. A busca de código nesta branch não encontrou símbolo FluidLiteBridge; revisar também documentação externa/artefatos. |
+| Reportar CH 1–8, Scene ativa e SUPER KNOB | 🟡 Implementação enviada | TM CONFIG passa a listar os oito canais com ON/MUTE/SOLO, volume, pan e timbre. Scene e valor do SUPER KNOB passam a ser persistidos em preferências e reportados; a curva é explicitada como linear e o destino como MASTER MIX. FX por canal continua N/D porque o estado de send não está no modelo de UI. |
+| Expor portas MIDI abertas e último evento recebido | 🟡 Implementação enviada | O gerenciador MIDI publica snapshot de portas efetivamente abertas e o último evento recebido é encaminhado ao TM CONFIG. Validar no Launchkey MK4 físico. |
+| Garantir benchmark após fechar/reabrir modal | ✅ Atendido no fluxo da sessão | ToneSelectionBenchmark é singleton fora do modal e suas entradas não são apagadas ao fechar a tela; o relatório de auditoria já lê o snapshot. Persistência após encerrar o processo do app não está incluída neste critério. |
+| Build Android verde e teste físico | ⬜ Pendente | Aguardar GitHub Actions para este commit. Depois validar com Launchkey MK4, alterações de Scene/SUPER KNOB e cliques de teste na biblioteca. |
+
+**Limites importantes:** o modelo LayerUiState não contém FX send por canal; o motor ainda não publica contagem de steals, XRunCount, burst size, teto global de polifonia nem estatísticas LRU. Esses itens permanecem pendentes e não podem ser declarados concluídos por este commit.
