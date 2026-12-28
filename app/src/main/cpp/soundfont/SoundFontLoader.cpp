@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <thread>
 #include <chrono>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
 #include <android/log.h>
 
 #define TM_SF_LOG(...) __android_log_print(ANDROID_LOG_INFO, "TMTeclasSF2", __VA_ARGS__)
@@ -28,20 +31,87 @@ SoundFontInfo SoundFontLoader::inspectFile(const std::string& filePath) {
         info.message = "Caminho vazio";
         return info;
     }
-#if TM_HAS_TSF
-    tsf* temp = tsf_load_filename(filePath.c_str());
-    if (!temp) {
-        info.message = "Falha ao ler arquivo SF2";
+
+    // Read only RIFF LIST/pdta/phdr metadata. Never load sample payloads merely
+    // to inspect a bank: large SF2 files can contain hundreds of MB of samples.
+    std::ifstream file(filePath, std::ios::binary);
+    if (!file) {
+        info.message = "Falha ao abrir arquivo SF2";
         return info;
     }
-    info.valid = true;
-    info.presetCount = tsf_get_presetcount(temp);
-    info.message = "SF2 válido";
-    tsf_close(temp);
-#else
-    (void)filePath;
-    info.message = "TinySoundFont header ausente";
-#endif
+    file.seekg(0, std::ios::end);
+    const std::streamoff fileLength = file.tellg();
+    if (fileLength < 12) {
+        info.message = "Arquivo SF2 inválido";
+        return info;
+    }
+    file.seekg(0, std::ios::beg);
+    auto readU32 = [&file](uint32_t& value) -> bool {
+        unsigned char b[4];
+        if (!file.read(reinterpret_cast<char*>(b), sizeof(b))) return false;
+        value = static_cast<uint32_t>(b[0]) |
+            (static_cast<uint32_t>(b[1]) << 8) |
+            (static_cast<uint32_t>(b[2]) << 16) |
+            (static_cast<uint32_t>(b[3]) << 24);
+        return true;
+    };
+    char riff[4], form[4];
+    uint32_t riffSize = 0;
+    if (!file.read(riff, 4) || std::memcmp(riff, "RIFF", 4) != 0 ||
+        !readU32(riffSize) || !file.read(form, 4) || std::memcmp(form, "sfbk", 4) != 0) {
+        info.message = "Cabeçalho RIFF/SF2 inválido";
+        return info;
+    }
+    const uint64_t riffEnd = 8ull + riffSize;
+    if (riffSize < 4 || riffEnd > static_cast<uint64_t>(fileLength)) {
+        info.message = "Estrutura RIFF/SF2 truncada";
+        return info;
+    }
+
+    bool foundPhdr = false;
+    uint64_t position = 12;
+    while (position + 8 <= riffEnd) {
+        file.seekg(static_cast<std::streamoff>(position), std::ios::beg);
+        char chunkId[4];
+        uint32_t chunkSize = 0;
+        if (!file.read(chunkId, 4) || !readU32(chunkSize)) break;
+        const uint64_t dataStart = position + 8;
+        const uint64_t chunkEnd = dataStart + static_cast<uint64_t>(chunkSize);
+        if (chunkEnd > riffEnd || chunkEnd < dataStart) break;
+
+        if (std::memcmp(chunkId, "LIST", 4) == 0 && chunkSize >= 4) {
+            file.seekg(static_cast<std::streamoff>(dataStart), std::ios::beg);
+            char listType[4];
+            if (!file.read(listType, 4)) break;
+            if (std::memcmp(listType, "pdta", 4) == 0) {
+                uint64_t subPosition = dataStart + 4;
+                while (subPosition + 8 <= chunkEnd) {
+                    file.seekg(static_cast<std::streamoff>(subPosition), std::ios::beg);
+                    char subId[4];
+                    uint32_t subSize = 0;
+                    if (!file.read(subId, 4) || !readU32(subSize)) break;
+                    const uint64_t subData = subPosition + 8;
+                    const uint64_t subEnd = subData + static_cast<uint64_t>(subSize);
+                    if (subEnd > chunkEnd || subEnd < subData) break;
+                    if (std::memcmp(subId, "phdr", 4) == 0) {
+                        constexpr uint32_t kPresetHeaderBytes = 38;
+                        if (subSize >= kPresetHeaderBytes * 2 &&
+                            subSize % kPresetHeaderBytes == 0) {
+                            info.presetCount = static_cast<int>(subSize / kPresetHeaderBytes) - 1;
+                            foundPhdr = info.presetCount > 0;
+                        }
+                        break;
+                    }
+                    subPosition = subEnd + (subSize & 1u);
+                }
+                if (foundPhdr) break;
+            }
+        }
+        position = chunkEnd + (chunkSize & 1u);
+    }
+
+    info.valid = foundPhdr;
+    info.message = foundPhdr ? "SF2 válido" : "Metadados de presets SF2 inválidos ou ausentes";
     return info;
 }
 
@@ -210,6 +280,7 @@ void SoundFontLoader::unload() {
     transitionFramesRemaining_.store(0, std::memory_order_release);
     transitionTotalFrames_.store(0, std::memory_order_release);
     loaded_.store(false, std::memory_order_release);
+    activeVoiceCount_.store(0, std::memory_order_release);
     loadedPath_.clear(); transitionPath_.clear(); finishedTransitionPath_.clear();
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
 #if TM_HAS_TSF
@@ -230,6 +301,10 @@ SoundFontLoadDiagnostics SoundFontLoader::lastLoadDiagnostics() const {
 
 bool SoundFontLoader::isLoaded() const {
     return loaded_.load(std::memory_order_acquire);
+}
+
+int SoundFontLoader::activeVoiceCount() const noexcept {
+    return activeVoiceCount_.load(std::memory_order_acquire);
 }
 
 void SoundFontLoader::setPreset(int bank, int preset) noexcept {
@@ -341,8 +416,15 @@ void SoundFontLoader::renderSamples(float* stereoBuffer, int numFrames) noexcept
             }
         }
     }
+    int voiceCount = current ? tsf_active_voice_count(current) : 0;
+    if (transition && transition != current && remaining > 0 && total > 0 &&
+        numFrames <= static_cast<int>(transitionScratch_.size() / 2)) {
+        voiceCount += tsf_active_voice_count(transition);
+    }
+    activeVoiceCount_.store(voiceCount, std::memory_order_release);
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
+    activeVoiceCount_.store(0, std::memory_order_release);
     std::fill(stereoBuffer, stereoBuffer + numFrames * 2, 0.0f);
 #endif
 }
