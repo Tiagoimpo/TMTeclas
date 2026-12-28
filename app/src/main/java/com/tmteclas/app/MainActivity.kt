@@ -788,7 +788,7 @@ class MainActivity : ComponentActivity() {
                                     stepEvents.forEach { event ->
                                         val track = event.role.track()
                                         val settings = activeTracks[track] ?: return@forEach
-                                        if (!settings.enabled || (settings.soundFontPath.isBlank() && track != ArrangerTrack.DRUMS)) return@forEach
+                                        if (!settings.enabled || (settings.soundFontPath.isBlank() && track != ArrangerTrack.DRUMS && track != ArrangerTrack.BASS)) return@forEach
                                         val velocity = (event.velocity * settings.volume).toInt().coerceIn(1, 127)
                                         AudioBridge.nativeNoteOn(track.layer, event.midiNote, velocity)
                                         midiManager.sendNoteOn(event.midiNote, velocity, track.midiChannel)
