@@ -1,95 +1,99 @@
 #include "VoiceManager.h"
+#include <algorithm>
 
 namespace tmt::voices {
 
-int VoiceManager::pickSlot(int midiNote, int layer) {
+int VoiceManager::pickSlot(int midiNote, int layer) noexcept {
     for (int i = 0; i < kMaxVoices; ++i) {
-        if (voices_[i].active && voices_[i].note == midiNote && voices_[i].layer == layer) {
-            return i;
-        }
+        if (voices_[i].active && voices_[i].note == midiNote && voices_[i].layer == layer) return i;
     }
     for (int i = 0; i < kMaxVoices; ++i) {
-        if (!voices_[i].active) {
-            return i;
+        if (!voices_[i].active) return i;
+    }
+
+    // Voice stealing: prioriza uma voz já em release; caso contrário, a mais antiga.
+    int selected = 0;
+    uint64_t oldest = UINT64_MAX;
+    for (int i = 0; i < kMaxVoices; ++i) {
+        const auto& voice = voices_[i];
+        const uint64_t score = voice.releasing ? voice.age : voice.age + (uint64_t{1} << 63);
+        if (score < oldest) {
+            oldest = score;
+            selected = i;
         }
     }
-    int oldestIdx = 0;
-    uint64_t oldestAge = voices_[0].age;
-    for (int i = 1; i < kMaxVoices; ++i) {
-        if (voices_[i].age < oldestAge) {
-            oldestAge = voices_[i].age;
-            oldestIdx = i;
-        }
-    }
-    return oldestIdx;
+    return selected;
 }
 
-void VoiceManager::noteOn(int midiNote, float velocity, int layer, int soundingNote) {
+void VoiceManager::noteOn(int midiNote, float velocity, int layer, int soundingNote) noexcept {
     if (midiNote < 0 || midiNote > 127) return;
-    float vel = velocity < 0.0f ? 0.0f : (velocity > 1.0f ? 1.0f : velocity);
+    const float vel = std::clamp(velocity, 0.0f, 1.0f);
     if (vel <= 0.001f) {
         noteOff(midiNote, false, layer);
         return;
     }
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    int slot = pickSlot(midiNote, layer);
-    SynthVoice& v = voices_[slot];
-    v.active = true;
-    v.note = midiNote;
-    v.soundingNote = (soundingNote >= 0 && soundingNote <= 127) ? soundingNote : midiNote;
-    v.layer = layer;
-    v.velocity = vel;
-    v.phase = 0.0;
-    v.env = 0.01f;
-    v.sustained = false;
-    v.releasing = false;
-    v.age = ++counter_;
+    const int slot = pickSlot(midiNote, layer);
+    SynthVoice& voice = voices_[slot];
+    if (!voice.active) activeCount_.fetch_add(1, std::memory_order_relaxed);
+    voice.active = true;
+    voice.note = midiNote;
+    voice.soundingNote = (soundingNote >= 0 && soundingNote <= 127) ? soundingNote : midiNote;
+    voice.layer = layer;
+    voice.velocity = vel;
+    voice.phase = 0.0;
+    voice.env = 0.01f;
+    voice.sustained = false;
+    voice.releasing = false;
+    voice.age = ++counter_;
 }
 
-void VoiceManager::noteOff(int midiNote, bool sustainDown, int layer) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    for (auto& v : voices_) {
-        if (v.active && v.note == midiNote && (layer < 0 || v.layer == layer)) {
+void VoiceManager::noteOff(int midiNote, bool sustainDown, int layer) noexcept {
+    for (auto& voice : voices_) {
+        if (voice.active && voice.note == midiNote && (layer < 0 || voice.layer == layer)) {
             if (sustainDown) {
-                v.sustained = true;
-                v.releasing = false;
+                voice.sustained = true;
+                voice.releasing = false;
             } else {
-                v.sustained = false;
-                v.releasing = true;
+                voice.sustained = false;
+                voice.releasing = true;
             }
         }
     }
 }
 
-void VoiceManager::releaseSustainedNotes(int layer) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    for (auto& v : voices_) {
-        if (v.active && v.sustained && (layer < 0 || v.layer == layer)) {
-            v.sustained = false;
-            v.releasing = true;
+void VoiceManager::releaseSustainedNotes(int layer) noexcept {
+    for (auto& voice : voices_) {
+        if (voice.active && voice.sustained && (layer < 0 || voice.layer == layer)) {
+            voice.sustained = false;
+            voice.releasing = true;
         }
     }
 }
 
-void VoiceManager::allNotesOff() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    for (auto& v : voices_) {
-        v.active = false;
-        v.env = 0.0f;
-        v.sustained = false;
-        v.releasing = false;
-        v.note = -1;
-    }
+void VoiceManager::deactivate(SynthVoice& voice) noexcept {
+    if (!voice.active) return;
+    voice.active = false;
+    voice.env = 0.0f;
+    voice.sustained = false;
+    voice.releasing = false;
+    voice.note = -1;
+    activeCount_.fetch_sub(1, std::memory_order_relaxed);
 }
 
-int VoiceManager::activeVoiceCount() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    int count = 0;
-    for (const auto& v : voices_) {
-        if (v.active) ++count;
+void VoiceManager::allNotesOff() noexcept {
+    for (auto& voice : voices_) {
+        voice.active = false;
+        voice.env = 0.0f;
+        voice.sustained = false;
+        voice.releasing = false;
+        voice.note = -1;
     }
-    return count;
+    activeCount_.store(0, std::memory_order_relaxed);
+}
+
+int VoiceManager::activeVoiceCount() const noexcept {
+    return activeCount_.load(std::memory_order_relaxed);
 }
 
 } // namespace tmt::voices
