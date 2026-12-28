@@ -302,6 +302,7 @@ class MainActivity : ComponentActivity() {
                 var learnTargetSlot by remember { mutableIntStateOf(0) }
 
                 val toneLibrary = remember { mutableStateListOf<ImportedToneItem>() }
+                val toneLibrarySnapshot by remember { androidx.compose.runtime.derivedStateOf { toneLibrary.toList() } }
                 val midiRules = remember { mutableStateListOf<MidiMappingRule>() }
                 var importProgress by remember { mutableStateOf(ImportProgressState()) }
                 val toneLoadJobs = remember { mutableMapOf<Int, Job>() }
@@ -433,7 +434,9 @@ class MainActivity : ComponentActivity() {
                             withContext(Dispatchers.IO) {
                                 toneLoadMutexes[slotIndex].withLock {
                                     currentCoroutineContext().ensureActive()
-                                    val ok = AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
+                                    // Não reabrir SF2 ao trocar apenas o preset do mesmo arquivo.
+                                    val sameSoundFont = previous.soundPath == tone.internalPath && AudioBridge.nativeIsLayerSoundFontLoaded(slotIndex)
+                                    val ok = sameSoundFont || AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
                                     if (ok && tone.bank >= 0 && tone.program >= 0) AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)
                                     ok
                                 }
@@ -997,7 +1000,7 @@ class MainActivity : ComponentActivity() {
                                 midiFocusNote = midiKeyboardFocusNote,
                                 activeNoteSlot = activeNoteSlot,
                                 soloedSlot = soloedSlot,
-                                toneLibrary = toneLibrary.toList(),
+                                toneLibrary = toneLibrarySnapshot,
                                 importProgress = importProgress,
                                 midiLearnArmed = midiLearnArmed,
                                 learnTargetAction = learnTargetAction,

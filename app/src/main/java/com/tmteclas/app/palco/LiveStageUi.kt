@@ -792,6 +792,7 @@ private fun SecondIndependentKeyboardModal(
             .putString("key_format", keyFormat.name)
             .apply()
     }
+    val sf2ToneOptions = remember(toneLibrary) { toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) } }
     LaunchedEffect(toneLibrary) {
         if (toneLibrary.isEmpty()) return@LaunchedEffect
         val restoredTone = savedIndependentTonePath
@@ -969,7 +970,7 @@ private fun SecondIndependentKeyboardModal(
                                     Text("USAR", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            items(toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }, key = { it.id }) { tone ->
+                            items(sf2ToneOptions, key = { it.id }) { tone ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1271,19 +1272,21 @@ private fun TmTimbresConfigSheet(
     val landscapeGridColumns = if (LocalConfiguration.current.screenWidthDp >= 700) 3 else 2
     // Apenas SoundFonts com presets podem ser atribuídos ao motor atual.
     // WAV continua armazenado, mas não aparece como opção de instrumento até existir reprodução WAV.
-    val allLibraryTones = toneLibrary.filter {
-        it.format.startsWith("SF2", ignoreCase = true) || it.format.startsWith("WAV", ignoreCase = true)
-    }.sortedWith(
-        compareBy<ImportedToneItem> { it.displayName.lowercase() }
-            .thenBy { it.sourceName.lowercase() }
-            .thenBy { it.bank }
-            .thenBy { it.program }
-    )
+    val allLibraryTones = remember(toneLibrary) {
+        toneLibrary.filter {
+            it.format.startsWith("SF2", ignoreCase = true) || it.format.startsWith("WAV", ignoreCase = true)
+        }.sortedWith(
+            compareBy<ImportedToneItem> { it.displayName.lowercase() }
+                .thenBy { it.sourceName.lowercase() }
+                .thenBy { it.bank }
+                .thenBy { it.program }
+        )
+    }
     var expandedSoundFontPath by remember { mutableStateOf<String?>(null) }
-    val soundFontItems = allLibraryTones.filter { it.format.startsWith("SF2", ignoreCase = true) }
-    val wavItems = allLibraryTones.filter { it.format.startsWith("WAV", ignoreCase = true) }
-    val soundFontGroups = soundFontItems.groupBy { it.internalPath }
-    val visibleLibraryTones = if (expandedSoundFontPath != null) {
+    val soundFontItems = remember(allLibraryTones) { allLibraryTones.filter { it.format.startsWith("SF2", ignoreCase = true) } }
+    val wavItems = remember(allLibraryTones) { allLibraryTones.filter { it.format.startsWith("WAV", ignoreCase = true) } }
+    val soundFontGroups = remember(soundFontItems) { soundFontItems.groupBy { it.internalPath } }
+    val visibleLibraryTones = remember(soundFontGroups, soundFontItems, wavItems, expandedSoundFontPath) { if (expandedSoundFontPath != null) {
         val selectedGroup = expandedSoundFontPath?.let { soundFontGroups[it] }.orEmpty()
         val first = selectedGroup.firstOrNull()
         if (first == null) soundFontItems else listOf(
@@ -1306,7 +1309,7 @@ private fun TmTimbresConfigSheet(
                 program = -2
             ) else first
         } + wavItems).sortedBy { it.displayName.lowercase() }
-    }
+    } }
     val internalBaseTone = ImportedToneItem(
         id = "internal:sinus-base",
         displayName = "Sinus / Base",
@@ -2946,6 +2949,7 @@ private fun ArrangerStudioDialog(
     onImport: () -> Unit
 ) {
     var toneMenu by remember { mutableStateOf<ArrangerTrack?>(null) }
+    val sf2ToneOptions = remember(toneLibrary) { toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) } }
     var editorSection by remember(state.section) { mutableStateOf(state.section) }
     val editor = sectionSettings[editorSection] ?: ArrangerSectionSettings()
     val inactiveButtonColors = ButtonDefaults.buttonColors(
@@ -3078,7 +3082,7 @@ private fun ArrangerStudioDialog(
                                 Box {
                                     CompactButton(if (setting.soundFontPath.isBlank()) "SF2 +" else "SF2", onClick = { toneMenu = track; expanded = true })
                                     DropdownMenu(expanded = expanded && toneMenu == track, onDismissRequest = { expanded = false; toneMenu = null }) {
-                                        toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }.forEach { tone ->
+                                        sf2ToneOptions.forEach { tone ->
                                             DropdownMenuItem(
                                                 text = { Text("${tone.displayName} • ${tone.sourceName.ifBlank { tone.displayName }} • B${tone.bank}/P${tone.program}") },
                                                 onClick = { onAssignTone(track, tone); expanded = false; toneMenu = null }
