@@ -1885,3 +1885,15 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Nota de segurança:** o Pedido 057 permanece com build #989 verde, mas sua validação física está bloqueada pela falha de encerramento relatada. Não marcar o cache LRU como validado até corrigir e testar a estabilidade com bancos grandes.
 
 **Ação técnica iniciada (28/12/2026):** removido o carregamento completo de TinySoundFont do caminho `nativeListSoundFontPresets()`. A listagem/importação agora lê apenas metadados do chunk `phdr` do RIFF SF2. Isso elimina um parse de amostras desnecessário durante a importação e montagem da biblioteca; não altera o parse necessário para tocar o timbre e não comprova, por si só, a correção do encerramento em bancos grandes. Commits: `7f44e4ac72fae5a0f38ed7c83b2d33db5741d6a1` e `594ddaa9286caa10852145704287f95a9e9f1cb9`. Build e teste com SF2 válidos/sem presets/corrompidos aguardando Actions e validação.
+
+## Pedido 059 — Aumentar polifonia SoundFont com reserva adaptativa (28/12/2026)
+
+| Item | Status | Evidência / observação |
+|---|---|---|
+| Elevar o alvo de polifonia por instância SoundFont de 32 para até 128 vozes | 🟡 Implementado no código; aguardando build | `SoundFontLoader::loadSoundFont()` tenta reservar 128 vozes e aplica o limite também em bancos recuperados do cache. Commit `4dbf711a07b7eb9122005d34d8ffd48ceadaf22f`. |
+| Adotar fallback de alocação para evitar falha quando 128 não couber | 🟡 Implementado no código; aguardando build | Tentativas em ordem decrescente: 128 → 96 → 64 → 48 → 32. Se nenhuma reserva funcionar, a nova carga falha de forma controlada e o banco anterior permanece sujeito à lógica de preservação já existente. |
+| Expor no diagnóstico o limite de vozes efetivamente reservado por canal | ⬜ Pendente | Necessário para comprovar se cada SoundFont conseguiu 128 ou precisou de fallback. |
+| Validar polifonia com acordes, sustain, camadas e 8 PARTS simultâneas no aparelho | ⬜ Pendente | Medir cortes, xruns, latência, CPU e estabilidade; não presumir que 128 por banco equivale a 1.024 notas musicais simples, pois um único Note On pode criar múltiplas vozes por regiões do SF2. |
+| Build Android verde e teste físico | ⬜ Pendente | Não marcar como concluído antes do GitHub Actions e teste no Samsung SM-S938B / Android 17. |
+
+**Critério de segurança:** 128 é o alvo máximo inicial por instância SoundFont, não uma garantia de que o aparelho sustentará todas as vozes em todos os timbres. O fallback reduz o limite reservado se a alocação falhar; o teste de áudio real determinará a polifonia sustentável.
