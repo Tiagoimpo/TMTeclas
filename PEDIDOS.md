@@ -1739,3 +1739,17 @@ Status: seleção de banco/programa, proteção contra sobrescrita do scheduler,
 | Validação física em landscape e com Launchkey | ⬜ Pendente | Confirmar leitura, toque, troca de timbres, cenas e controles no aparelho/controlador. |
 
 Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os medidores são indicadores visuais simplificados, pois o motor atual não expõe telemetria RMS por canal à UI. O status Launchkey MK4 49 é identificação visual e não prova conexão física do controlador.
+
+
+## Pedido 052 — Mixer por canal: FX Send real e base para Super Knob (28/12/2026)
+
+| Item | Status | Evidência |
+|---|---|---|
+| Expor FX Send por canal na ponte Kotlin/JNI/C++ | 🟡 Em implementação | API `nativeSetLayerFxSend` e setter do motor adicionados; aguarda build. |
+| Separar bus dry e retorno de reverb por layer | 🟡 Em implementação | Cada canal envia seu sinal ao bus FX conforme `LayerConfig.reverbSend`; o dry permanece separado. |
+| Suavizar mudanças de FX Send sem bloquear o callback | 🟡 Em implementação | `ParamSmoother` por layer, alvo lido do estado atômico do motor no callback; sem mutex ou alocação no callback. |
+| Super Knob com macros configuráveis por canal | ⬜ Pendente | Definir estado de macro por canal e conectar controle da UI. |
+| Scenes 1–8 com mute/solo/FX Send e transição curta | ⬜ Pendente | Snapshot atual não cobre todos os parâmetros; transição de notas precisa ser integrada. |
+| Zonas Layer/Split e KBD CTRL | ⬜ Pendente | Implementar limites de nota e roteamento preservando NoteOff/CC64. |
+| Build Debug APK verde | ⬜ Aguardando GitHub Actions | Confirmar compilação após alterações nativas e JNI. |
+| Teste físico de áudio/MIDI | ⬜ Pendente | Validar retorno FX por canal, sustain e transições no aparelho/controlador. |
