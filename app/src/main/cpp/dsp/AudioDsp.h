@@ -332,7 +332,9 @@ public:
     void setDecay(float decay) noexcept { decay_ = std::clamp(decay, 0.1f, 0.92f); }
     void setDamping(float damping) noexcept { damping_ = std::clamp(damping, 0.05f, 0.95f); }
     void reset() noexcept;
-    void processStereo(float inL, float inR, float& outL, float& outR);
+    // Buffers preparados por setSampleRate() antes de iniciar o callback Oboe.
+    // O processamento por amostra não redimensiona nem realoca memória.
+    void processStereo(float inL, float inR, float& outL, float& outR) noexcept;
 
 private:
     void ensureBuffers(float sampleRate);
