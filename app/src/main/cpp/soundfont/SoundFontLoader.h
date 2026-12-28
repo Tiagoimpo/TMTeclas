@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <mutex>
 #include <string>
@@ -37,6 +38,11 @@ public:
 private:
     mutable std::mutex writerMutex_; // Exclusivo para load/unload fora do callback.
     std::atomic<tsf*> tsf_{nullptr};
+    std::atomic<tsf*> transitionTsf_{nullptr};
+    std::atomic<tsf*> finishedTransitionTsf_{nullptr};
+    std::atomic<int> transitionFramesRemaining_{0};
+    std::atomic<int> transitionTotalFrames_{0};
+    std::array<float, 8192> transitionScratch_{};
     std::atomic<uint32_t> renderReaders_{0};
     std::atomic<bool> loaded_{false};
     std::string loadedPath_;
