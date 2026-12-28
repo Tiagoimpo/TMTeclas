@@ -38,6 +38,9 @@ public:
     // Reabre o stream na saída solicitada sem descarregar os SoundFonts.
     bool setOutputDevice(int32_t deviceId);
     bool isRunning() const;
+    int getActualSampleRate() const;
+    int getActualBufferSizeInFrames() const;
+    int getActualSharingMode() const;
 
     void setMasterVolume(float volume);
     float getMasterVolume() const;
@@ -89,6 +92,10 @@ private:
     int32_t requestedOutputDeviceId_ = oboe::kUnspecified;
     std::shared_ptr<oboe::AudioStream> stream_;
     std::atomic<bool> running_{false};
+    std::atomic<int> actualSampleRate_{0};
+    std::atomic<int> actualBufferSizeInFrames_{0};
+    // -1 = indisponível, 0 = Shared, 1 = Exclusive.
+    std::atomic<int> actualSharingMode_{-1};
 
     tmt::core::EngineCore core_;
     tmt::voices::VoiceManager voices_;
