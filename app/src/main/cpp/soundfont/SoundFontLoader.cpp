@@ -53,6 +53,33 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     lastLoadDiagnostics_ = SoundFontLoadDiagnostics{};
     tsf* loaded = nullptr;
     bool cacheHit = false;
+
+    // Promote a transition that has already finished before searching the LRU.
+    // Otherwise a request for that same bank would miss once, parse it again,
+    // and only then make the completed instance available to the next request.
+    tsf* completedTransition = finishedTransitionTsf_.exchange(nullptr, std::memory_order_seq_cst);
+    const std::string completedPath = finishedTransitionPath_;
+    if (completedTransition) {
+        while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
+        if (!completedPath.empty()) {
+            for (auto it = bankCache_.begin(); it != bankCache_.end();) {
+                if (it->path == completedPath || it->bank == completedTransition) {
+                    if (it->bank != completedTransition) tsf_close(it->bank);
+                    it = bankCache_.erase(it);
+                } else {
+                    ++it;
+                }
+            }
+            bankCache_.insert(bankCache_.begin(), CachedBank{completedPath, completedTransition});
+            while (bankCache_.size() > kMaxCachedBanks) {
+                tsf_close(bankCache_.back().bank);
+                bankCache_.pop_back();
+            }
+        } else {
+            tsf_close(completedTransition);
+        }
+    }
+
     for (auto it = bankCache_.begin(); it != bankCache_.end(); ++it) {
         if (it->path == filePath && it->bank) {
             loaded = it->bank;
@@ -94,10 +121,8 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
 
     tsf* previous = tsf_.exchange(loaded, std::memory_order_seq_cst);
     tsf* previousTransition = transitionTsf_.exchange(previous, std::memory_order_seq_cst);
-    tsf* completedTransition = finishedTransitionTsf_.exchange(nullptr, std::memory_order_seq_cst);
     const std::string previousPath = loadedPath_;
     const std::string previousTransitionPath = transitionPath_;
-    const std::string completedPath = finishedTransitionPath_;
     const int fadeFrames = previous
         ? std::clamp(static_cast<int>((sampleRate > 1000.0f ? sampleRate : 48000.0f) * 0.012f), 128, 2048)
         : 0;
@@ -112,23 +137,22 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
     const auto swapFinishedAt = Clock::now();
     lastLoadDiagnostics_.swapWaitMs = std::chrono::duration<double, std::milli>(swapFinishedAt - swapStart).count();
-    auto rememberBank = [&](const std::string& path, tsf* bank) {
-        if (!bank || path.empty()) { if (bank) tsf_close(bank); return; }
-        for (auto it = bankCache_.begin(); it != bankCache_.end();) {
-            if (it->path == path || it->bank == bank) {
-                if (it->bank != bank) tsf_close(it->bank);
-                it = bankCache_.erase(it);
-            } else ++it;
+    if (previousTransition && previousTransition != previous) {
+        if (!previousTransitionPath.empty()) {
+            for (auto it = bankCache_.begin(); it != bankCache_.end();) {
+                if (it->path == previousTransitionPath || it->bank == previousTransition) {
+                    if (it->bank != previousTransition) tsf_close(it->bank);
+                    it = bankCache_.erase(it);
+                } else ++it;
+            }
+            bankCache_.insert(bankCache_.begin(), CachedBank{previousTransitionPath, previousTransition});
+            while (bankCache_.size() > kMaxCachedBanks) {
+                tsf_close(bankCache_.back().bank);
+                bankCache_.pop_back();
+            }
+        } else {
+            tsf_close(previousTransition);
         }
-        bankCache_.insert(bankCache_.begin(), CachedBank{path, bank});
-        while (bankCache_.size() > kMaxCachedBanks) {
-            tsf_close(bankCache_.back().bank);
-            bankCache_.pop_back();
-        }
-    };
-    if (previousTransition && previousTransition != previous) rememberBank(previousTransitionPath, previousTransition);
-    if (completedTransition && completedTransition != previousTransition && completedTransition != previous) {
-        rememberBank(completedPath, completedTransition);
     }
     const auto finishedAt = Clock::now();
     lastLoadDiagnostics_.valid = true;
