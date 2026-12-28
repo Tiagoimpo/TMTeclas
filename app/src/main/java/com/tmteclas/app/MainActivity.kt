@@ -94,6 +94,10 @@ object AudioBridge {
     external fun nativeSetLayerSoundPath(slot: Int, path: String): Boolean
     external fun nativeSetMasterVolume(volume: Float)
     external fun nativeSetOutputDevice(deviceId: Int): Boolean
+    external fun nativeGetSampleRate(): Int
+    external fun nativeGetBufferSizeInFrames(): Int
+    external fun nativeGetSharingMode(): Int
+    external fun nativeIsRunning(): Boolean
 }
 
 private inline fun safeAudio(block: () -> Unit) {
