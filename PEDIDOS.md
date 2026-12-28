@@ -1824,14 +1824,14 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 
 ## Pedido 056 — Expor diagnóstico nativo real de cache/parse/swap no benchmark (28/12/2026)
 
-**Correção pós-build #981:** a compilação Kotlin apontou incompatibilidade na chamada de `ToneSelectionBenchmark.finish` em `MainActivity.kt`: a mensagem de erro estava em posição agora reservada a `nativeParseMs` (`Double`). Corrigido usando o argumento nomeado `error = ...` no commit `46a12a84a3f48c918e7d4d4159ceb65d3ebbd7bc`. O novo build deste commit ainda precisa terminar com sucesso; não considerar o Pedido 056 compilado até a confirmação do GitHub Actions.
+**Correção e validação de build (28/12/2026):** o build #981 identificou incompatibilidade na chamada de `ToneSelectionBenchmark.finish` em `MainActivity.kt`; a mensagem de erro estava na posição de `nativeParseMs` (`Double`). Corrigido com argumento nomeado `error = ...` no commit `46a12a84a3f48c918e7d4d4159ceb65d3ebbd7bc`. O build #982 foi cancelado porque um commit posterior iniciou nova execução. **Build #983 (run 52375893722), no commit `2189bf2d2a4b73d1389aed21102a0ac7ab7075e2`, concluiu com sucesso:** job `build`, etapa `Build Debug APK`, publicação e upload do artefato todos verdes.
 
 
 | Item | Status | Evidência |
 |---|---|---|
-| Retornar diagnóstico estruturado do SoundFontLoader (cache LRU hit/miss, parse_ms, swap_wait_ms e load_ms com precisão sub-ms) | 🟡 Implementado no código; aguardando build | Estrutura nativa protegida pelo mutex do loader; tempos em milissegundos fracionários. |
+| Retornar diagnóstico estruturado do SoundFontLoader (cache LRU hit/miss, parse_ms, swap_wait_ms e load_ms com precisão sub-ms) | 🟢 Implementado e compilado | Estrutura nativa protegida pelo mutex do loader; tempos em milissegundos fracionários. |
 | Disponibilizar diagnóstico por canal via Oboe/JNI sem executar trabalho no callback de áudio | 🟡 Implementado no código; aguardando build | Getter é chamado no thread de seleção após a carga JNI terminar. |
 | Incluir cache LRU real, parse_ms e swap_wait_ms no relatório copiado do benchmark | 🟡 Implementado no código; aguardando build | Colunas novas; valor -1.000 indica dado indisponível ou timbre já ativo. |
 | Corrigir semântica de swap_wait_ms para medir somente a espera dos leitores de renderização | 🟡 Implementado no código; aguardando build | Medição encerrada imediatamente após o contador renderReaders_ zerar, antes da limpeza/LRU. |
-| Build Android verde e inspeção de logs | ⬜ Aguardando GitHub Actions | Não considerar compilado até workflow verde. |
+| Build Android verde e inspeção de logs | 🟢 Build #983 verde | Debug APK, publicação e upload do artefato concluídos com sucesso. |
 | Repetir benchmark físico com os mesmos SF2 e sequência do Pedido 055 | ⬜ Pendente | Comparar carga fria, hit LRU e tempos de parse/swap. |
