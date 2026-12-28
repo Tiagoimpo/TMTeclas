@@ -436,7 +436,7 @@ class MainActivity : ComponentActivity() {
                             layers[slotIndex] = if (cleared) previous.copy(soundName = "", soundPath = "", presetBank = -1, presetProgram = -1) else previous
                             toneLoadingStates[slotIndex].value = false
                             ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, cleared, false,
-                                loadMs = elapsedMs(loadStartNs), readyMs = elapsedMs(totalStartNs))
+                                loadMs = elapsedMs(loadStartNs))
                         }
                         return
                     }
