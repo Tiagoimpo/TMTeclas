@@ -58,10 +58,19 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
 
     // O callback nunca espera: só incrementa/decrementa o contador e usa o ponteiro publicado.
     tsf* previous = tsf_.exchange(loaded, std::memory_order_seq_cst);
+    tsf* previousTransition = transitionTsf_.exchange(previous, std::memory_order_seq_cst);
+    tsf* completedTransition = finishedTransitionTsf_.exchange(nullptr, std::memory_order_seq_cst);
+    const int fadeFrames = previous
+        ? std::clamp(static_cast<int>((sampleRate > 1000.0f ? sampleRate : 48000.0f) * 0.012f), 128, 2048)
+        : 0;
+    transitionTotalFrames_.store(fadeFrames, std::memory_order_release);
+    transitionFramesRemaining_.store(fadeFrames, std::memory_order_release);
     loadedPath_ = filePath;
     loaded_.store(true, std::memory_order_release);
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
-    if (previous) tsf_close(previous);
+    if (previousTransition && previousTransition != previous) tsf_close(previousTransition);
+    if (completedTransition && completedTransition != previousTransition &&
+        completedTransition != previous) tsf_close(completedTransition);
     return true;
 #else
     (void)filePath;
@@ -73,11 +82,17 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
 void SoundFontLoader::unload() {
     std::lock_guard<std::mutex> writerLock(writerMutex_);
     tsf* previous = tsf_.exchange(nullptr, std::memory_order_seq_cst);
+    tsf* transition = transitionTsf_.exchange(nullptr, std::memory_order_seq_cst);
+    tsf* completed = finishedTransitionTsf_.exchange(nullptr, std::memory_order_seq_cst);
+    transitionFramesRemaining_.store(0, std::memory_order_release);
+    transitionTotalFrames_.store(0, std::memory_order_release);
     loaded_.store(false, std::memory_order_release);
     loadedPath_.clear();
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
 #if TM_HAS_TSF
     if (previous) tsf_close(previous);
+    if (transition && transition != previous) tsf_close(transition);
+    if (completed && completed != previous && completed != transition) tsf_close(completed);
 #else
     (void)previous;
 #endif
@@ -104,7 +119,9 @@ void SoundFontLoader::setPitchBend(int value14) noexcept {
 #if TM_HAS_TSF
     renderReaders_.fetch_add(1, std::memory_order_seq_cst);
     tsf* current = tsf_.load(std::memory_order_seq_cst);
+    tsf* transition = transitionTsf_.load(std::memory_order_seq_cst);
     if (current) tsf_channel_set_pitchwheel(current, 0, value);
+    if (transition && transition != current) tsf_channel_set_pitchwheel(transition, 0, value);
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #endif
 }
@@ -115,7 +132,9 @@ void SoundFontLoader::setReleaseTime(float seconds) noexcept {
 #if TM_HAS_TSF
     renderReaders_.fetch_add(1, std::memory_order_seq_cst);
     tsf* current = tsf_.load(std::memory_order_seq_cst);
+    tsf* transition = transitionTsf_.load(std::memory_order_seq_cst);
     if (current) tsf_set_release_time(current, value);
+    if (transition && transition != current) tsf_set_release_time(transition, value);
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #endif
 }
@@ -125,7 +144,9 @@ void SoundFontLoader::setSustain(bool down) noexcept {
 #if TM_HAS_TSF
     renderReaders_.fetch_add(1, std::memory_order_seq_cst);
     tsf* current = tsf_.load(std::memory_order_seq_cst);
+    tsf* transition = transitionTsf_.load(std::memory_order_seq_cst);
     if (current) tsf_channel_midi_control(current, 0, 64, down ? 127 : 0);
+    if (transition && transition != current) tsf_channel_midi_control(transition, 0, 64, down ? 127 : 0);
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #endif
 }
@@ -145,7 +166,11 @@ void SoundFontLoader::noteOff(int midiNote) noexcept {
 #if TM_HAS_TSF
     renderReaders_.fetch_add(1, std::memory_order_seq_cst);
     tsf* current = tsf_.load(std::memory_order_seq_cst);
+    tsf* transition = transitionTsf_.load(std::memory_order_seq_cst);
     if (current && midiNote >= 0 && midiNote <= 127) tsf_channel_note_off(current, 0, midiNote);
+    if (transition && transition != current && midiNote >= 0 && midiNote <= 127) {
+        tsf_channel_note_off(transition, 0, midiNote);
+    }
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
     (void)midiNote;
@@ -157,10 +182,34 @@ void SoundFontLoader::renderSamples(float* stereoBuffer, int numFrames) noexcept
 #if TM_HAS_TSF
     renderReaders_.fetch_add(1, std::memory_order_seq_cst);
     tsf* current = tsf_.load(std::memory_order_seq_cst);
-    if (current) {
-        tsf_render_float(current, stereoBuffer, numFrames, 0);
-    } else {
-        std::fill(stereoBuffer, stereoBuffer + numFrames * 2, 0.0f);
+    tsf* transition = transitionTsf_.load(std::memory_order_seq_cst);
+    const int remaining = transitionFramesRemaining_.load(std::memory_order_relaxed);
+    const int total = transitionTotalFrames_.load(std::memory_order_relaxed);
+    if (current) tsf_render_float(current, stereoBuffer, numFrames, 0);
+    else std::fill(stereoBuffer, stereoBuffer + numFrames * 2, 0.0f);
+
+    if (transition && transition != current && remaining > 0 && total > 0 &&
+        numFrames <= static_cast<int>(transitionScratch_.size() / 2)) {
+        tsf_render_float(transition, transitionScratch_.data(), numFrames, 0);
+        for (int frame = 0; frame < numFrames; ++frame) {
+            const float progress = std::clamp(
+                static_cast<float>(total - remaining + frame + 1) / static_cast<float>(total), 0.0f, 1.0f);
+            const float oldGain = 1.0f - progress;
+            const float newGain = progress;
+            stereoBuffer[frame * 2] = transitionScratch_[frame * 2] * oldGain + stereoBuffer[frame * 2] * newGain;
+            stereoBuffer[frame * 2 + 1] = transitionScratch_[frame * 2 + 1] * oldGain + stereoBuffer[frame * 2 + 1] * newGain;
+        }
+    }
+
+    if (transition && remaining > 0) {
+        const int before = transitionFramesRemaining_.fetch_sub(numFrames, std::memory_order_acq_rel);
+        if (before <= numFrames) {
+            tsf* expected = transition;
+            if (transitionTsf_.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) {
+                finishedTransitionTsf_.store(transition, std::memory_order_release);
+                transitionFramesRemaining_.store(0, std::memory_order_release);
+            }
+        }
     }
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
