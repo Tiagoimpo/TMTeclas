@@ -1753,3 +1753,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Zonas Layer/Split e KBD CTRL | ⬜ Pendente | Implementar limites de nota e roteamento preservando NoteOff/CC64. |
 | Build Debug APK verde | ⬜ Aguardando GitHub Actions | Confirmar compilação após alterações nativas e JNI. |
 | Teste físico de áudio/MIDI | ⬜ Pendente | Validar retorno FX por canal, sustain e transições no aparelho/controlador. |
+
+## Pedido 053 — Diagnóstico / Benchmark real da Biblioteca de Timbres (28/12/2026)
+
+| Item | Status | Evidência / observação |
+|---|---|---|
+| Cronometrar seleção com elapsedRealtimeNanos e canal CH 1–CH 8 | 🟡 Implementado no Kotlin | Registro em memória por seleção, com nome, bytes, canal, resolução, chamada JNI de carga, seleção de preset e tempo total até atualizar o estado do canal. |
+| Distinguir cache ativo por canal | 🟡 Parcial | HIT é identificado quando o mesmo SoundFont já está carregado no canal. MISS/RELOAD também pode reutilizar o LRU nativo; a distinção exata do cache LRU vem do Logcat TMTeclasSF2 (cache=hit/miss). |
+| Medir parse e espera de swap do engine | 🟡 Log nativo existente | SoundFontLoader.cpp já registra load_ms, cache, parse_ms e swap_wait_ms no Logcat TMTeclasSF2; o relatório exportado identifica que esses campos devem ser coletados no Logcat, sem fabricar valores ou confundir a duração da chamada JNI com o swap interno. |
+| Histórico de sessão e controles TESTE ON/OFF, contador, COPIAR RELATÓRIO e LIMPAR | 🟡 Implementado no código | Histórico em memória; copiar usa ClipboardManager Android e exibe Toast. |
+| Pré-escuta no primeiro toque e confirmar/fechar no segundo | 🟡 Fluxo existente preservado | Primeiro toque chama applyToneToSlot; segundo toque no mesmo item dentro da janela atual fecha a biblioteca. |
+| Build Debug APK verde | ⬜ Aguardando GitHub Actions | Confirmar compilação após as alterações. |
+| Medição em aparelho real | ⬜ Pendente | Selecionar e revisitar timbres no aparelho; comparar relatório com Logcat TMTeclasSF2 e verificar áudio/MIDI. |
+
+**Limitação explícita da primeira versão:** load_call_ms mede a chamada JNI completa (inclui o trabalho síncrono de carga e publicação); select_preset_ms mede separadamente a chamada de preset. O relatório não atribui um tempo fictício ao swap. Para separar parse/cache/swap por clique dentro do texto copiado, é necessária uma API nativa de retorno estruturado dos tempos do SoundFontLoader; atualmente esses valores estão disponíveis no Logcat nativo.
