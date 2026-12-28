@@ -10,6 +10,8 @@ data class ToneBenchmarkEntry(
     val cache: String,
     val resolveMs: Double,
     val loadCallMs: Double,
+    val nativeParseMs: Double,
+    val nativeSwapWaitMs: Double,
     val presetMs: Double,
     val totalMs: Double,
     val success: Boolean,
@@ -35,6 +37,8 @@ object ToneSelectionBenchmark {
         resolveMs: Double = 0.0,
         loadMs: Double = 0.0,
         presetMs: Double = 0.0,
+        nativeParseMs: Double = -1.0,
+        nativeSwapWaitMs: Double = -1.0,
         error: String = "",
         cache: String = "N/D",
         fileBytes: Long = 0L
@@ -44,7 +48,7 @@ object ToneSelectionBenchmark {
         val pending = pendingMetadata.remove(id) ?: return
         entries.add(ToneBenchmarkEntry(
             pending.first, if (fileBytes > 0L) fileBytes else pending.second, pending.third,
-            cache, resolveMs, loadMs, presetMs,
+            cache, resolveMs, loadMs, nativeParseMs, nativeSwapWaitMs, presetMs,
             (android.os.SystemClock.elapsedRealtimeNanos() - totalStartNs) / 1_000_000.0,
             success, cancelled, error
         ))
@@ -63,13 +67,13 @@ object ToneSelectionBenchmark {
         appendLine("Android: $androidVersion")
         appendLine("RAM livre aprox.: $freeRamMb MB")
         appendLine("Medições: ${entries.size}")
-        appendLine("Nota: swap interno/parse detalhado permanece no Logcat TMTeclasSF2 (load_ms, parse_ms, swap_wait_ms); load_call_ms inclui a chamada JNI.")
-        appendLine("Nº | TIMBRE | TAMANHO_MB | CANAL | CACHE | RESOLVE_MS | LOAD_CALL_MS | PRESET_MS | TOTAL_MS | RESULTADO")
+        appendLine("Nota: PARSE_MS e SWAP_WAIT_MS vêm do diagnóstico nativo por seleção; -1.000 = indisponível (ex.: timbre já ativo no canal). LOAD_CALL_MS inclui a chamada JNI completa.")
+        appendLine("Nº | TIMBRE | TAMANHO_MB | CANAL | CACHE | RESOLVE_MS | LOAD_CALL_MS | PARSE_MS | SWAP_WAIT_MS | PRESET_MS | TOTAL_MS | RESULTADO")
         entries.forEachIndexed { i, e ->
             appendLine(String.format(Locale.US,
-                "%d | %s | %.2f | CH %d | %s | %.3f | %.3f | %.3f | %.3f | %s",
+                "%d | %s | %.2f | CH %d | %s | %.3f | %.3f | %.3f | %.3f | %.3f | %.3f | %s",
                 i + 1, e.name.replace("|", "/"), e.sizeBytes / 1048576.0, e.channel, e.cache,
-                e.resolveMs, e.loadCallMs, e.presetMs, e.totalMs,
+                e.resolveMs, e.loadCallMs, e.nativeParseMs, e.nativeSwapWaitMs, e.presetMs, e.totalMs,
                 when { e.cancelled -> "CANCELADO"; e.success -> "OK"; else -> "FALHA: ${e.error}" }))
         }
     }
