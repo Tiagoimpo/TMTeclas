@@ -16,6 +16,15 @@ struct SoundFontInfo {
     std::string message;
 };
 
+struct SoundFontLoadDiagnostics {
+    bool valid = false;
+    bool success = false;
+    bool cacheHit = false;
+    double loadMs = 0.0;
+    double parseMs = 0.0;
+    double swapWaitMs = 0.0;
+};
+
 class SoundFontLoader {
 public:
     ~SoundFontLoader();
@@ -24,6 +33,7 @@ public:
     // A preparação do SF2 ocorre fora do callback. A troca do ponteiro é atômica;
     // a liberação do banco anterior espera leitores terminarem no thread chamador.
     bool loadSoundFont(const std::string& filePath, float sampleRate);
+    SoundFontLoadDiagnostics lastLoadDiagnostics() const;
     void unload();
     bool isLoaded() const;
 
@@ -49,6 +59,7 @@ private:
     struct CachedBank { std::string path; tsf* bank = nullptr; };
     std::vector<CachedBank> bankCache_; // LRU por canal; somente writerMutex_ acessa.
     static constexpr size_t kMaxCachedBanks = 2;
+    SoundFontLoadDiagnostics lastLoadDiagnostics_{};
     std::string loadedPath_;
     std::string transitionPath_;
     std::string finishedTransitionPath_;
