@@ -1954,3 +1954,11 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [ ] Build Android verde e teste físico no Samsung SM-S938B / Android 17. O build verde não substitui a medição de vozes roubadas e xruns durante teste real.
 
 **Estado inicial:** auditoria/documentação concluída; seletor e contadores de vozes roubadas/xruns ainda não implementados. O GitHub Actions #1007 (run ID `52405146606`) concluiu com sucesso para o commit `39dd7d95827788eb11353454a46336bae20c1b8b`; esse build não valida este pedido, que foi registrado depois. Não marcar os itens pendentes como implementados.
+
+**Complemento da auditoria técnica (28/12/2026):**
+- O alvo `FluidLiteBridge` não foi localizado na árvore de código desta branch. O motor SoundFont observado usa TinySoundFont (`tsf.h`) por instância; os snapshots recentes medem vozes internas TSF nas PARTS 0–7.
+- `VoiceManager` é um sintetizador auxiliar separado, com `kMaxVoices = 64` fixo. Quando cheio, `pickSlot()` rouba primeiro uma voz em release; caso contrário, a mais antiga. Atualmente não publica contador de vozes roubadas.
+- O caminho Oboe registra frames efetivos do buffer, mas a auditoria não encontrou consulta/publicação de XRunCount nem contador de xruns no relatório atual.
+- Portanto, 64 é a capacidade fixa apenas desse `VoiceManager`; não deve ser apresentada como polifonia total SoundFont. Do mesmo modo, a contagem TSF não comprova capacidade de 256/512/1024+ notas MIDI, pois um Note On pode abrir várias vozes por regiões do SF2.
+- Próxima implementação deve instrumentar separadamente cada motor real (VoiceManager e TSF), identificar o limite configurável suportado pelo backend efetivamente usado, adicionar contadores de steal e XRunCount do Oboe, e só então conectar o seletor AUTO/MÁXIMO com clamp seguro.
+
