@@ -1855,7 +1855,8 @@ private fun HomeMenuDialog(
     onCycleTheme: () -> Unit, onKeyboardFormat: (KeyFormat) -> Unit,
     onKeyboardWhiteKeys: (Int) -> Unit, onKeyboardHeight: (Int) -> Unit,
     onKeyboardOctaveShift: (Int) -> Unit, onCheckForUpdates: () -> Unit,
-    onPause: () -> Unit, onMenu: (String) -> Unit, onDismiss: () -> Unit
+    onPause: () -> Unit, screenOrientation: String, onScreenOrientation: (String) -> Unit,
+    onMenu: (String) -> Unit, onDismiss: () -> Unit
 ) {
     var showThemeOptions by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
@@ -2006,6 +2007,31 @@ private fun HomeMenuDialog(
 
                 HorizontalDivider(color = palette.border)
                 Text("NAVEGAÇÃO", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+
+                HorizontalDivider(color = palette.border)
+                Text("ORIENTAÇÃO DA TELA", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                val orientationOptions = listOf(
+                    "AUTO" to "AUTO",
+                    "PORTRAIT" to "VERTICAL",
+                    "LANDSCAPE_LEFT" to "HORIZONTAL ↶",
+                    "LANDSCAPE_RIGHT" to "HORIZONTAL ↷"
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    orientationOptions.forEach { (key, label) ->
+                        val selected = screenOrientation == key
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(7.dp))
+                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.2f) else palette.surface)
+                                .border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(7.dp))
+                                .clickable { onScreenOrientation(key) }
+                                .padding(horizontal = 3.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(label, color = if (selected) palette.accentPrimary else palette.textSecondary,
+                                fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        }
+                    }
+                }
 
                 menuItems.chunked(3).forEach { rowItems ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2393,6 +2419,22 @@ fun TMTeclasStageScreen(
 ) {
     val context = LocalContext.current
     val uiSessionPrefs = remember(context) { context.getSharedPreferences("tmteclas_ui_session", Context.MODE_PRIVATE) }
+
+    val orientationPrefs = remember(context) { context.getSharedPreferences("tmteclas_display", Context.MODE_PRIVATE) }
+    var screenOrientation by remember(orientationPrefs) {
+        mutableStateOf(orientationPrefs.getString("screen_orientation", "AUTO") ?: "AUTO")
+    }
+    fun setScreenOrientation(value: String) {
+        screenOrientation = value
+        orientationPrefs.edit().putString("screen_orientation", value).apply()
+        val requested = when (value) {
+            "PORTRAIT" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "LANDSCAPE_LEFT" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+            "LANDSCAPE_RIGHT" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        }
+        (context as? android.app.Activity)?.requestedOrientation = requested
+    }
     var showChordSheet by remember { mutableStateOf(false) }
     var showArrangerStudio by remember { mutableStateOf(false) }
     var showModulesAndFaders by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("show_modules_and_faders", true)) }
@@ -2804,6 +2846,7 @@ fun TMTeclasStageScreen(
             onKeyboardFormat = { keyboardFormat = it }, onKeyboardWhiteKeys = { keyboardWhiteKeys = it },
             onKeyboardHeight = { keyboardHeightDp = it }, onKeyboardOctaveShift = { keyboardOctaveShift = it },
             onCheckForUpdates = onCheckForUpdates, onPause = onPanic,
+            screenOrientation = screenOrientation, onScreenOrientation = ::setScreenOrientation,
             onDismiss = { showMenuBar = false },
             onMenu = { item ->
                 showMenuBar = false
