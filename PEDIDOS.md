@@ -1866,3 +1866,19 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Validar áudio sem estalos, interrupções, ANR ou xruns | ⬜ Pendente | Teste físico necessário após instalar a versão compilada. |
 | Definir tratamento de timbres WAV / "Sinus / Base" | ⬜ Pendente | Seleção atual recusa formatos diferentes de SF2; o relatório não identifica o formato exato de Sinus / Base. WAV é importável, mas o motor não o reproduz. Tratar em pedido separado sem mascarar a limitação. |
 
+
+
+## Pedido 058 — Investigar encerramento do app ao carregar SoundFonts grandes (28/12/2026)
+
+**Relato físico recebido:** no Samsung SM-S938B / Android 17, ao selecionar Black Upright o piano demora e o aplicativo fecha. O fechamento também ocorre com outros timbres, com maior frequência nos bancos grandes (aproximadamente 800 MB a 1 GB ou mais). Alguns bancos menores carregam normalmente. O usuário não consegue confirmar se o relatório anterior é da execução atual ou de uma execução anterior; portanto, esse relatório não será usado como validação deste teste.
+
+| Item | Status | Evidência / observação |
+|---|---|---|
+| Registrar a falha de encerramento com bancos grandes | 🟡 Relato físico recebido | Falha relatada pelo usuário; ainda sem tombstone/Logcat que identifique a causa exata. |
+| Auditar pico de memória durante inspeção, parse e troca de SF2 | ⬜ Pendente | SoundFontLoader::inspectFile() chama tsf_load_filename() para obter contagem de presets e fecha a instância; loadSoundFont() faz novo parse. A carga nova ocorre antes da publicação/troca e da limpeza do banco anterior. Isso pode elevar o pico de memória. |
+| Auditar retenção do cache LRU por canal e orçamento global de memória | ⬜ Pendente | kMaxCachedBanks = 2 é aplicado por instância de SoundFontLoader, não como limite global por app. Com vários canais, bancos grandes podem permanecer retidos simultaneamente. |
+| Identificar causa exata (OOM/LMK, exceção ou falha nativa) | ⬜ Pendente | Obter Logcat/tombstone ou telemetria de memória; não atribuir definitivamente a OOM sem evidência do sistema. |
+| Implementar carregamento seguro para bancos grandes, com orçamento de memória e liberação controlada de cache | ⬜ Pendente | Não reduzir qualidade nem remover o timbre ativo antes de confirmar que o novo banco foi carregado com sucesso. Preservar áudio/callback sem alocação ou mutex no thread de renderização. |
+| Build Android verde e teste físico com SF2 de 800 MB–1 GB | ⬜ Pendente | Build verde não substitui teste real; repetir com relatório novo e observar se o app permanece aberto e o áudio funciona. |
+
+**Nota de segurança:** o Pedido 057 permanece com build #989 verde, mas sua validação física está bloqueada pela falha de encerramento relatada. Não marcar o cache LRU como validado até corrigir e testar a estabilidade com bancos grandes.
