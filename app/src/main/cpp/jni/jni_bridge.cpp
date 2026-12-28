@@ -340,6 +340,21 @@ Java_com_tmteclas_app_AudioBridge_nativeIsLayerSoundFontLoaded(
     return gAudio.isSoundFontLoaded(static_cast<int>(slot)) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jint JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeGetLayerSoundFontActiveVoiceCount(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint slot
+) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return 0;
+    return static_cast<jint>(gAudio.layerSoundFontActiveVoiceCount(static_cast<int>(slot)));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeGetMainPartsSoundFontActiveVoiceCount(
+    JNIEnv* /*env*/, jobject /*thiz*/
+) {
+    return static_cast<jint>(gAudio.mainPartsSoundFontActiveVoiceCount());
+}
+
 JNIEXPORT jstring JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeGetLayerSoundFontDiagnostics(
     JNIEnv* env, jobject /*thiz*/, jint slot
