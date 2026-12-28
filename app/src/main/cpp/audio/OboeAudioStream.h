@@ -11,6 +11,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <type_traits>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -73,6 +74,64 @@ public:
     ) override;
 
 private:
+    enum class CommandType : uint8_t { NoteOn, NoteOff, Sustain, PitchBend, Preset, ReleaseTime, Panic };
+    struct AudioCommand {
+        CommandType type = CommandType::Panic;
+        int note = 0;
+        int layer = -1;
+        int data = 0;
+        float value = 0.0f;
+    };
+    static constexpr size_t kCommandCapacity = 512;
+    struct CommandCell {
+        std::atomic<size_t> sequence{0};
+        AudioCommand command{};
+    };
+    class CommandQueue {
+    public:
+        CommandQueue() noexcept {
+            for (size_t i = 0; i < kCommandCapacity; ++i) cells_[i].sequence.store(i, std::memory_order_relaxed);
+        }
+        bool push(const AudioCommand& command) noexcept {
+            size_t position = enqueuePosition_.load(std::memory_order_relaxed);
+            for (;;) {
+                CommandCell& cell = cells_[position & (kCommandCapacity - 1)];
+                const size_t sequence = cell.sequence.load(std::memory_order_acquire);
+                const intptr_t difference = static_cast<intptr_t>(sequence) - static_cast<intptr_t>(position);
+                if (difference == 0) {
+                    if (enqueuePosition_.compare_exchange_weak(position, position + 1, std::memory_order_relaxed)) {
+                        cell.command = command;
+                        cell.sequence.store(position + 1, std::memory_order_release);
+                        return true;
+                    }
+                } else if (difference < 0) {
+                    return false;
+                } else {
+                    position = enqueuePosition_.load(std::memory_order_relaxed);
+                }
+            }
+        }
+        bool pop(AudioCommand& command) noexcept {
+            const size_t position = dequeuePosition_.load(std::memory_order_relaxed);
+            CommandCell& cell = cells_[position & (kCommandCapacity - 1)];
+            const size_t sequence = cell.sequence.load(std::memory_order_acquire);
+            const intptr_t difference = static_cast<intptr_t>(sequence) - static_cast<intptr_t>(position + 1);
+            if (difference != 0) return false;
+            command = cell.command;
+            cell.sequence.store(position + kCommandCapacity, std::memory_order_release);
+            dequeuePosition_.store(position + 1, std::memory_order_relaxed);
+            return true;
+        }
+    private:
+        std::array<CommandCell, kCommandCapacity> cells_{};
+        std::atomic<size_t> enqueuePosition_{0};
+        std::atomic<size_t> dequeuePosition_{0};
+    };
+
+    bool enqueueCommand(const AudioCommand& command) noexcept;
+    void processPendingCommands() noexcept;
+    void applyPanic() noexcept;
+
     struct DrumSynthVoice {
         std::atomic<int> state{0}; // 0 livre, 1 sendo preenchido, 2 ativo
         std::atomic<int> note{36};
@@ -115,6 +174,10 @@ private:
     // Estado abaixo é exclusivo do callback de áudio.
     uint64_t appliedEqRevision_ = 0;
     int eqConfiguredSampleRate_ = 0;
+
+    CommandQueue commandQueue_;
+    std::atomic<bool> emergencyPanic_{false};
+    std::atomic<uint64_t> commandOverflowCount_{0};
 
     std::vector<float> sfScratch_;
     std::vector<float> synthScratch_;
