@@ -686,22 +686,40 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(arrangerTracks.toMap()) {
-                    withContext(Dispatchers.IO) {
-                        arrangerTracks.forEach { (track, settings) ->
-                            arrangerPrefs.edit()
-                                .putBoolean("${track.name}_enabled", settings.enabled)
-                                .putFloat("${track.name}_volume", settings.volume)
-                                .putString("${track.name}_path", settings.soundFontPath)
-                                .putInt("${track.name}_bank", settings.bank)
-                                .putInt("${track.name}_preset", settings.preset)
-                                .apply()
-                            safeAudio {
-                                AudioBridge.nativeSetLayerEnabled(track.layer, settings.enabled)
-                                AudioBridge.nativeSetLayerVolume(track.layer, settings.volume)
-                                AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath)
-                                AudioBridge.nativeSetLayerBankPreset(track.layer, settings.bank, settings.preset)
+                    val failedSoundFonts = withContext(Dispatchers.IO) {
+                        buildList {
+                            arrangerTracks.forEach { (track, settings) ->
+                                arrangerPrefs.edit()
+                                    .putBoolean("${track.name}_enabled", settings.enabled)
+                                    .putFloat("${track.name}_volume", settings.volume)
+                                    .putString("${track.name}_path", settings.soundFontPath)
+                                    .putInt("${track.name}_bank", settings.bank)
+                                    .putInt("${track.name}_preset", settings.preset)
+                                    .apply()
+                                runCatching {
+                                    if (!AudioBridgeGuard.ensureLoaded("tmteclas_audio")) {
+                                        false
+                                    } else {
+                                        AudioBridge.nativeSetLayerEnabled(track.layer, settings.enabled)
+                                        AudioBridge.nativeSetLayerVolume(track.layer, settings.volume)
+                                        val loaded = AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath)
+                                        if (loaded) {
+                                            AudioBridge.nativeSetLayerBankPreset(track.layer, settings.bank, settings.preset)
+                                        }
+                                        loaded
+                                    }
+                                }.onFailure { error ->
+                                    AudioBridgeGuard.lastError = "Arranjador • ${track.title}: ${error.message ?: "falha ao carregar SF2"}"
+                                }.getOrElse { false }.let { loaded ->
+                                    if (settings.soundFontPath.isNotBlank() && !loaded) add(track)
+                                }
                             }
                         }
+                    }
+                    failedSoundFonts.forEach { track ->
+                        val current = arrangerTracks[track] ?: ArrangerTrackSettings()
+                        arrangerTracks[track] = current.copy(soundFontPath = "", enabled = false)
+                        AudioBridgeGuard.lastError = "Arranjador • ${track.title}: não foi possível carregar o SF2. A seleção foi desativada; verifique o arquivo."
                     }
                 }
 
