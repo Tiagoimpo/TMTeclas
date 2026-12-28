@@ -1,6 +1,7 @@
 package com.tmteclas.app
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -124,6 +125,14 @@ class MainActivity : ComponentActivity() {
 
         AppCrashHandler.install(this)
         super.onCreate(savedInstanceState)
+        // Restaura a orientação escolhida pelo usuário no HOME.
+        val orientationPrefs = getSharedPreferences("tmteclas_display", MODE_PRIVATE)
+        requestedOrientation = when (orientationPrefs.getString("screen_orientation", "AUTO")) {
+            "PORTRAIT" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "LANDSCAPE_LEFT" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+            "LANDSCAPE_RIGHT" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        }
         try {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } catch (_: Throwable) {
