@@ -1473,3 +1473,25 @@ Pedido e implementação:
 - [ ] Testar controlador MIDI físico, acordes, notas iguais em canais diferentes, mudança automática de oitava, Note Off e desconexão.
 
 **Status:** implementação enviada para compilação; validação física com controlador MIDI pendente.
+
+
+## Pedido 040 — Tornar o processamento SoundFont e VoiceManager seguro para tempo real — 27/12/2026
+
+### Auditoria do código atual
+- [x] Confirmado que `OboeAudioStream::onAudioReady()` chama `SoundFontLoader::renderSamples()` para cada SLOT ativo.
+- [x] Confirmado que `renderSamples()` usa `std::unique_lock<std::mutex>(mutex_, std::try_to_lock)`; quando perde a disputa, zera todo o bloco estéreo daquele SLOT. Isso pode causar falhas/silêncio intermitente durante Note On/Off, Sustain, Pitch Bend ou troca de preset.
+- [x] Confirmado que `noteOn()`, `noteOff()`, `setSustain()`, `setPitchBend()`, `setPreset()`, `setReleaseTime()`, `loadSoundFont()` e `unload()` usam o mesmo mutex do renderizador.
+- [x] Confirmado que `VoiceManager::noteOn()`, `noteOff()`, `releaseSustainedNotes()`, `allNotesOff()` e `forEachActiveVoice()` também usam mutex; o último é chamado dentro do callback Oboe. Portanto, o caminho de tempo real ainda pode bloquear, apesar das otimizações anteriores.
+- [x] Confirmado que o callback não deve resolver a disputa com mutex bloqueante: isso apenas troca cortes audíveis por risco de xruns.
+
+### Implementação necessária
+- [ ] Criar fila de comandos MIDI/controle sem bloqueio para o thread de áudio (Note On/Off, Sustain, Pitch Bend, Program/Preset, All Notes Off e atualizações por SLOT).
+- [ ] Fazer o thread Oboe ser o único proprietário do estado mutável do TinySoundFont durante renderização; comandos externos apenas enfileiram operações.
+- [ ] Implementar troca segura de instância SF2: preparar o novo banco fora do callback, efetivar a troca no thread de áudio e adiar a liberação do banco antigo até não haver leitores ativos. Nunca fechar `tsf*` enquanto o callback o utiliza.
+- [ ] Remover mutex de `VoiceManager` do callback e dos eventos, usando fila/eventos e estado de voz pertencente ao thread de áudio.
+- [ ] Definir política de fila cheia sem bloquear: preservar prioridade de Note Off/All Notes Off e evitar notas presas; contabilizar descartes/overflow para diagnóstico.
+- [ ] Garantir que o callback não aloque memória, não faça I/O, não espere mutex e não destrua recursos pesados.
+- [ ] Adicionar testes automatizados para concorrência, overflow, troca de SF2 durante notas ativas, sustain e PANIC.
+- [ ] Confirmar build Debug APK verde e realizar teste físico com 5–8 SLOTs simultâneos, incluindo troca de timbre enquanto toca; medir xruns/callback timing.
+
+**Status:** auditoria do código concluída; risco de bloqueio e silêncio intermitente confirmado. Nenhuma correção de áudio foi marcada como implementada neste pedido. A refatoração deve ser feita em etapas pequenas, preservando a reprodução atual e validando cada etapa por build.
