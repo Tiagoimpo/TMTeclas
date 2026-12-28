@@ -2728,103 +2728,177 @@ private fun ArrangerStudioDialog(
     var toneMenu by remember { mutableStateOf<ArrangerTrack?>(null) }
     var editorSection by remember(state.section) { mutableStateOf(state.section) }
     val editor = sectionSettings[editorSection] ?: ArrangerSectionSettings()
+    val inactiveButtonColors = ButtonDefaults.buttonColors(
+        containerColor = palette.surface,
+        contentColor = palette.textPrimary
+    )
+    val activeButtonColors = ButtonDefaults.buttonColors(
+        containerColor = palette.accentPrimary,
+        contentColor = Color.White
+    )
+    val compactShape = RoundedCornerShape(9.dp)
+    val compactPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)
+
+    @Composable
+    fun CompactButton(
+        label: String,
+        modifier: Modifier = Modifier,
+        active: Boolean = false,
+        onClick: () -> Unit
+    ) {
+        Button(
+            onClick = onClick,
+            modifier = modifier.height(36.dp),
+            shape = compactShape,
+            contentPadding = compactPadding,
+            border = if (active) null else androidx.compose.foundation.BorderStroke(1.dp, palette.border),
+            colors = if (active) activeButtonColors else inactiveButtonColors
+        ) {
+            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (active) Color.White else palette.textPrimary)
+        }
+    }
+
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Card(
-            modifier = Modifier.fillMaxSize().padding(8.dp).border(1.dp, palette.accentPrimary, RoundedCornerShape(14.dp)),
-            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxSize().padding(6.dp).border(1.dp, palette.accentPrimary, RoundedCornerShape(12.dp)),
+            shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = palette.background)
         ) {
-            Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(
+                Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 9.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text("ARRANJADOR INTELIGENTE", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                        Text("BAR ${state.bar} • ${state.section.name} • ${state.chord}", color = palette.textSecondary, fontSize = 10.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(if (state.playing) palette.accentActive else palette.textSecondary))
+                            Text("BAR ${state.bar} • ${state.section.name} • ${state.chord}", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
                     }
-                    Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceElevated)) { Text("FECHAR") }
+                    CompactButton("FECHAR", active = false, onClick = onDismiss)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onPlay, colors = ButtonDefaults.buttonColors(containerColor = if (state.playing) palette.accentActive else palette.accentPrimary)) { Text(if (state.playing) "PARAR" else "PLAY") }
-                    Button(onClick = { onTempo(state.bpm - 1) }) { Text("−") }
-                    Text("${state.bpm} BPM", color = palette.textPrimary, fontWeight = FontWeight.Bold)
-                    Button(onClick = { onTempo(state.bpm + 1) }) { Text("+") }
-                    Button(onClick = onTapTempo) { Text("TAP") }
-                    Button(onClick = { onBassLock(!state.bassLock) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.bassLock) palette.accentActive else palette.surfaceElevated)) { Text(if (state.bassLock) "BASS LOCK ON" else "BASS LOCK OFF") }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CompactButton(if (state.playing) "PARAR" else "PLAY", Modifier.weight(1.15f), active = true, onClick = onPlay)
+                    CompactButton("−", Modifier.weight(0.55f), onClick = { onTempo(state.bpm - 1) })
+                    Box(Modifier.weight(0.85f), contentAlignment = Alignment.Center) {
+                        Text("${state.bpm} BPM", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    }
+                    CompactButton("+", Modifier.weight(0.55f), onClick = { onTempo(state.bpm + 1) })
+                    CompactButton("TAP", Modifier.weight(0.75f), onClick = onTapTempo)
+                    CompactButton(if (state.bassLock) "BASS LOCK ON" else "BASS LOCK OFF", Modifier.weight(1.25f), active = state.bassLock, onClick = { onBassLock(!state.bassLock) })
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     GospelStyle.entries.forEach { style ->
-                        Button(onClick = { onStyle(style) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.style == style) palette.accentPrimary else palette.surfaceElevated)) {
-                            Text(style.title, fontSize = 9.sp, maxLines = 1)
+                        CompactButton(
+                            when (style) {
+                                GospelStyle.WORSHIP_44 -> "Worship 4/4"
+                                GospelStyle.WORSHIP_68 -> "Worship 6/8"
+                                GospelStyle.POP_WORSHIP -> "Pop Worship"
+                                GospelStyle.BLACK_GOSPEL -> "Groove / Black Gospel"
+                                GospelStyle.PENTECOSTAL -> "Pentecostal Moderno"
+                            },
+                            modifier = Modifier.weight(1f),
+                            active = state.style == style,
+                            onClick = { onStyle(style) }
+                        )
+                    }
+                }
+
+                val sections = listOf(
+                    ArrangementSection.INTRO, ArrangementSection.VERSE,
+                    ArrangementSection.CHORUS, ArrangementSection.BRIDGE,
+                    ArrangementSection.FILL, ArrangementSection.FILL_IN,
+                    ArrangementSection.BREAK, ArrangementSection.ENDING
+                )
+                sections.chunked(4).forEach { group ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        group.forEach { section ->
+                            CompactButton(
+                                section.name.replace('_', ' '),
+                                modifier = Modifier.weight(1f),
+                                active = state.section == section,
+                                onClick = { onSection(section); editorSection = section }
+                            )
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(ArrangementSection.INTRO, ArrangementSection.VERSE, ArrangementSection.CHORUS, ArrangementSection.BRIDGE, ArrangementSection.FILL, ArrangementSection.FILL_IN, ArrangementSection.BREAK, ArrangementSection.ENDING).forEach { section ->
-                        Button(onClick = { onSection(section); editorSection = section }, colors = ButtonDefaults.buttonColors(containerColor = if (state.section == section) palette.accentActive else palette.surfaceElevated)) {
-                            Text(section.name.replace('_', ' '), fontSize = 9.sp)
-                        }
-                    }
-                }
+
                 Text("PISTAS INDEPENDENTES • SF2", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
                     ArrangerTrack.entries.forEach { track ->
                         val setting = tracks[track] ?: ArrangerTrackSettings()
                         var expanded by remember(track) { mutableStateOf(false) }
-                        Card(colors = CardDefaults.cardColors(containerColor = palette.surface), shape = RoundedCornerShape(9.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(track.title, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Button(onClick = { onTrackChange(track, setting.copy(enabled = !setting.enabled)) }, colors = ButtonDefaults.buttonColors(containerColor = if (setting.enabled) palette.accentActive else palette.surfaceElevated)) { Text(if (setting.enabled) "ON" else "MUTE", fontSize = 9.sp) }
-                                        Button(onClick = { toneMenu = track; expanded = true }, colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceElevated)) { Text(if (setting.soundFontPath.isBlank()) "SF2 +" else "Timbre", fontSize = 9.sp) }
-                                        DropdownMenu(expanded = expanded && toneMenu == track, onDismissRequest = { expanded = false; toneMenu = null }) {
-                                            toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }.forEach { tone ->
-                                                DropdownMenuItem(
-                                                    text = { Text("${tone.displayName} • ${tone.sourceName.ifBlank { tone.displayName }} • B${tone.bank}/P${tone.program}") },
-                                                    onClick = { onAssignTone(track, tone); expanded = false; toneMenu = null }
-                                                )
-                                            }
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = palette.surface),
+                            shape = RoundedCornerShape(8.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, palette.border)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(track.title, color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.widthIn(min = 62.dp, max = 88.dp), maxLines = 1)
+                                Text("VOL", color = palette.textSecondary, fontSize = 8.sp)
+                                Slider(
+                                    value = setting.volume,
+                                    onValueChange = { onTrackChange(track, setting.copy(volume = it)) },
+                                    modifier = Modifier.weight(1f).height(30.dp)
+                                )
+                                Text("${(setting.volume * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                CompactButton(if (setting.enabled) "ON" else "MUTE", active = setting.enabled, onClick = { onTrackChange(track, setting.copy(enabled = !setting.enabled)) })
+                                Box {
+                                    CompactButton(if (setting.soundFontPath.isBlank()) "SF2 +" else "SF2", onClick = { toneMenu = track; expanded = true })
+                                    DropdownMenu(expanded = expanded && toneMenu == track, onDismissRequest = { expanded = false; toneMenu = null }) {
+                                        toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }.forEach { tone ->
+                                            DropdownMenuItem(
+                                                text = { Text("${tone.displayName} • ${tone.sourceName.ifBlank { tone.displayName }} • B${tone.bank}/P${tone.program}") },
+                                                onClick = { onAssignTone(track, tone); expanded = false; toneMenu = null }
+                                            )
                                         }
                                     }
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("VOL", color = palette.textSecondary, fontSize = 9.sp)
-                                    Slider(value = setting.volume, onValueChange = { onTrackChange(track, setting.copy(volume = it)) }, modifier = Modifier.weight(1f))
-                                    Text("${(setting.volume * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
                                 }
                             }
                         }
                     }
-                }
-                Text("EDITOR DE SEÇÃO: ${editorSection.name.replace('_', ' ')}", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bars = (editor.bars - 1).coerceAtLeast(1))) }) { Text("− COMP") }
-                    Text("${editor.bars} compassos", color = palette.textPrimary, fontSize = 10.sp)
-                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bars = (editor.bars + 1).coerceAtMost(32))) }) { Text("+ COMP") }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("DENSIDADE", color = palette.textSecondary, fontSize = 9.sp)
-                    Slider(value = editor.density, onValueChange = { onSectionSettings(editorSection, editor.copy(density = it)) }, modifier = Modifier.weight(1f))
-                    Text("${(editor.density * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("SWING", color = palette.textSecondary, fontSize = 9.sp)
-                    Slider(value = (editor.swing + 0.5f), onValueChange = { onSectionSettings(editorSection, editor.copy(swing = it - 0.5f)) }, modifier = Modifier.weight(1f))
-                    Text("${(editor.swing * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Button(onClick = { onSectionSettings(editorSection, editor.copy(drumKit = (editor.drumKit - 1).coerceAtLeast(0))) }) { Text("KIT −") }
-                    Text("KIT ${editor.drumKit}", color = palette.textPrimary, fontSize = 9.sp)
-                    Button(onClick = { onSectionSettings(editorSection, editor.copy(drumKit = (editor.drumKit + 1).coerceAtMost(127))) }) { Text("KIT +") }
-                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bassPreset = (editor.bassPreset - 1).coerceAtLeast(0))) }) { Text("BAIXO −") }
-                    Text("SF2 ${editor.bassPreset}", color = palette.textPrimary, fontSize = 9.sp)
-                    Button(onClick = { onSectionSettings(editorSection, editor.copy(bassPreset = (editor.bassPreset + 1).coerceAtMost(127))) }) { Text("BAIXO +") }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Button(onClick = onSave) { Text("SALVAR") }
-                    Button(onClick = onDuplicate) { Text("DUPLICAR") }
-                    Button(onClick = onRename) { Text("RENOMEAR") }
-                    Button(onClick = onExport) { Text("EXPORTAR") }
-                    Button(onClick = onImport) { Text("IMPORTAR") }
+
+                    Text("EDITOR DE SEÇÃO • ${editorSection.name.replace('_', ' ')}", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        CompactButton("− COMP", onClick = { onSectionSettings(editorSection, editor.copy(bars = (editor.bars - 1).coerceAtLeast(1))) })
+                        Text("${editor.bars} compassos", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                        CompactButton("+ COMP", onClick = { onSectionSettings(editorSection, editor.copy(bars = (editor.bars + 1).coerceAtMost(32))) })
+                        Text("DENSIDADE", color = palette.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Slider(value = editor.density, onValueChange = { onSectionSettings(editorSection, editor.copy(density = it)) }, modifier = Modifier.weight(1.1f).height(30.dp))
+                        Text("${(editor.density * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("SWING", color = palette.textSecondary, fontSize = 9.sp)
+                        Slider(value = editor.swing + 0.5f, onValueChange = { onSectionSettings(editorSection, editor.copy(swing = it - 0.5f)) }, modifier = Modifier.weight(1f).height(30.dp))
+                        Text("${(editor.swing * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp)
+                        CompactButton("KIT −", onClick = { onSectionSettings(editorSection, editor.copy(drumKit = (editor.drumKit - 1).coerceAtLeast(0))) })
+                        Text("KIT ${editor.drumKit}", color = palette.textPrimary, fontSize = 9.sp)
+                        CompactButton("KIT +", onClick = { onSectionSettings(editorSection, editor.copy(drumKit = (editor.drumKit + 1).coerceAtMost(127))) })
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CompactButton("BAIXO −", onClick = { onSectionSettings(editorSection, editor.copy(bassPreset = (editor.bassPreset - 1).coerceAtLeast(0))) })
+                        Text("SF2 ${editor.bassPreset}", color = palette.textPrimary, fontSize = 9.sp)
+                        CompactButton("BAIXO +", onClick = { onSectionSettings(editorSection, editor.copy(bassPreset = (editor.bassPreset + 1).coerceAtMost(127))) })
+                        Spacer(Modifier.weight(1f))
+                        CompactButton("SALVAR", onClick = onSave)
+                        CompactButton("DUPLICAR", onClick = onDuplicate)
+                        CompactButton("RENOMEAR", onClick = onRename)
+                        CompactButton("EXPORTAR", onClick = onExport)
+                        CompactButton("IMPORTAR", onClick = onImport)
+                    }
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
