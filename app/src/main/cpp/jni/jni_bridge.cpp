@@ -222,7 +222,7 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerSoundPath(
     jint slot,
     jstring path
 ) {
-    if (slot < 0 || slot >= 10) return JNI_FALSE;
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return JNI_FALSE;
     if (path == nullptr) {
         return gAudio.loadSoundFontSlot(static_cast<int>(slot), "") ? JNI_TRUE : JNI_FALSE;
     }
