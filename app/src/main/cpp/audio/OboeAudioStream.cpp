@@ -418,6 +418,19 @@ tmt::sf::SoundFontLoadDiagnostics OboeAudioStream::soundFontLoadDiagnostics(int 
     return sfLoaders_[static_cast<size_t>(slotIndex)].lastLoadDiagnostics();
 }
 
+int OboeAudioStream::layerSoundFontActiveVoiceCount(int slotIndex) const noexcept {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return 0;
+    return sfLoaders_[static_cast<size_t>(slotIndex)].activeVoiceCount();
+}
+
+int OboeAudioStream::mainPartsSoundFontActiveVoiceCount() const noexcept {
+    int total = 0;
+    for (int part = 0; part < 8; ++part) {
+        total += sfLoaders_[static_cast<size_t>(part)].activeVoiceCount();
+    }
+    return total;
+}
+
 bool OboeAudioStream::isSoundFontLoaded() const {
     for (const auto& loader : sfLoaders_) if (loader.isLoaded()) return true;
     return false;
