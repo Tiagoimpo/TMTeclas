@@ -1448,8 +1448,28 @@ Pedido e implementação:
 ### Correção aplicada
 - [x] Remover a chamada de preparação/verificação de buffers de dentro do processamento por amostra.
 - [x] Marcar o processamento do reverb como `noexcept` e documentar que a preparação ocorre antes do callback.
-- [ ] Confirmar build Debug APK verde.
+- [x] Confirmar build Debug APK verde na execução #887.
 - [ ] Testar reverb desligado e em diferentes intensidades, com oito camadas e bateria simultâneas.
 - [ ] Verificar ausência de estalos, xruns e aumento de uso de CPU no aparelho.
 
-**Status:** otimização de caminho crítico aplicada ao código; build e teste físico pendentes. A mudança não comprova, por si só, melhoria audível.
+**Status:** otimização compilada com sucesso na execução #887; testes físicos de áudio continuam pendentes. A mudança não comprova, por si só, melhoria audível.
+
+
+## Pedido 039 — Mostrar no teclado as notas recebidas do controlador MIDI em tempo real — 27/12/2026
+
+### Comportamento solicitado
+- Ao pressionar uma tecla no controlador MIDI conectado, a tecla correspondente deve acender no teclado visual do PALCO em tempo real.
+- Ao receber Note Off, a tecla visual deve apagar imediatamente.
+- Exibir notas simultâneas e diferenciar internamente notas iguais recebidas em canais MIDI diferentes, evitando apagar a indicação enquanto outro canal ainda sustenta a mesma nota.
+- Acompanhar automaticamente a oitava tocada quando a nota estiver fora da região atualmente visível e retornar à oitava configurada quando todas as teclas externas forem soltas.
+- Não introduzir polling nem atrasos no caminho de áudio; a atualização visual deve usar os eventos MIDI já recebidos.
+
+### Implementação aplicada
+- [x] Rastrear Note On/Note Off por combinação canal + número da nota.
+- [x] Passar as notas pressionadas para o teclado do PALCO e destacar teclas brancas/pretas e LED.
+- [x] Fazer o teclado acompanhar a oitava da última nota ativa fora da região visível.
+- [x] Limpar o estado visual no PANIC; desconexão deve liberar pelas mensagens Note Off já existentes.
+- [ ] Confirmar build Debug APK verde.
+- [ ] Testar controlador MIDI físico, acordes, notas iguais em canais diferentes, mudança automática de oitava, Note Off e desconexão.
+
+**Status:** implementação enviada para compilação; validação física com controlador MIDI pendente.
