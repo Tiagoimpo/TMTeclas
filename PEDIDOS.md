@@ -1920,3 +1920,12 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - A troca de SF2 atualmente publica o banco novo imediatamente e mantém o anterior apenas por fade curto de cerca de 12 ms. Isso não atende ao sustain solicitado. A solução precisa manter a instância antiga viva enquanto o pedal estiver pressionado, encaminhar Note Off/CC64 corretamente e só ativar o banco pendente após Sustain OFF, sem liberar ponteiros usados pelo render thread.
 - A alteração do orçamento global depende de telemetria e coordenação entre as instâncias; não basta aumentar `kSoundFontVoiceLimits` para 512 em cada PART.
 
+
+
+## Continuação técnica — Pedido 060 (28/12/2026)
+
+- GitHub Actions #999 concluído com sucesso (run ID 52404297156; commit c5bd6cafaf724aeea9c4ff87a798332dcfa07168). O build valida somente a documentação/auditoria daquele commit.
+- Implementação inicial de inspeção SF2 por metadados RIFF: `SoundFontLoader::inspectFile()` deixa de instanciar TinySoundFont e contar presets após carregar os samples. Agora lê apenas cabeçalhos RIFF/LIST/pdta/phdr, validando limites e tamanho dos registros phdr.
+- Implementada métrica atômica de vozes internas ativas por instância SoundFont: o render thread consulta `tsf_active_voice_count()` enquanto já mantém a proteção de leitor e publica um snapshot atômico; consumidores fora do callback podem ler por `activeVoiceCount()`. A contagem inclui a instância atual e a instância de transição enquanto ambas são efetivamente renderizadas.
+- Limite importante: a métrica está disponível por objeto `SoundFontLoader`; a agregação nomeada por PART e o total global das 8 PARTS ainda dependem de localizar/integrar os proprietários dos loaders no motor de áudio. Não representa ainda o orçamento global de 512.
+- Próxima etapa: compilar e validar; depois localizar a composição das 8 PARTS para agregar snapshots sem consultar ponteiros TSF fora da proteção de vida útil. Troca de timbre sob sustain e orçamento global permanecem pendentes.
