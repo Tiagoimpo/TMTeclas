@@ -1860,54 +1860,103 @@ private fun HomeMenuDialog(
     var showThemeOptions by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val menuItems = listOf("MÓDULOS", "PALCO", "TIMBRES", "MIDI", "FADERS", "2º TECLADO", "VS", "CIFRAS", "ARRANJADOR", "PANIC", "AJUSTES")
-    val allLandscapeItems = menuItems + listOf("ATUALIZAR APP", "PAUSA")
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val menuItems = listOf(
+        "MÓDULOS", "PALCO", "TIMBRES",
+        "MIDI", "FADERS", "2º TECLADO",
+        "VS", "CIFRAS", "ARRANJADOR",
+        "PANIC", "AJUSTES", "ATUALIZAR APP"
+    )
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
         Card(
-            modifier = Modifier.fillMaxWidth(if (isLandscape) 0.97f else 0.94f)
+            modifier = Modifier
+                .fillMaxWidth(if (isLandscape) 0.97f else 0.94f)
                 .widthIn(max = if (isLandscape) 900.dp else 460.dp)
-                .heightIn(max = if (isLandscape) (configuration.screenHeightDp - 12).coerceAtLeast(260).dp else 640.dp)
+                .heightIn(max = if (isLandscape) (configuration.screenHeightDp - 20).coerceAtLeast(260).dp else 680.dp)
+                .safeDrawingPadding()
+                .padding(horizontal = 7.dp, vertical = 7.dp)
                 .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(18.dp)),
-            shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = palette.surfaceElevated)
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = palette.background),
+            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
         ) {
             Column(
                 Modifier.fillMaxWidth()
                     .then(if (isLandscape) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                    .padding(if (isLandscape) 8.dp else 14.dp),
-                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 10.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 9.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("HOME • CENTRAL DE CONTROLE", color = palette.textPrimary, fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (isLandscape) 11.sp else 13.sp)
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(if (isLandscape) 26.dp else 32.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Fechar Home", tint = palette.textSecondary)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "HOME • CENTRAL DE CONTROLE",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (isLandscape) 11.sp else 13.sp
+                    )
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Fechar Home", tint = palette.textPrimary)
                     }
                 }
 
-                if (isLandscape) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(
-                            Modifier.weight(1.25f).clip(RoundedCornerShape(8.dp)).background(palette.surface).padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Text("STATUS MIDI", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 8.sp)
-                            Text(midiStatus, color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(lastMidiSummary, color = palette.textSecondary, fontSize = 7.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        Modifier.weight(1.12f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(palette.surface)
+                            .border(1.dp, palette.border, RoundedCornerShape(9.dp))
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text("STATUS MIDI", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 8.sp)
+                        Text(
+                            midiStatus, color = palette.textPrimary, fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            lastMidiSummary, color = palette.textSecondary, fontSize = 7.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Row(
+                        Modifier.weight(0.88f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(palette.surface)
+                            .border(1.dp, palette.border, RoundedCornerShape(9.dp))
+                            .padding(horizontal = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            MacMenuButton(
+                                "TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/${StageThemeType.entries.size}",
+                                palette.accentPrimary,
+                                Modifier.fillMaxWidth().height(38.dp)
+                            ) { onCycleTheme() }
                         }
-                        Box(Modifier.weight(0.75f)) {
-                            MacMenuButton("TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/${StageThemeType.entries.size}",
-                                palette.accentPrimary, Modifier.fillMaxWidth().height(38.dp)
-                                    .background(palette.surface, RoundedCornerShape(8.dp))) {
-                                showThemeOptions = true
-                            }
+                        Box {
+                            Text(
+                                "▾", color = palette.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { showThemeOptions = true }
+                                    .padding(horizontal = 7.dp, vertical = 7.dp)
+                            )
                             DropdownMenu(expanded = showThemeOptions, onDismissRequest = { showThemeOptions = false }) {
                                 DropdownMenuItem(text = { Text("Próximo tema") }, onClick = { onCycleTheme(); showThemeOptions = false })
                                 KeyFormat.entries.forEach { format ->
-                                    DropdownMenuItem(text = { Text("Teclado: ${format.label}${if (keyboardFormat == format) " ✓" else ""}") },
-                                        onClick = { onKeyboardFormat(format); showThemeOptions = false })
+                                    DropdownMenuItem(
+                                        text = { Text("Teclado: ${format.label}${if (keyboardFormat == format) " ✓" else ""}") },
+                                        onClick = { onKeyboardFormat(format); showThemeOptions = false }
+                                    )
                                 }
                                 DropdownMenuItem(text = { Text("Teclas − • atual: $keyboardWhiteKeys") },
                                     onClick = { onKeyboardWhiteKeys((keyboardWhiteKeys - 2).coerceAtLeast(7)); showThemeOptions = false })
@@ -1924,104 +1973,86 @@ private fun HomeMenuDialog(
                             }
                         }
                     }
-                } else {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(palette.surface).padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("STATUS MIDI", color = palette.accentPrimary, fontWeight = FontWeight.Bold, fontSize = 9.sp)
-                        Text(midiStatus, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        Text(lastMidiSummary, color = palette.textSecondary, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
                 }
 
                 if (importProgress.isImporting) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .background(palette.surface).padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
                         Text("IMPORTANDO TIMBRES", color = palette.accentActive, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            text = importProgress.currentLabel.ifBlank { importProgress.statusSummary },
+                            importProgress.currentLabel.ifBlank { importProgress.statusSummary },
                             color = palette.textPrimary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
-                        if (importProgress.totalFound > 0) {
-                            Text(
-                                text = "${importProgress.processedCount.coerceAtMost(importProgress.totalFound)}/${importProgress.totalFound} • ${importProgress.statusSummary}",
-                                color = palette.textSecondary, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
-                            )
-                        } else {
-                            Text(importProgress.statusSummary, color = palette.textSecondary, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        LinearProgressIndicator(progress = {
+                        Text(
                             if (importProgress.totalFound > 0)
-                                (importProgress.processedCount.toFloat() / importProgress.totalFound.toFloat()).coerceIn(0f, 1f)
-                            else 0.35f
-                        }, modifier = Modifier.fillMaxWidth().height(4.dp), color = palette.accentActive, trackColor = palette.border)
+                                "${importProgress.processedCount.coerceAtMost(importProgress.totalFound)}/${importProgress.totalFound} • ${importProgress.statusSummary}"
+                            else importProgress.statusSummary,
+                            color = palette.textSecondary, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                        )
+                        LinearProgressIndicator(
+                            progress = {
+                                if (importProgress.totalFound > 0)
+                                    (importProgress.processedCount.toFloat() / importProgress.totalFound.toFloat()).coerceIn(0f, 1f)
+                                else 0.35f
+                            },
+                            modifier = Modifier.fillMaxWidth().height(4.dp),
+                            color = palette.accentActive, trackColor = palette.border
+                        )
                     }
                 }
 
-                if (!isLandscape) {
-                    Box {
-                        MacMenuButton("TEMAS • ${StageThemeType.entries.indexOf(selectedTheme) + 1}/${StageThemeType.entries.size}",
-                            palette.accentPrimary, Modifier.fillMaxWidth().background(palette.surface, RoundedCornerShape(8.dp))) {
-                            showThemeOptions = true
-                        }
-                        DropdownMenu(expanded = showThemeOptions, onDismissRequest = { showThemeOptions = false }) {
-                            DropdownMenuItem(text = { Text("Próximo tema") }, onClick = { onCycleTheme(); showThemeOptions = false })
-                            KeyFormat.entries.forEach { format ->
-                                DropdownMenuItem(text = { Text("Teclado: ${format.label}${if (keyboardFormat == format) " ✓" else ""}") },
-                                    onClick = { onKeyboardFormat(format); showThemeOptions = false })
-                            }
-                            DropdownMenuItem(text = { Text("Teclas − • atual: $keyboardWhiteKeys") },
-                                onClick = { onKeyboardWhiteKeys((keyboardWhiteKeys - 2).coerceAtLeast(7)); showThemeOptions = false })
-                            DropdownMenuItem(text = { Text("Teclas + • atual: $keyboardWhiteKeys") },
-                                onClick = { onKeyboardWhiteKeys((keyboardWhiteKeys + 2).coerceAtMost(28)); showThemeOptions = false })
-                            DropdownMenuItem(text = { Text("Altura − • atual: $keyboardHeightDp dp") },
-                                onClick = { onKeyboardHeight((keyboardHeightDp - 16).coerceAtLeast(90)); showThemeOptions = false })
-                            DropdownMenuItem(text = { Text("Altura + • atual: $keyboardHeightDp dp") },
-                                onClick = { onKeyboardHeight((keyboardHeightDp + 16).coerceAtMost(240)); showThemeOptions = false })
-                            DropdownMenuItem(text = { Text("−1 oitava • atual: $keyboardOctaveShift") },
-                                onClick = { onKeyboardOctaveShift((keyboardOctaveShift - 1).coerceIn(-2, 2)); showThemeOptions = false })
-                            DropdownMenuItem(text = { Text("+1 oitava • atual: $keyboardOctaveShift") },
-                                onClick = { onKeyboardOctaveShift((keyboardOctaveShift + 1).coerceIn(-2, 2)); showThemeOptions = false })
-                        }
-                    }
-                }
+                HorizontalDivider(color = palette.border)
+                Text("NAVEGAÇÃO", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
 
-                if (isLandscape) {
-                    Text("NAVEGAÇÃO", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                    allLandscapeItems.chunked(3).forEach { rowItems ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            rowItems.forEach { item ->
-                                val accent = if (item == "PANIC") palette.danger else palette.accentPrimary
-                                MacMenuButton(item, accent, Modifier.weight(1f).height(28.dp)
-                                    .background(palette.surface, RoundedCornerShape(7.dp))) {
-                                    when (item) {
-                                        "ATUALIZAR APP" -> { onDismiss(); onCheckForUpdates() }
-                                        "PAUSA" -> { onDismiss(); onPause() }
-                                        else -> onMenu(item)
-                                    }
+                menuItems.chunked(3).forEach { rowItems ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowItems.forEach { item ->
+                            val isPanic = item == "PANIC"
+                            MacMenuButton(
+                                item,
+                                if (isPanic) palette.danger else palette.textSecondary,
+                                Modifier.weight(1f).height(if (isLandscape) 40.dp else 42.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isPanic) palette.danger.copy(alpha = 0.16f) else palette.surface)
+                                    .border(
+                                        if (isPanic) 1.5.dp else 1.dp,
+                                        if (isPanic) palette.danger else palette.border,
+                                        RoundedCornerShape(8.dp)
+                                    )
+                            ) {
+                                if (item == "ATUALIZAR APP") {
+                                    onDismiss()
+                                    onCheckForUpdates()
+                                } else {
+                                    onMenu(item)
                                 }
                             }
                         }
                     }
-                } else {
-                    HorizontalDivider(color = palette.border)
-                    Text("NAVEGAÇÃO", color = palette.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    menuItems.chunked(2).forEach { pair ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { item ->
-                                MacMenuButton(item, if (item == "PANIC") palette.danger else palette.accentPrimary,
-                                    Modifier.weight(1f).background(palette.surface, RoundedCornerShape(8.dp))) { onMenu(item) }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    HorizontalDivider(color = palette.border)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MacMenuButton("ATUALIZAR APP", palette.accentPrimary,
-                            Modifier.weight(1f).background(palette.surface, RoundedCornerShape(8.dp))) { onDismiss(); onCheckForUpdates() }
-                        MacMenuButton("PAUSA", palette.accentPrimary,
-                            Modifier.weight(1f).background(palette.surface, RoundedCornerShape(8.dp))) { onDismiss(); onPause() }
-                    }
-                    Text("A navegação e os controles ficam aqui; o palco permanece livre para tocar.",
-                        color = palette.textSecondary, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.surface)
+                        .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MacMenuButton(
+                        "PAUSA", palette.accentPrimary,
+                        Modifier.weight(0.72f).height(36.dp).background(palette.surface, RoundedCornerShape(7.dp))
+                    ) { onDismiss(); onPause() }
+                    Text(
+                        lastMidiSummary.ifBlank { "CC64: 0 (Ch 16)" },
+                        Modifier.weight(1.28f),
+                        color = palette.textSecondary, fontSize = 8.sp, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End
+                    )
                 }
             }
         }
