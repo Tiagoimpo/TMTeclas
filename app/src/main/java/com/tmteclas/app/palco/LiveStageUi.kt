@@ -1400,8 +1400,16 @@ private fun TmTimbresConfigSheet(
                             color = palette.accentActive, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                         Text(importProgress.currentLabel.ifBlank { importProgress.statusSummary },
                             color = palette.textPrimary, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (importProgress.isImporting) LinearProgressIndicator(Modifier.fillMaxWidth(),
-                            color = palette.accentActive, trackColor = palette.surfaceElevated)
+                        if (importProgress.isImporting) LinearProgressIndicator(
+                            progress = {
+                                if (importProgress.totalFound > 0)
+                                    (importProgress.processedCount.toFloat() / importProgress.totalFound.toFloat()).coerceIn(0f, 1f)
+                                else 0.35f
+                            },
+                            modifier = Modifier.fillMaxWidth().height(4.dp),
+                            color = palette.accentActive,
+                            trackColor = palette.surfaceElevated
+                        )
                         if (importProgress.totalFound > 0) Text(
                             "${importProgress.processedCount.coerceAtMost(importProgress.totalFound)}/${importProgress.totalFound} • ${importProgress.statusSummary}",
                             color = palette.textSecondary, fontSize = 7.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
