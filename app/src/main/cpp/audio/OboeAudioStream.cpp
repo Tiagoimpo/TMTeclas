@@ -320,6 +320,10 @@ void OboeAudioStream::renderDrumFallback(float* stereoOut, int frames, float sam
 
 void OboeAudioStream::noteOn(int midiNote, float velocity, int layer) {
     if (midiNote < 0 || midiNote > 127 || layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    if (velocity <= 0.001f) {
+        noteOff(midiNote, layer);
+        return;
+    }
     AudioCommand command;
     command.type = CommandType::NoteOn;
     command.note = midiNote;
