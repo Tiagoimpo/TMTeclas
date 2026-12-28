@@ -1783,4 +1783,4 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Teste físico de layout e paridade MIDI/áudio | ⬜ Pendente | Validar safe areas em portrait/landscape, oito canais, controlador, CC64, PANIC, seleção de timbres e áudio. |
 
 
-**Correção pós-build #967:** o log identificou erros de compilação no benchmark anterior (elapsedMs declarado após uso em função local e argumento readyMs inexistente no finish). Corrigido em MainActivity.kt no commit 19acf10; helper movido antes da função que o utiliza e removido o argumento incompatível. Aguardando nova validação Android.
+**Correção pós-build #967:** o log identificou erros de compilação no benchmark anterior (elapsedMs declarado após uso em função local e argumento readyMs inexistente no finish). O helper foi movido antes da função que o utiliza no commit 19acf10; a incompatibilidade de `readyMs` foi corrigida em `MainActivity.kt`, commit `febd687848cabc21c9700d5b7da1dd892539687f`. Build Debug APK aprovado no GitHub Actions run **#970** (ID `52363072378`), incluindo compilação, publicação da release e upload do artefato. A validação física do benchmark no aparelho permanece pendente.
