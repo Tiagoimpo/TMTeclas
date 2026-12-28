@@ -1641,10 +1641,10 @@ Pedido e implementação:
 - [x] Colocar MUTE, SOLO, FX, TIMBRE e ON/OFF dentro da própria tira.
 - [x] Manter cabeçalho OLED do canal e destaque do canal selecionado.
 - [x] Colocar MASTER após os oito canais na mesma rolagem vertical, sem corte lateral.
-- [ ] Confirmar compilação Debug APK verde no GitHub Actions.
+- [x] Confirmar compilação Debug APK verde no GitHub Actions (run #924, conclusão success).
 - [ ] Validar no aparelho os oito canais, PAN, volume, MUTE, SOLO, FX, biblioteca e MASTER em portrait/landscape.
 
-**Status:** código enviado à branch `melhorias/audio-midi-completo`; aguardando resultado do GitHub Actions e teste físico. A grade foi implementada, mas não declarar validada antes do build e da inspeção no aparelho.
+**Status:** código enviado e compilação Debug APK aprovada no GitHub Actions (run #924). Validação física ainda pendente. A grade foi implementada, mas não declarar validada antes do build e da inspeção no aparelho.
 
 
 ## Pedido 046 — Controle manual e persistente da orientação da tela — 27/12/2026
@@ -1657,7 +1657,7 @@ Pedido e implementação:
 - [x] Opção HORIZONTAL ↷: trava em landscape.
 - [x] Salvar escolha em SharedPreferences (`tmteclas_display/screen_orientation`).
 - [x] Restaurar a orientação escolhida na abertura da MainActivity, antes de montar a interface.
-- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [x] Confirmar build Debug APK verde no GitHub Actions (run #924, conclusão success).
 - [ ] Testar no aparelho as quatro opções, persistência após fechar/abrir e comportamento dos modais/teclado.
 
-**Status:** código enviado à branch `melhorias/audio-midi-completo`; aguardando build e validação física. AUTO usa `SCREEN_ORIENTATION_FULL_SENSOR`; as opções horizontais usam landscape e reverseLandscape.
+**Status:** código enviado e compilação Debug APK aprovada no GitHub Actions (run #924). Validação física ainda pendente. AUTO usa `SCREEN_ORIENTATION_FULL_SENSOR`; as opções horizontais usam landscape e reverseLandscape.
