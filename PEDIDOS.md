@@ -1929,3 +1929,11 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Implementada métrica atômica de vozes internas ativas por instância SoundFont: o render thread consulta `tsf_active_voice_count()` enquanto já mantém a proteção de leitor e publica um snapshot atômico; consumidores fora do callback podem ler por `activeVoiceCount()`. A contagem inclui a instância atual e a instância de transição enquanto ambas são efetivamente renderizadas.
 - Limite importante: a métrica está disponível por objeto `SoundFontLoader`; a agregação nomeada por PART e o total global das 8 PARTS ainda dependem de localizar/integrar os proprietários dos loaders no motor de áudio. Não representa ainda o orçamento global de 512.
 - Próxima etapa: compilar e validar; depois localizar a composição das 8 PARTS para agregar snapshots sem consultar ponteiros TSF fora da proteção de vida útil. Troca de timbre sob sustain e orçamento global permanecem pendentes.
+
+
+## Telemetria por PART e total das 8 PARTS — Pedido 060 (28/12/2026)
+
+- Integrada a leitura dos snapshots atômicos dos 8 loaders principais no `OboeAudioStream`: `layerSoundFontActiveVoiceCount(slot)` e `mainPartsSoundFontActiveVoiceCount()`.
+- Criadas entradas JNI/Kotlin `nativeGetLayerSoundFontActiveVoiceCount(slot)` e `nativeGetMainPartsSoundFontActiveVoiceCount()`, permitindo que a interface de diagnóstico leia contagens sem acessar ponteiros TSF e sem bloquear o callback.
+- O total retornado soma as vozes internas TSF dos slots 0 a 7 (SOM 01–08). Não soma Segundo Teclado, pré-escuta ou camadas do Arranger.
+- A telemetria está disponível para consulta, mas ainda não há painel visual nem orçamento global que limite a soma a 512. Não confundir contagem observada com capacidade garantida.
