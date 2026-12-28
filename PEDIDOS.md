@@ -1724,3 +1724,18 @@ Status: seleção de banco/programa, proteção contra sobrescrita do scheduler,
 | Instrumentação parse/load e swap | ✅ Implementado | Logcat `TMTeclasSF2`: `cache=hit/miss`, `parse_ms`, `swap_wait_ms`, `load_ms` e `engine_swap_ms`. |
 | Build Debug APK verde | ⬜ Aguardando GitHub Actions | Commits de implementação enviados; aguardar build final, publicação e upload do APK. |
 | Medição real no aparelho | ⬜ Pendente | Coletar Logcat ao alternar SF2 e verificar valores acima de 30–50 ms; build não substitui teste físico. |
+
+
+## Pedido 051 — Interface Montage M para o Módulo de Som (28/12/2026)
+
+| Item | Status | Evidência |
+|---|---|---|
+| Substituir a tela MÓDULOS por interface workstation inspirada no Montage M | ✅ Implementado no código | Cabeçalho PERFORMANCE/BANK, status Launchkey MK4 49, BPM/TAP, HOME/CONFIG, SCENE 1–8, SUPER KNOB, teclado, canais PART 1–8 / CH 1–CH 8 e MASTER. |
+| PARTs conectadas aos canais e motor existentes | ✅ Implementado no código | Reutiliza callbacks de CH 1–CH 8, estado `layers`, teclado do palco, Oboe/AudioBridge e PANIC existentes; nenhuma instância adicional de áudio criada. |
+| Controles de volume, PAN, MUTE, SOLO, FX, TIMBRE e ON | ✅ Implementado no código | Cada controle chama os callbacks já usados pelo mixer atual; FX abre a tela de efeitos existente. |
+| SCENE 1–8 com persistência | ✅ Implementado no código | Pressionar uma cena carrega o snapshot; toque longo grava ON, volume, PAN, transposição e timbre quando disponível em SharedPreferences. |
+| Responsividade e safe area | ✅ Implementado no código | Dialog full-screen com safeDrawingPadding; faixas dos canais usam rolagem horizontal e mantêm largura mínima para os controles. |
+| Build Debug APK verde | ⬜ Aguardando GitHub Actions | Aguardar compilação após os commits deste pedido. |
+| Validação física em landscape e com Launchkey | ⬜ Pendente | Confirmar leitura, toque, troca de timbres, cenas e controles no aparelho/controlador. |
+
+Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os medidores são indicadores visuais simplificados, pois o motor atual não expõe telemetria RMS por canal à UI. O status Launchkey MK4 49 é identificação visual e não prova conexão física do controlador.
