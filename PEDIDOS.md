@@ -1897,3 +1897,18 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Build Android verde e teste físico | ⬜ Pendente | Não marcar como concluído antes do GitHub Actions e teste no Samsung SM-S938B / Android 17. |
 
 **Critério de segurança:** 128 é o alvo máximo inicial por instância SoundFont, não uma garantia de que o aparelho sustentará todas as vozes em todos os timbres. O fallback reduz o limite reservado se a alocação falhar; o teste de áudio real determinará a polifonia sustentável.
+
+
+## Pedido 060 — Polifonia global de até 512 vozes e troca de timbre respeitando sustain (28/12/2026)
+
+| Item | Status | Evidência / critério |
+|---|---|---|
+| Elevar a capacidade-alvo para até 512 vozes SoundFont no conjunto das 8 PARTS | ⬜ Pendente de implementação | Orçamento global compartilhado entre PARTS; não configurar 512 em cada instância. Distribuir dinamicamente a capacidade conforme demanda, priorizando notas pressionadas/sustentadas e evitando alocações no callback de áudio. |
+| Instrumentar vozes reservadas, ativas, em release e descartadas por falta de capacidade | ⬜ Pendente | Expor métricas por PART e total; medir CPU, xruns e memória para determinar capacidade sustentável. 512 é teto-alvo, não garantia incondicional em qualquer SF2/carga. |
+| Implementar troca de timbre pendente enquanto sustain estiver pressionado | ⬜ Pendente de implementação | Ao selecionar outro timbre com sustain ativo, preservar o som/notas do timbre anterior; novas notas continuam no timbre anterior até soltar o pedal. Ao receber sustain OFF, liberar naturalmente as notas antigas e ativar o novo timbre para as próximas notas, sem corte abrupto. |
+| Preservar notas já iniciadas e transições sem bloqueio/alocação no thread de áudio | ⬜ Pendente | Auditar SoundFontLoader, VoiceManager e roteamento das 8 PARTS; não redimensionar pools enquanto o render thread usa as instâncias. |
+| Tratar memória/cache antes de ampliar pools | ⬜ Pendente | Dependência do Pedido 058: evitar que 8 PARTS e bancos SF2 grandes retenham memória excessiva ou provoquem encerramento do app. |
+| Build Android verde | ⬜ Pendente | Só marcar compilado após GitHub Actions verde na branch melhorias/audio-midi-completo. |
+| Teste físico no Samsung SM-S938B / Android 17 | ⬜ Pendente | Testar acordes densos, camadas, sustain, troca de timbre com pedal pressionado, 8 PARTS simultâneas, estabilidade, latência e xruns. |
+
+**Regra de implementação:** 512 representa o teto global desejado para as 8 PARTS, com distribuição adaptativa. Não multiplicar 512 por PART nem prometer 512 vozes efetivas sem telemetria e teste no aparelho. A troca de timbre deve ser adiada até a liberação do sustain, mantendo as notas antigas no timbre de origem.
