@@ -113,6 +113,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 object OledPalette {
     val Background = Color(0xFF06090D)
@@ -1858,6 +1861,93 @@ private fun TmTimbresConfigSheet(
                             contentPadding = PaddingValues(vertical = 8.dp)) {
                             Text("PROCURAR ATUALIZAÇÃO", color = palette.background, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
+
+                        var auditReport by remember { mutableStateOf("") }
+                        var auditBusy by remember { mutableStateOf(false) }
+                        val auditScope = androidx.compose.runtime.rememberCoroutineScope()
+                        Text("DIAGNÓSTICO • AUDITORIA TÉCNICA", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Button(onClick = {
+                                if (!auditBusy) auditScope.launch {
+                                    auditBusy = true
+                                    auditReport = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                                            val mi = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+                                            val lib = java.io.File(context.filesDir, "soundfont_library.json")
+                                            val pkg = context.packageManager.getPackageInfo(context.packageName, 0)
+                                            val rate = AudioBridge.nativeGetSampleRate()
+                                            val frames = AudioBridge.nativeGetBufferSizeInFrames()
+                                            val mode = AudioBridge.nativeGetSharingMode()
+                                            val running = AudioBridge.nativeIsRunning()
+                                            val voices = AudioBridge.nativeGetMainPartsSoundFontActiveVoiceCount()
+                                            val latency = if (rate > 0 && frames > 0) frames * 1000.0 / rate else Double.NaN
+                                            buildString {
+                                                appendLine("TM TECLAS AO SENHOR — AUDITORIA TÉCNICA")
+                                                appendLine("Gerado: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
+                                                appendLine()
+                                                appendLine("[DISPOSITIVO / APP]")
+                                                appendLine("Modelo: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
+                                                appendLine("Android/API: " + android.os.Build.VERSION.RELEASE + " / " + android.os.Build.VERSION.SDK_INT)
+                                                appendLine("App: " + pkg.versionName + " (" + pkg.longVersionCode + ")")
+                                                appendLine("RAM total/livre: " + mi.totalMem / 1048576L + " / " + mi.availMem / 1048576L + " MB")
+                                                appendLine("filesDir: " + context.filesDir.absolutePath)
+                                                appendLine("Espaço livre em filesDir: " + context.filesDir.usableSpace / 1048576L + " MB")
+                                                appendLine()
+                                                appendLine("[ÁUDIO]")
+                                                appendLine("Stream: " + if (running) "ATIVO" else "PARADO")
+                                                appendLine("Modo: " + when (mode) { 0 -> "Exclusive"; 1 -> "Shared"; else -> "N/D" })
+                                                appendLine("Sample rate: " + rate + " Hz")
+                                                appendLine("Buffer Oboe: " + frames + " frames")
+                                                appendLine("Latência estimada do buffer: " + if (latency.isNaN()) "N/D" else String.format(java.util.Locale.US, "%.2f ms", latency))
+                                                appendLine("Burst, xruns, vozes roubadas e teto global: não expostos pelo motor atual")
+                                                appendLine("Vozes TSF ativas nas PARTS principais: " + voices)
+                                                appendLine("Cache LRU global (bancos/tamanho/hits/misses): não exposto")
+                                                appendLine("Backend SoundFont: TinySoundFont; FluidLiteBridge não localizado nesta branch")
+                                                appendLine()
+                                                appendLine("[MIDI]")
+                                                appendLine("Status: " + midiStatus)
+                                                appendLine("Dispositivos: " + availableMidiDevices.joinToString { it.name }.ifBlank { "nenhum detectado" })
+                                                appendLine("Portas abertas / último evento: não expostos ao TM CONFIG")
+                                                appendLine()
+                                                appendLine("[BIBLIOTECA]")
+                                                appendLine("Arquivo: " + lib.absolutePath)
+                                                appendLine("Existe: " + lib.isFile + " • Tamanho: " + (if (lib.isFile) lib.length() else 0L) + " bytes")
+                                                appendLine("Timbres indexados nesta tela: " + toneLibrary.size)
+                                                appendLine("Falhas ao abrir: contador global não disponível")
+                                                appendLine()
+                                                appendLine("[MONTAGE M]")
+                                                appendLine("CH " + (activeSlot.index + 1) + ": " + activeSlot.soundName)
+                                                appendLine("Estado: " + (if (activeSlot.isEnabled) "ON" else "MUTE") + " • Volume: " + activeSlot.volume + " • Pan: " + activeSlot.pan)
+                                                appendLine("CH 1–8 completo, FX por canal, Scene ativa e SUPER KNOB: não fornecidos ao TM CONFIG")
+                                                appendLine()
+                                                appendLine("[BENCHMARK]")
+                                                val recent = ToneSelectionBenchmark.snapshot().takeLast(10)
+                                                if (recent.isEmpty()) appendLine("Nenhum benchmark registrado nesta sessão.")
+                                                recent.forEach { appendLine("CH " + it.channel + " • " + it.name + " • " + it.totalMs + " ms • " + it.cache + " • " + if (it.success) "OK" else "FALHA/CANCELADO") }
+                                                appendLine()
+                                                appendLine("N/D indica métrica não publicada pelo subsistema; nenhum valor ausente foi simulado.")
+                                            }
+                                        }.getOrElse { "Erro ao coletar auditoria: " + it.message }
+                                    }
+                                    auditBusy = false
+                                }
+                            }, enabled = !auditBusy, modifier = Modifier.weight(1f)) { Text(if (auditBusy) "GERANDO..." else "GERAR RELATÓRIO") }
+                            Button(onClick = {
+                                if (auditReport.isNotBlank()) {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    cb.setPrimaryClip(android.content.ClipData.newPlainText("Auditoria TM Teclas", auditReport))
+                                    android.widget.Toast.makeText(context, "Relatório copiado.", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }, enabled = auditReport.isNotBlank(), modifier = Modifier.weight(1f)) { Text("COPIAR RELATÓRIO") }
+                            Button(onClick = { auditReport = "" }, modifier = Modifier.weight(0.55f)) { Text("LIMPAR") }
+                        }
+                        androidx.compose.material3.OutlinedTextField(
+                            value = auditReport, onValueChange = { auditReport = it },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 240.dp),
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 9.sp),
+                            placeholder = { Text("Gere o relatório para visualizar os dados reais.") }
+                        )
                         Text("AÇÕES DO SISTEMA", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         Button(onClick = onPanic, modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.danger),
