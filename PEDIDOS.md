@@ -1858,10 +1858,10 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 
 | Item | Status | Evidência / observação |
 |---|---|---|
-| Promover bancos cuja transição já terminou antes de procurar o arquivo solicitado no LRU | 🟡 Implementado no código; aguardando novo build | Evita parse redundante quando o banco solicitado já está em finishedTransitionTsf_; commit b7172b0a8dda8003757a7ea345756308bd122140. |
-| Tratar conclusão de transição ocorrida durante uma nova carga | 🟡 Correção adicional enviada; aguardando build | Após renderReaders_ zerar, recolhe uma conclusão tardia e usa previousTransitionPath capturado na transação do writer; commit eb88c9de20b5c3f7a0fefa90eb31c663c0e7d6c7. |
-| Preservar segurança de ponteiros e transição de áudio durante a promoção | 🟡 Implementado no código; aguardando novo build | Promoções e descarte ocorrem sob writerMutex_; a coleta tardia espera todos os leitores de renderização saírem. |
-| Confirmar build Android verde | ⬜ Aguardando GitHub Actions | O build #988 validou a revisão anterior; a correção adicional exige novo workflow verde. |
+| Promover bancos cuja transição já terminou antes de procurar o arquivo solicitado no LRU | 🟢 Implementado e compilado | Evita parse redundante quando o banco solicitado já está em finishedTransitionTsf_; commit b7172b0a8dda8003757a7ea345756308bd122140. |
+| Tratar conclusão de transição ocorrida durante uma nova carga | 🟢 Correção adicional compilada | Após renderReaders_ zerar, recolhe uma conclusão tardia e usa previousTransitionPath capturado na transação do writer; commit eb88c9de20b5c3f7a0fefa90eb31c663c0e7d6c7. |
+| Preservar segurança de ponteiros e transição de áudio durante a promoção | 🟢 Compilado; estabilidade física pendente | Promoções e descarte ocorrem sob writerMutex_; a coleta tardia espera todos os leitores de renderização saírem. A compilação não comprova estabilidade em execução. |
+| Confirmar build Android verde | 🟢 Build #989 aprovado | Run ID 52382147559, commit eb88c9de20b5c3f7a0fefa90eb31c663c0e7d6c7; compilação Debug, publicação da atualização e upload do artefato concluídos. |
 | Repetir sequência Black Upright → Cordas Tchambe → Black Upright e verificar HIT (LRU nativo) | ⬜ Pendente | A segunda seleção de Black Upright deve demonstrar o hit se a transição anterior já tiver terminado. |
 | Validar áudio sem estalos, interrupções, ANR ou xruns | ⬜ Pendente | Teste físico necessário após instalar a versão compilada. |
 | Definir tratamento de timbres WAV / "Sinus / Base" | ⬜ Pendente | Seleção atual recusa formatos diferentes de SF2; o relatório não identifica o formato exato de Sinus / Base. WAV é importável, mas o motor não o reproduz. Tratar em pedido separado sem mascarar a limitação. |
