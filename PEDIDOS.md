@@ -1711,3 +1711,16 @@ Status: seleção de banco/programa, proteção contra sobrescrita do scheduler,
 | Evitar recomputação da galeria em cada recomposição da UI | ✅ Implementado | Snapshot derivado da biblioteca e memoização de filtros, ordenação, agrupamento e listas de presets em `LiveStageUi.kt`. |
 | Revalidar ativação rápida no aparelho | ⬜ Pendente | Testar alternância de presets dentro do mesmo SF2 e troca entre SF2 diferentes. |
 | Build Debug APK verde | ⬜ Aguardando GitHub Actions | Commit de implementação enviado; aguardar compilação, publicação e upload. |
+
+
+## Pedido 050 — Cache LRU de SoundFonts e diagnóstico de latência na galeria (28/12/2026)
+
+| Item | Status | Evidência |
+|---|---|---|
+| Reuso de SF2 parseado por canal (LRU) | ✅ Implementado | Cada canal mantém até 2 instâncias TSF inativas em LRU; cache hit reaproveita o banco parseado, limpa vozes antigas e reaplica taxa de saída. A instância é exclusiva do canal. |
+| Arquivo local sem SAF no clique | ✅ Implementado | Seleção usa `internalPath` em `filesDir/tmteclas_library`; valida arquivo local legível e tamanho antes da JNI. SAF permanece apenas no fluxo de importação. |
+| Feedback isolado por canal | ✅ Implementado | Estado `toneLoadingStates[CH]` separado de `layers` e `importProgress`; o indicador filho lê somente o estado do canal correspondente. |
+| Instrumentação de resolução | ✅ Implementado | Logcat `TMTeclasSF2`: `file_resolve_ms`, validade local e bytes; JNI registra `file_resolve_ms` da conversão do caminho. |
+| Instrumentação parse/load e swap | ✅ Implementado | Logcat `TMTeclasSF2`: `cache=hit/miss`, `parse_ms`, `swap_wait_ms`, `load_ms` e `engine_swap_ms`. |
+| Build Debug APK verde | ⬜ Aguardando GitHub Actions | Commits de implementação enviados; aguardar build final, publicação e upload do APK. |
+| Medição real no aparelho | ⬜ Pendente | Coletar Logcat ao alternar SF2 e verificar valores acima de 30–50 ms; build não substitui teste físico. |
