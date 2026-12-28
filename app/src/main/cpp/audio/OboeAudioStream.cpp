@@ -413,6 +413,11 @@ void OboeAudioStream::setPreset(int bank, int preset, int layer) {
     enqueueCommand(command);
 }
 
+tmt::sf::SoundFontLoadDiagnostics OboeAudioStream::soundFontLoadDiagnostics(int slotIndex) const {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return {};
+    return sfLoaders_[static_cast<size_t>(slotIndex)].lastLoadDiagnostics();
+}
+
 bool OboeAudioStream::isSoundFontLoaded() const {
     for (const auto& loader : sfLoaders_) if (loader.isLoaded()) return true;
     return false;
