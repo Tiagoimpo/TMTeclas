@@ -958,7 +958,7 @@ Pedido e implementação:
 - [x] Alterações restritas à interface Compose em LiveStageUi.kt; nenhum código de áudio, Oboe, TinySoundFont, JNI ou roteamento MIDI foi alterado.
 
 ### Validação pendente
-- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Confirmar novo build Debug APK verde no GitHub Actions após a correção do scheduler.
 - [ ] Validar em retrato e paisagem: dimensões do knob, leitura e gesto de volume, ON/MUTE, alinhamento MASTER/Home/2º teclado e espaço ganho pelo teclado principal.
 - [ ] Testar áudio e MIDI com Novation Launchkey MK4 no aparelho.
 
@@ -1677,9 +1677,9 @@ Pedido e implementação:
 
 ### Próximas validações e correções
 - [ ] Confirmar que cada pista usa seu próprio canal/camada e seu próprio SF2 sem interferir nas demais.
-- [ ] Auditar a aplicação de KIT/BAIXO por seção: o scheduler ainda envia Bank/Program para BATERIA e BAIXO a cada compasso, podendo sobrescrever o preset escolhido na pista.
+- [x] Impedir que KIT/BAIXO da seção sobrescrevam banco/programa de uma pista com SF2 explicitamente atribuído; presets de seção continuam como fallback quando a pista não tem arquivo SF2.
 - [ ] Tratar falha de carregamento do SF2 na pista sem manter seleção visual falsa.
 - [ ] Confirmar build Debug APK verde no GitHub Actions.
 - [ ] Testar no aparelho bateria, baixo, pad, guitarra/arp, teclas e percussão com SF2 diferentes, além de troca de preset durante reprodução.
 
-Status: primeira correção de seleção banco/programa enviada; ainda não considerar integração SF2 do Arranjador concluída. Build e teste físico pendentes.
+Status: seleção de banco/programa e proteção contra sobrescrita do scheduler implementadas e enviadas. Build da primeira correção (#927) verde; build desta nova alteração e teste físico ainda pendentes. Não considerar integração SF2 do Arranjador concluída.
