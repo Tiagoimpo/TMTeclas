@@ -92,6 +92,7 @@ object AudioBridge {
     external fun nativeSetLayerEnabled(slot: Int, enabled: Boolean)
     external fun nativeSetLayerVolume(slot: Int, volume: Float)
     external fun nativeSetLayerPan(slot: Int, pan: Float)
+    external fun nativeSetLayerFxSend(slot: Int, send: Float)
     external fun nativeSetLayerTranspose(slot: Int, semitones: Int)
     external fun nativeSetLayerPreset(slot: Int, presetIndex: Int)
     external fun nativeSetLayerBankPreset(slot: Int, bank: Int, program: Int)
