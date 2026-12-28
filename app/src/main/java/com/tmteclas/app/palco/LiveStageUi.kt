@@ -1411,6 +1411,37 @@ private fun TmTimbresConfigSheet(
                         Text("IMPORTAR PASTA", color = palette.background, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                        .background(palette.background).padding(horizontal = 7.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("TESTE: ${if (ToneSelectionBenchmark.enabled) "ON" else "OFF"}",
+                        color = if (ToneSelectionBenchmark.enabled) palette.accentActive else palette.textSecondary,
+                        fontSize = 8.sp, fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.clickable { ToneSelectionBenchmark.enabled = !ToneSelectionBenchmark.enabled })
+                    Text("CLiques: ${ToneSelectionBenchmark.count()}",
+                        color = palette.textPrimary, fontSize = 8.sp, modifier = Modifier.weight(1f))
+                    Text("COPIAR RELATÓRIO", color = palette.accentActive, fontSize = 7.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.clickable {
+                            val manager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                            val memory = android.app.ActivityManager.MemoryInfo()
+                            manager?.getMemoryInfo(memory)
+                            val report = ToneSelectionBenchmark.report(
+                                android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
+                                android.os.Build.VERSION.RELEASE,
+                                memory.availMem / (1024L * 1024L)
+                            )
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Benchmark de timbres", report))
+                            android.widget.Toast.makeText(context, "Relatório copiado", android.widget.Toast.LENGTH_SHORT).show()
+                        })
+                    Text("LIMPAR", color = palette.textSecondary, fontSize = 7.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { ToneSelectionBenchmark.clear() })
+                }
                 if (importProgress.isImporting || importProgress.statusSummary.isNotBlank()) {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(palette.background).padding(7.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)) {
