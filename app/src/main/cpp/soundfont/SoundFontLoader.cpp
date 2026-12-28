@@ -137,6 +137,29 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     while (renderReaders_.load(std::memory_order_seq_cst) != 0) std::this_thread::yield();
     const auto swapFinishedAt = Clock::now();
     lastLoadDiagnostics_.swapWaitMs = std::chrono::duration<double, std::milli>(swapFinishedAt - swapStart).count();
+
+    // A render callback may finish the outgoing transition after the initial
+    // finishedTransitionTsf_ exchange at the start of this load. Once all
+    // readers have exited, collect that late completion using the path captured
+    // for the outgoing transition in this writer transaction.
+    tsf* completedDuringSwap = finishedTransitionTsf_.exchange(nullptr, std::memory_order_seq_cst);
+    if (completedDuringSwap && completedDuringSwap != previousTransition) {
+        if (!previousTransitionPath.empty()) {
+            for (auto it = bankCache_.begin(); it != bankCache_.end();) {
+                if (it->path == previousTransitionPath || it->bank == completedDuringSwap) {
+                    if (it->bank != completedDuringSwap) tsf_close(it->bank);
+                    it = bankCache_.erase(it);
+                } else ++it;
+            }
+            bankCache_.insert(bankCache_.begin(), CachedBank{previousTransitionPath, completedDuringSwap});
+            while (bankCache_.size() > kMaxCachedBanks) {
+                tsf_close(bankCache_.back().bank);
+                bankCache_.pop_back();
+            }
+        } else {
+            tsf_close(completedDuringSwap);
+        }
+    }
     if (previousTransition && previousTransition != previous) {
         if (!previousTransitionPath.empty()) {
             for (auto it = bankCache_.begin(); it != bankCache_.end();) {
