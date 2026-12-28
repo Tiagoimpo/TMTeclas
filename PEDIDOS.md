@@ -1701,3 +1701,13 @@ Status: seleção de banco/programa, proteção contra sobrescrita do scheduler,
 | Feedback de carregamento por canal | ✅ Implementado | Nome temporário “Carregando CH N” e estado de progresso identificam CH 1–CH 8; resultado antigo não sobrescreve a seleção mais recente. |
 | Build Debug APK verde | ⬜ Aguardando GitHub Actions | Confirmar compilação, publicação e upload do artefato após os commits deste pedido. |
 | Teste físico de latência/ANR em aparelho | ⬜ Pendente | Requer selecionar rapidamente vários SF2 no aparelho e observar UI/áudio; build verde não substitui teste físico. |
+
+
+## Pedido 049 — Reduzir demora de ativação e travamento ao trocar timbres (28/12/2026)
+
+| Item | Status | Evidência |
+|---|---|---|
+| Não recarregar o mesmo SF2 ao trocar apenas o preset | ✅ Implementado | Antes de abrir o arquivo, compara o caminho ativo do canal e consulta `nativeIsLayerSoundFontLoaded`; quando é o mesmo SoundFont, aplica somente banco/programa. |
+| Evitar recomputação da galeria em cada recomposição da UI | ✅ Implementado | Snapshot derivado da biblioteca e memoização de filtros, ordenação, agrupamento e listas de presets em `LiveStageUi.kt`. |
+| Revalidar ativação rápida no aparelho | ⬜ Pendente | Testar alternância de presets dentro do mesmo SF2 e troca entre SF2 diferentes. |
+| Build Debug APK verde | ⬜ Aguardando GitHub Actions | Commit de implementação enviado; aguardar compilação, publicação e upload. |
