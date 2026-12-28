@@ -79,6 +79,8 @@ bool OboeAudioStream::openStreamLocked() {
         actualBufferSizeInFrames_.store(std::max<int32_t>(0, configuredFrames), std::memory_order_release);
         const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
         sfScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
+        fxScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
+        for (auto& smoother : layerFxSendSmoothers_) { smoother.setSampleRate(static_cast<float>(sr)); smoother.snap(0.25f); }
         synthScratch_.resize(static_cast<size_t>(scratchFrames));
 
         res = stream_->requestStart();
@@ -361,6 +363,13 @@ void OboeAudioStream::setLayerPan(int layer, float pan) {
     core_.setLayerConfig(layer, cfg);
 }
 
+void OboeAudioStream::setLayerFxSend(int layer, float send) {
+    if (layer < 0 || layer >= tmt::core::kMaxLayers) return;
+    auto cfg = core_.getLayerConfig(layer);
+    cfg.reverbSend = std::clamp(send, 0.0f, 1.0f);
+    core_.setLayerConfig(layer, cfg);
+}
+
 void OboeAudioStream::setLayerTranspose(int layer, int semitones) {
     auto cfg = core_.getLayerConfig(layer);
     cfg.transpose = semitones;
@@ -533,6 +542,14 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         return oboe::DataCallbackResult::Continue;
     }
     std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
+    std::fill(fxScratch_.begin(), fxScratch_.begin() + frames * 2, 0.0f);
+    std::array<float, tmt::core::kMaxLayers> layerFxSend{};
+    for (int layer = 0; layer < tmt::core::kMaxLayers; ++layer) {
+        const auto cfg = core_.getLayerConfig(layer);
+        auto& smoother = layerFxSendSmoothers_[static_cast<size_t>(layer)];
+        smoother.setTarget(cfg.reverbSend);
+        layerFxSend[static_cast<size_t>(layer)] = smoother.next();
+    }
 
     const uint64_t eqRevision = eqRevision_.load(std::memory_order_acquire);
     if (eqRevision != appliedEqRevision_ || eqConfiguredSampleRate_ != srInt) {
@@ -554,7 +571,12 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         const float pan = std::max(-1.0f, std::min(1.0f, cfg.pan));
         const float left = std::sqrt(0.5f * (1.0f - pan)) * cfg.gain * masterVol * 0.85f;
         const float right = std::sqrt(0.5f * (1.0f + pan)) * cfg.gain * masterVol * 0.85f;
-        for (int i = 0; i < frames; ++i) { out[i*2] += sfScratch_[i*2] * left; out[i*2+1] += sfScratch_[i*2+1] * right; }
+        const float send = layerFxSend[static_cast<size_t>(layer)];
+        for (int i = 0; i < frames; ++i) {
+            const float l = sfScratch_[i*2], r = sfScratch_[i*2+1];
+            out[i*2] += l * left; out[i*2+1] += r * right;
+            fxScratch_[i*2] += l * left * send; fxScratch_[i*2+1] += r * right * send;
+        }
     }
     // Kit percussivo interno usado quando a pista de bateria não tem SoundFont.
     if (!sfLoaders_[static_cast<size_t>(tmt::core::kDrumsArrangerLayer)].isLoaded()) {
@@ -583,19 +605,20 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
         const float pan = std::max(-1.0f, std::min(1.0f, cfg.pan));
         const float left = std::sqrt(0.5f * (1.0f-pan)) * cfg.gain * masterVol * 0.85f;
         const float right = std::sqrt(0.5f * (1.0f+pan)) * cfg.gain * masterVol * 0.85f;
-        for (int i=0;i<frames;++i) { const float wave=static_cast<float>(0.70*std::sin(v.phase)+0.22*std::sin(2.0*v.phase)+0.08*std::sin(3.0*v.phase)); v.phase+=phaseInc; if(v.phase>=kTwoPi)v.phase-=kTwoPi; const float sample=wave*v.velocity*v.env*0.36f; out[i*2]+=sample*left; out[i*2+1]+=sample*right; }
+        const float send = layerFxSend[static_cast<size_t>(v.layer)];
+        for (int i=0;i<frames;++i) { const float wave=static_cast<float>(0.70*std::sin(v.phase)+0.22*std::sin(2.0*v.phase)+0.08*std::sin(3.0*v.phase)); v.phase+=phaseInc; if(v.phase>=kTwoPi)v.phase-=kTwoPi; const float sample=wave*v.velocity*v.env*0.36f; const float l=sample*left, r=sample*right; out[i*2]+=l; out[i*2+1]+=r; fxScratch_[i*2]+=l*send; fxScratch_[i*2+1]+=r*send; }
     });
 
-    // Efeitos globais aplicados após somar todos os layers.
+    // Reverb recebe somente o bus enviado por cada layer; o sinal dry permanece intacto.
+    // O mix global controla a proporção dry/wet dentro do retorno do efeito.
     for (int i = 0; i < frames; ++i) {
-        float wetL = 0.0f;
-        float wetR = 0.0f;
-        reverb_.processStereo(out[i * 2], out[i * 2 + 1], wetL, wetR);
-        eq_.processStereo(wetL, wetR);
-        // Limiter estéreo no master: impede clipping quando vários SLOTs,
-        // bateria e efeitos somam picos simultâneos.
-        out[i * 2] = softLimit(wetL);
-        out[i * 2 + 1] = softLimit(wetR);
+        float wetL = 0.0f, wetR = 0.0f;
+        reverb_.processStereo(fxScratch_[i * 2], fxScratch_[i * 2 + 1], wetL, wetR);
+        out[i * 2] += wetL;
+        out[i * 2 + 1] += wetR;
+        eq_.processStereo(out[i * 2], out[i * 2 + 1]);
+        out[i * 2] = softLimit(out[i * 2]);
+        out[i * 2 + 1] = softLimit(out[i * 2 + 1]);
     }
 
     return oboe::DataCallbackResult::Continue;
