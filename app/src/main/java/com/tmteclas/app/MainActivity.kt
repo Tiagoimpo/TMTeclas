@@ -502,7 +502,7 @@ class MainActivity : ComponentActivity() {
                         toneLoadingStates[slotIndex].value = false
                         if (!loaded) {
                             AudioBridgeGuard.lastError = "CH ${slotIndex + 1}: falha ao ativar ${tone.displayName}; timbre anterior mantido"
-                            ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, false, false, resolveMs, loadMs, presetMs, "Falha ao carregar/ativar")
+                            ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, false, false, resolveMs, loadMs, presetMs, error = "Falha ao carregar/ativar")
                             return@launch
                         }
                         layers[slotIndex] = previous.copy(soundName = "${tone.displayName} (${tone.format})",
