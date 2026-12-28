@@ -406,45 +406,71 @@ class MainActivity : ComponentActivity() {
 
                 fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
+                    val benchmarkId = ToneSelectionBenchmark.beginIfEnabled(
+                        toneName = tone?.displayName ?: "Timbre interno",
+                        fileBytes = tone?.sizeBytes ?: 0L,
+                        channel = slotIndex + 1
+                    )
+                    val totalStartNs = android.os.SystemClock.elapsedRealtimeNanos()
                     val generation = ++toneLoadGenerations[slotIndex]
                     toneLoadJobs[slotIndex]?.cancel()
                     val previous = layers[slotIndex]
                     if (tone == null) {
                         toneLoadingStates[slotIndex].value = true
                         toneLoadJobs[slotIndex] = scope.launch {
+                            val loadStartNs = android.os.SystemClock.elapsedRealtimeNanos()
                             val cleared = withContext(Dispatchers.IO) {
                                 toneLoadMutexes[slotIndex].withLock {
                                     currentCoroutineContext().ensureActive()
                                     AudioBridge.nativeSetLayerSoundPath(slotIndex, "")
                                 }
                             }
-                            if (generation != toneLoadGenerations[slotIndex]) return@launch
+                            if (generation != toneLoadGenerations[slotIndex]) {
+                                ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, false, true,
+                                    loadMs = elapsedMs(loadStartNs), readyMs = elapsedMs(totalStartNs))
+                                return@launch
+                            }
                             layers[slotIndex] = if (cleared) previous.copy(soundName = "", soundPath = "", presetBank = -1, presetProgram = -1) else previous
                             toneLoadingStates[slotIndex].value = false
+                            ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, cleared, false,
+                                loadMs = elapsedMs(loadStartNs), readyMs = elapsedMs(totalStartNs))
                         }
                         return
                     }
                     if (!tone.format.startsWith("SF2", ignoreCase = true)) {
                         importProgress = ImportProgressState(isImporting = false, currentLabel = "CH ${slotIndex + 1}",
                             statusSummary = "Este formato está salvo na biblioteca, mas não pode ser reproduzido pelo motor SF2.")
+                        ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, false, false, error = "Formato não reproduzível")
                         return
                     }
                     val requestedFile = java.io.File(tone.internalPath)
                     toneLoadingStates[slotIndex].value = true
                     toneLoadJobs[slotIndex] = scope.launch {
+                        var resolveMs = 0.0
+                        var loadMs = 0.0
+                        var presetMs = 0.0
+                        var cacheStatus = "MISS/RELOAD"
                         val loaded = runCatching {
                             withContext(Dispatchers.IO) {
                                 toneLoadMutexes[slotIndex].withLock {
                                     currentCoroutineContext().ensureActive()
-                                    val resolveStart = System.nanoTime()
+                                    val resolveStart = android.os.SystemClock.elapsedRealtimeNanos()
                                     val validLocalFile = requestedFile.isFile && requestedFile.canRead() && requestedFile.length() > 0L
-                                    val resolveMs = (System.nanoTime() - resolveStart) / 1_000_000L
+                                    resolveMs = elapsedMs(resolveStart)
                                     android.util.Log.i("TMTeclasSF2", "CH ${slotIndex + 1} file_resolve_ms=${resolveMs} local=${validLocalFile} bytes=${requestedFile.length()}")
                                     if (!validLocalFile) return@withLock false
-                                    // O native loader mantém LRU por canal e devolve bancos já parseados.
+                                    val cacheCheckStart = android.os.SystemClock.elapsedRealtimeNanos()
                                     val sameSoundFont = previous.soundPath == tone.internalPath && AudioBridge.nativeIsLayerSoundFontLoaded(slotIndex)
+                                    cacheStatus = if (sameSoundFont) "HIT (já ativo no canal)" else "MISS/RELOAD (ou LRU nativo)"
+                                    val loadStart = android.os.SystemClock.elapsedRealtimeNanos()
                                     val ok = sameSoundFont || AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
-                                    if (ok && tone.bank >= 0 && tone.program >= 0) AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)
+                                    loadMs = elapsedMs(loadStart)
+                                    if (ok && tone.bank >= 0 && tone.program >= 0) {
+                                        val presetStart = android.os.SystemClock.elapsedRealtimeNanos()
+                                        AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)
+                                        presetMs = elapsedMs(presetStart)
+                                    }
+                                    android.util.Log.i("TMTeclasSF2_BENCH", "CH ${slotIndex + 1} cache=${cacheStatus} cache_check_ms=${elapsedMs(cacheCheckStart)} kotlin_load_call_ms=${loadMs} select_preset_ms=${presetMs}")
                                     ok
                                 }
                             }
@@ -455,16 +481,25 @@ class MainActivity : ComponentActivity() {
                             }
                             false
                         }
-                        if (!isActive || generation != toneLoadGenerations[slotIndex]) return@launch
+                        if (!isActive || generation != toneLoadGenerations[slotIndex]) {
+                            ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, false, true, resolveMs, loadMs, presetMs)
+                            return@launch
+                        }
                         toneLoadingStates[slotIndex].value = false
                         if (!loaded) {
                             AudioBridgeGuard.lastError = "CH ${slotIndex + 1}: falha ao ativar ${tone.displayName}; timbre anterior mantido"
+                            ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, false, false, resolveMs, loadMs, presetMs, "Falha ao carregar/ativar")
                             return@launch
                         }
                         layers[slotIndex] = previous.copy(soundName = "${tone.displayName} (${tone.format})",
                             soundPath = tone.internalPath, presetBank = tone.bank, presetProgram = tone.program)
+                        ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, true, false, resolveMs, loadMs, presetMs,
+                            cache = cacheStatus, fileBytes = tone.sizeBytes)
                     }
                 }
+
+                fun elapsedMs(startNs: Long): Double =
+                    (android.os.SystemClock.elapsedRealtimeNanos() - startNs) / 1_000_000.0
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
                     val norm = (value0To127 / 127f).coerceIn(0f, 1f)
                     val sIdx = rule.slotIndex.coerceIn(0, 7)
