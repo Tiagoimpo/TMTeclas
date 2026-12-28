@@ -1555,3 +1555,58 @@ Pedido e implementação:
 - [ ] Conferir tema claro/escuro, landscape, scroll inferior e controles no aparelho Android.
 
 **Status:** refatoração visual enviada; aguardando build verde e validação física.
+
+
+## Pedido 043 — Execução sequencial das seis fases: áudio, MIDI, SF2, arranjador e UI — 27/12/2026
+
+**Regra de execução:** cumprir rigorosamente a ordem das fases; não pular etapas. Proibidos stub, mock, placeholder e TODO. Cada item só pode ser marcado concluído quando houver implementação funcional, build validado e, quando exigir hardware, teste físico identificado separadamente. Preservar funcionalidades existentes.
+
+### FASE 1 — Áudio ao vivo sem travamentos (prioridade máxima)
+- [ ] Auditar e limpar callback em engine_v2 / FluidLiteBridge / Oboe: zero alocação dinâmica, zero locks/mutex bloqueantes, zero I/O de disco.
+- [ ] Implementar fila lock-free e troca atómica de ponteiros/recursos de áudio, com ownership seguro no thread de áudio.
+- [ ] Configurar Oboe LowLatency, tentativa Exclusive e fallback Shared, sample rate alinhado ao hardware e buffer estável.
+- [ ] Implementar limiter/soft-clipping no MASTER e ganho/pan estáveis em CH 1–CH 8.
+- [ ] Implementar crossfade/release curto na troca de timbre e noteOff limpo em CC 64, desconexão USB e PANIC.
+- [ ] Implementar voice-stealing/limite de polifonia suave para 8 camadas + arranjador.
+- [ ] Testes automatizados de concorrência, overflow, troca de SF2, sustain e PANIC; build Android.
+- [ ] Teste físico de áudio com 5–8 camadas e arranjador simultâneo; medir xruns/tempo de callback.
+
+### FASE 2 — MIDI completo e Novation Launchkey MK4
+- [ ] Consolidar Launchkey MK4 49 e teclado de tela em fila única sem duplicar Note On/Off.
+- [ ] Implementar CC64 por canal, Pitch Bend 14-bit, CC1/7/10/11, Program Change, CC120 e CC123.
+- [ ] Preservar Layer: notas CH1 distribuídas aos canais ON, ignorando MUTE.
+- [ ] Mapear fixamente os oito knobs para volumes CH1–CH8.
+- [ ] Mapear pads para ON/MUTE ou comandos do arranjador e retorno mínimo no OLED quando ativo.
+- [ ] Testes automatizados MIDI e validação física Launchkey MK4.
+
+### FASE 3 — Persistência de timbres e kit base (sem reimportar)
+- [ ] Incluir SF2 General MIDI compacto em app/src/main/assets/soundfonts/ e extrair na primeira abertura para pasta local.
+- [ ] Persistir catálogo e mapeamento CH1–CH8 em context.filesDir/soundfont_library.json com escrita atómica.
+- [ ] Carregar catálogo no arranque sem reimportação completa.
+- [ ] SAF: takePersistableUriPermission; varredura recursiva em background; indicador isImporting/contador; atualização imediata da lista.
+- [ ] Remover fallback/override que force “Sinus / Base” ou “Cine...” sobre timbres carregados.
+- [ ] Testar persistência após encerramento/reabertura e importação de pasta.
+
+### FASE 4 — Arranjador Inteligente e detector de acordes
+- [ ] Ligar PLAY/PARAR, BPM, TAP, Worship 4/4, Worship 6/8, Pop Worship, Groove/Black Gospel, Pentecostal Moderno e oito seções ao scheduler real.
+- [ ] Consolidar notas em fonte única, sem transpose duplicado.
+- [ ] Implementar debounce de 45–80 ms e prioridade correta de terça maior/menor e inversões.
+- [ ] Exibir LED de beat e acorde com notas (ex.: Cm • C-Eb-G).
+- [ ] Ligar - COMP/+ COMP ao loop e DENSIDADE ao motor.
+- [ ] Expor pistas SF2 Bateria, Baixo e Harmonia/Levada; corrigir contraste, espaçamento e scroll inferior.
+- [ ] Testes de scheduler, detector, compassos e densidade.
+
+### FASE 5 — UI, Safe Area e TM CONFIG em abas
+- [ ] Limpar ecrã principal: teclado + CH1–CH8 + MASTER; botão Home abaixo do knob MASTER e segundo atalho.
+- [ ] Aplicar WindowInsets.statusBars/displayCutout ou safe-area-inset-top à Biblioteca e modais HOME, PALCO OLED e 2.º TECLADO.
+- [ ] Garantir que notificações/Wi-Fi e botões não sejam invadidos/cortados.
+- [ ] TM CONFIG em abas independentes TIMBRES | ÁUDIO | MIDI | GERAL, FECHAR visível e lista de dispositivos sem corte lateral.
+- [ ] Testar portrait/landscape, recortes e navegação no aparelho.
+
+### FASE 6 — Fecho e prova de build
+- [ ] Revisão final de diff e ausência de stub/mock/placeholder/TODO introduzidos.
+- [ ] Commit e push na branch melhorias/audio-midi-completo.
+- [ ] Executar workflow Android e registrar run_id, estado final success/failure, arquivos alterados e pendências.
+- [ ] Não declarar conclusão de teste físico sem evidência do aparelho.
+
+**Status geral:** registrado; execução iniciada pela FASE 1. Nenhuma fase deste pedido está concluída.
