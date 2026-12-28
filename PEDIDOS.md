@@ -1781,3 +1781,6 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Macro real do SUPER KNOB além do MASTER MIX | ⬜ Pendente | A tela ainda expõe apenas o vínculo real existente com volume master; macros multi-parâmetro não foram inventadas nem simuladas. |
 | Build Android verde | ⬜ Aguardando GitHub Actions | Confirmar compilação do commit final deste pedido. |
 | Teste físico de layout e paridade MIDI/áudio | ⬜ Pendente | Validar safe areas em portrait/landscape, oito canais, controlador, CC64, PANIC, seleção de timbres e áudio. |
+
+
+**Correção pós-build #967:** o log identificou erros de compilação no benchmark anterior (elapsedMs declarado após uso em função local e argumento readyMs inexistente no finish). Corrigido em MainActivity.kt no commit 19acf10; helper movido antes da função que o utiliza e removido o argumento incompatível. Aguardando nova validação Android.
