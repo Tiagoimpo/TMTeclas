@@ -101,6 +101,8 @@ object AudioBridge {
     external fun nativeSetLayerSoundPath(slot: Int, path: String): Boolean
     external fun nativeIsLayerSoundFontLoaded(slot: Int): Boolean
     external fun nativeGetLayerSoundFontDiagnostics(slot: Int): String
+    external fun nativeGetLayerSoundFontActiveVoiceCount(slot: Int): Int
+    external fun nativeGetMainPartsSoundFontActiveVoiceCount(): Int
     external fun nativeSetMasterVolume(volume: Float)
     external fun nativeSetOutputDevice(deviceId: Int): Boolean
     external fun nativeGetSampleRate(): Int
