@@ -1684,4 +1684,4 @@ Pedido e implementação:
 - [ ] Confirmar build Debug APK verde no GitHub Actions.
 - [ ] Testar no aparelho bateria, baixo, pad, guitarra/arp, teclas e percussão com SF2 diferentes, além de troca de preset durante reprodução.
 
-Status: seleção de banco/programa, proteção contra sobrescrita do scheduler e limite JNI corrigidos; build #932 verde e publicação concluída. Tratamento de falha no carregamento também implementado, aguardando novo build. Teste físico e validação ponta a ponta ainda pendentes. Não considerar integração SF2 do Arranjador concluída.
+Status: seleção de banco/programa, proteção contra sobrescrita do scheduler, limite JNI e tratamento de falha no carregamento corrigidos. Build #935 verde, com compilação Debug APK, publicação da atualização e upload do artefato concluídos. Auditoria adicional identificou e corrigiu recarga desnecessária dos SF2 quando volume/ON muda; esta última alteração aguarda novo build. Teste físico e validação ponta a ponta ainda pendentes. Não considerar integração SF2 do Arranjador concluída.
