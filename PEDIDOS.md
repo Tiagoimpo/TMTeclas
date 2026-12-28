@@ -1610,3 +1610,18 @@ Pedido e implementação:
 - [ ] Não declarar conclusão de teste físico sem evidência do aparelho.
 
 **Status geral:** registrado; execução iniciada pela FASE 1. Nenhuma fase deste pedido está concluída.
+
+
+## Pedido 044 — Refinar modal HOME • CENTRAL DE CONTROLE — 27/12/2026
+
+### Ajustes implementados
+- [x] Substituir superfície lavada por fundo baseado em `palette.background`, borda de acento nítida e elevação; superfícies internas usam `palette.surface` com borda.
+- [x] Aplicar safe drawing insets e margem interna superior/lateral para respeitar barras do sistema e recortes.
+- [x] Manter STATUS MIDI e TEMAS • 10/10 na mesma linha, com pesos proporcionais e sem espaço vazio excessivo.
+- [x] Permitir avançar o tema com toque direto no controle TEMAS e abrir o seletor pelo indicador adjacente.
+- [x] Uniformizar os 12 destinos em grade 3x4, com botões compactos de 40–42dp; PANIC é o único destino com destaque de perigo.
+- [x] Remover PAUSA como barra isolada; agrupar PAUSA com resumo MIDI/CC64 no rodapé e preservar o X funcional.
+- [ ] Confirmar build Debug APK verde no GitHub Actions.
+- [ ] Validar visualmente no Android em portrait/landscape, tema claro/escuro, safe area e leitura de STATUS MIDI/CC64.
+
+**Status:** implementação enviada à branch `melhorias/audio-midi-completo`; aguardando build verde e validação visual no aparelho. O build não substitui a inspeção física.
