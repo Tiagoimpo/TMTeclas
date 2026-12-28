@@ -314,6 +314,8 @@ class MainActivity : ComponentActivity() {
                 var arrangerChord by remember { mutableStateOf("—") }
                 var bassLockEnabled by remember { mutableStateOf(arrangerPrefs.getBoolean("bass_lock", true)) }
                 LaunchedEffect(bassLockEnabled) { chordDetector.bassLock = bassLockEnabled }
+                // Cache SF2 por pista: mudanças de volume/ON não devem recarregar bancos.
+                val loadedArrangerSoundFonts = remember { mutableMapOf<ArrangerTrack, String>() }
                 val arrangerTracks = remember(arrangerPrefs) {
                     androidx.compose.runtime.mutableStateMapOf<ArrangerTrack, ArrangerTrackSettings>().apply {
                         ArrangerTrack.entries.forEach { track ->
@@ -702,7 +704,15 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         AudioBridge.nativeSetLayerEnabled(track.layer, settings.enabled)
                                         AudioBridge.nativeSetLayerVolume(track.layer, settings.volume)
-                                        val loaded = AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath)
+                                        val cachedPath = loadedArrangerSoundFonts[track]
+                                        val loaded = if (cachedPath == settings.soundFontPath) {
+                                            true
+                                        } else {
+                                            AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath).also { success ->
+                                                if (success) loadedArrangerSoundFonts[track] = settings.soundFontPath
+                                                else loadedArrangerSoundFonts.remove(track)
+                                            }
+                                        }
                                         if (loaded) {
                                             AudioBridge.nativeSetLayerBankPreset(track.layer, settings.bank, settings.preset)
                                         }
