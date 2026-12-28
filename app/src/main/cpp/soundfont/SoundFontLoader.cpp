@@ -105,8 +105,18 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         return false;
     }
 
-    constexpr int kSoundFontVoicesPerLayer = 32;
-    if (!cacheHit && !tsf_set_max_voices(loaded, kSoundFontVoicesPerLayer)) {
+    // Aim high, but degrade gracefully if the device cannot reserve the
+    // requested voice pool. Apply this to cache hits too, so older cached banks
+    // are upgraded instead of silently staying at the previous lower limit.
+    constexpr std::array<int, 5> kSoundFontVoiceLimits{128, 96, 64, 48, 32};
+    int configuredVoiceLimit = 0;
+    for (const int candidate : kSoundFontVoiceLimits) {
+        if (tsf_set_max_voices(loaded, candidate)) {
+            configuredVoiceLimit = candidate;
+            break;
+        }
+    }
+    if (configuredVoiceLimit == 0) {
         tsf_close(loaded);
         lastLoadDiagnostics_.success = false;
         lastLoadDiagnostics_.loadMs = std::chrono::duration<double, std::milli>(Clock::now() - loadStart).count();
