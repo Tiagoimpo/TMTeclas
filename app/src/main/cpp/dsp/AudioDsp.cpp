@@ -95,8 +95,7 @@ void StereoReverb::ensureBuffers(float sampleRate) {
     }
 }
 
-void StereoReverb::processStereo(float inL, float inR, float& outL, float& outR) {
-    ensureBuffers(sampleRate_);
+void StereoReverb::processStereo(float inL, float inR, float& outL, float& outR) noexcept {
 
     const float cInL = flushDenormal(inL);
     const float cInR = flushDenormal(inR);
