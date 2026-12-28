@@ -1767,3 +1767,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Medição em aparelho real | ⬜ Pendente | Selecionar e revisitar timbres no aparelho; comparar relatório com Logcat TMTeclasSF2 e verificar áudio/MIDI. |
 
 **Limitação explícita da primeira versão:** load_call_ms mede a chamada JNI completa (inclui o trabalho síncrono de carga e publicação); select_preset_ms mede separadamente a chamada de preset. O relatório não atribui um tempo fictício ao swap. Para separar parse/cache/swap por clique dentro do texto copiado, é necessária uma API nativa de retorno estruturado dos tempos do SoundFontLoader; atualmente esses valores estão disponíveis no Logcat nativo.
+
+## Pedido 054 — Refinamento visual Montage M do Módulo de Som (28/12/2026)
+
+| Item | Status | Evidência / observação |
+|---|---|---|
+| Safe area no diálogo e encaixe dos painéis | 🟡 Implementado no layout | Dialog full-screen mantém safeDrawingPadding; cabeçalho, cenas e área principal respeitam as bordas seguras. Validar landscape/portrait no aparelho. |
+| Cabeçalho PERFORMANCE/BANK, BPM/TAP/HOME/CONFIG e status MIDI | 🟡 Implementado no código | Status do Launchkey usa o estado MIDI atual da tela; indicador não presume conexão quando o controlador está desconectado. |
+| SCENE 1–8 e atalho SEGURE P/ SALVAR | ✅ Preservado | Mantidos callbacks de carregar e salvar cena por toque longo. |
+| Tiras PART 1–8 / CH 1–8 | 🟡 Refinadas | Oito colunas compactas com nome em linha única, knob de volume, indicador vertical derivado do volume, PAN, MUTE/SOLO/FX, TIMBRE e ON/OFF; todos os comandos continuam ligados aos callbacks originais por índice de canal. |
+| SUPER KNOB, teclado, LEVEL/OCTAVE/TRANSPOSE, MASTER e PANIC | 🟡 Preservados/refinados | SUPER KNOB continua ligado ao volume master; teclado e PANIC mantêm callbacks existentes. Medidor por canal é visual derivado do volume, não telemetria RMS do motor. |
+| Oboe / FluidLiteBridge, cache filesDir/soundfont_library.json e CC64 | 🟡 Sem alteração intencional | Nenhum código de motor, JNI, persistência de biblioteca ou tratamento CC64 foi alterado neste pedido. Requer build e teste funcional no aparelho. |
+| Macro real do SUPER KNOB além do MASTER MIX | ⬜ Pendente | A tela ainda expõe apenas o vínculo real existente com volume master; macros multi-parâmetro não foram inventadas nem simuladas. |
+| Build Android verde | ⬜ Aguardando GitHub Actions | Confirmar compilação do commit final deste pedido. |
+| Teste físico de layout e paridade MIDI/áudio | ⬜ Pendente | Validar safe areas em portrait/landscape, oito canais, controlador, CC64, PANIC, seleção de timbres e áudio. |
