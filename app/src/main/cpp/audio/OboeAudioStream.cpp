@@ -409,6 +409,11 @@ bool OboeAudioStream::isSoundFontLoaded() const {
     return false;
 }
 
+bool OboeAudioStream::isSoundFontLoaded(int slotIndex) const {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return false;
+    return sfLoaders_[static_cast<size_t>(slotIndex)].isLoaded();
+}
+
 bool OboeAudioStream::enqueueCommand(const AudioCommand& command) noexcept {
     if (commandQueue_.push(command)) return true;
     commandOverflowCount_.fetch_add(1, std::memory_order_relaxed);
