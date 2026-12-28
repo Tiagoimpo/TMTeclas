@@ -174,6 +174,13 @@ Java_com_tmteclas_app_AudioBridge_nativeSetLayerVolume(
 }
 
 JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetLayerFxSend(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint slot, jfloat send
+) {
+    gAudio.setLayerFxSend(static_cast<int>(slot), clamp01(static_cast<float>(send)));
+}
+
+JNIEXPORT void JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeSetLayerPan(
     JNIEnv* /*env*/,
     jobject /*thiz*/,
