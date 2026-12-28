@@ -2212,17 +2212,20 @@ private fun ModulesAndFadersScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(panel).padding(9.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(panel).padding(horizontal = 7.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("PERFORMANCE  /  BANK", color = accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("NOVATION LAUNCHKEY MK4 49", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("PERFORMANCE  /  BANK", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF22C55E)))
+                        Text("NOVATION LAUNCHKEY MK4 49", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
                 }
-                Text("BPM  " + bpm, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onTapTempo).padding(9.dp)) { Text("TAP", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
-                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onDismiss).padding(9.dp)) { Text("HOME", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
-                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onOpenFx).padding(9.dp)) { Text("CONFIG", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                Text("BPM  " + bpm, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onTapTempo).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("TAP", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onDismiss).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("HOME", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onOpenFx).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("CONFIG", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(panel).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("SCENE", color = muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
@@ -2235,69 +2238,75 @@ private fun ModulesAndFadersScreen(
                         contentAlignment = Alignment.Center
                     ) { Text((scene + 1).toString(), color = if (selectedScene == scene) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) }
                 }
-                Text("SEGURE P/ SALVAR", color = muted, fontSize = 7.sp)
+                Text("SEGURE P/ SALVAR", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
             }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Column(Modifier.width(82.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("SUPER KNOB", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                    ConsoleKnob("MIX", superKnob, { superKnob = it; onChangeMasterVolume(it) }, accent, palette, size = 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
-                    Text("MASTER MIX", color = muted, fontSize = 7.sp)
-                }
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    CustomizablePianoKeyboard(
-                        onNoteOn = onTriggerQuickPad, onNoteOff = onReleaseQuickPad,
-                        height = if (isLandscape) 112.dp else 140.dp, startNote = 48, whiteKeyCount = 14,
-                        keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
-                    )
-                    Row(Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        orderedLayers.forEach { layer ->
-                            val selected = layer.index == selectedSlotIndex
-                            Column(
-                                Modifier.width(if (isLandscape) 105.dp else 116.dp).fillMaxHeight()
-                                    .clip(RoundedCornerShape(7.dp)).background(if (selected) Color(0xFF1C3040) else panel)
-                                    .border(1.dp, if (selected) accent else Color(0xFF2B3A46), RoundedCornerShape(7.dp))
-                                    .clickable { onSelectSlot(layer.index) }.padding(5.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Text("PART " + (layer.index + 1) + " / CH " + (layer.index + 1), color = if (selected) accent else Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                                Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = Color(0xFFCFD8E0), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("VOLUME  " + (layer.volume * 100).roundToInt() + "%", color = Color.White, fontSize = 7.sp)
-                                Slider(value = layer.volume.coerceIn(0f, 1f), onValueChange = { onChangeSlotVolume(layer.index, it) }, modifier = Modifier.fillMaxWidth().height(22.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
-                                Text("PAN", color = muted, fontSize = 7.sp)
-                                Slider(value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) }, modifier = Modifier.fillMaxWidth().height(22.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    listOf("MUTE", "SOLO", "FX").forEach { action ->
-                                        Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).background(if (action == "MUTE" && !layer.isEnabled) Color(0xFF7F3030) else if (action == "SOLO" && soloedSlot == layer.index) Color(0xFF73551D) else raised).clickable {
-                                            when (action) { "MUTE" -> onToggleSlot(layer.index); "SOLO" -> onSoloSlot(layer.index); else -> { onSelectSlot(layer.index); onOpenFx() } }
-                                        }.padding(vertical = 7.dp), contentAlignment = Alignment.Center) {
-                                            Text(action, color = if (action == "FX") accent else Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val compact = maxWidth < 720.dp
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(Modifier.width(if (compact) 62.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("SUPER KNOB", color = accent, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                        ConsoleKnob("MIX", superKnob, { superKnob = it; onChangeMasterVolume(it) }, accent, palette, size = if (compact) 48.dp else 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
+                        Text("MASTER MIX", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CustomizablePianoKeyboard(
+                            onNoteOn = onTriggerQuickPad, onNoteOff = onReleaseQuickPad,
+                            height = if (isLandscape) 92.dp else 112.dp, startNote = 48, whiteKeyCount = 14,
+                            keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
+                        )
+                        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            orderedLayers.forEach { layer ->
+                                val selected = layer.index == selectedSlotIndex
+                                val enabled = layer.isEnabled && layer.volume > 0.001f
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(5.dp))
+                                        .background(if (selected) Color(0xFF1C3040) else panel)
+                                        .border(1.dp, if (selected) accent else Color(0xFF2B3A46), RoundedCornerShape(5.dp))
+                                        .clickable { onSelectSlot(layer.index) }.padding(horizontal = 2.dp, vertical = 3.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text("PART ${layer.index + 1}", color = if (selected) accent else Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                                    Text("CH ${layer.index + 1}", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                                    Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFCFD8E0) else muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                                    Text("VOL", color = muted, fontSize = 6.sp)
+                                    ConsoleKnob(" ", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (compact) 30.dp else 36.dp, valueText = (layer.volume * 100).roundToInt().toString())
+                                    Column(Modifier.width(7.dp).height(if (compact) 28.dp else 36.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF263440), RoundedCornerShape(3.dp)), verticalArrangement = Arrangement.Bottom) {
+                                        Box(Modifier.fillMaxWidth().fillMaxHeight(layer.volume.coerceIn(0.02f, 1f)).background(if (enabled) Color(0xFF22C55E) else muted))
+                                    }
+                                    Text(if (layer.pan < -0.08f) "L" else if (layer.pan > 0.08f) "R" else "C", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                    Slider(value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) }, modifier = Modifier.fillMaxWidth().height(18.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = muted))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        listOf("M", "S", "F").forEach { action ->
+                                            val active = when (action) { "M" -> !layer.isEnabled; "S" -> soloedSlot == layer.index; else -> false }
+                                            Box(Modifier.weight(1f).clip(RoundedCornerShape(3.dp)).background(if (active) Color(0xFF73551D) else raised).clickable {
+                                                when (action) { "M" -> onToggleSlot(layer.index); "S" -> onSoloSlot(layer.index); else -> { onSelectSlot(layer.index); onOpenFx() } }
+                                            }.padding(vertical = 5.dp), contentAlignment = Alignment.Center) {
+                                                Text(action, color = if (active) Color(0xFFFFD166) else Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                            }
                                         }
                                     }
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).background(raised).clickable { pickerSlot = layer.index }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) { Text("TIMBRE", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold) }
-                                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (layer.isEnabled) Color(0xFF155A42) else raised).clickable { if (!layer.isEnabled) onToggleSlot(layer.index) }.padding(horizontal = 7.dp, vertical = 6.dp), contentAlignment = Alignment.Center) { Text(if (layer.isEnabled) "ON" else "OFF", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold) }
+                                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(raised).clickable { pickerSlot = layer.index }.padding(vertical = 5.dp), contentAlignment = Alignment.Center) { Text("TIMBRE", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(if (enabled) Color(0xFF155A42) else Color(0xFF26313A)).clickable { if (!layer.isEnabled) onToggleSlot(layer.index) }.padding(vertical = 5.dp), contentAlignment = Alignment.Center) { Text(if (layer.isEnabled) "ON" else "OFF", color = if (enabled) Color.White else muted, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold) }
                                 }
                             }
                         }
-                        Column(Modifier.width(94.dp).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(raised).border(1.dp, accent, RoundedCornerShape(7.dp)).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("MASTER", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                            ConsoleKnob("VOL", masterVolume, onChangeMasterVolume, accent, palette, size = 50.dp, valueText = (masterVolume * 100).roundToInt().toString() + "%")
-                            Text("PANIC", Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Color(0xFF7F2525)).clickable(onClick = onPanic).padding(vertical = 10.dp), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    }
+                    Column(Modifier.width(if (compact) 52.dp else 64.dp).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(panel).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("LEVEL", color = accent, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        repeat(8) { n -> Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(3.dp)).background(if (activeNoteSlot >= 0 && n < 6) Color(0xFF22C55E) else Color(0xFF293744))); Spacer(Modifier.height(2.dp)) }
+                        Text("OCT", color = muted, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("−", Modifier.clickable { val v = orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0; onChangeSlotTranspose(selectedSlotIndex, (v - 12).coerceAtLeast(-24)) }, color = Color.White, fontSize = 16.sp)
+                            Text("+", Modifier.clickable { val v = orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0; onChangeSlotTranspose(selectedSlotIndex, (v + 12).coerceAtMost(24)) }, color = Color.White, fontSize = 16.sp)
                         }
+                        Text("TRANS", color = muted, fontSize = 6.sp)
+                        Text((orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0).toString(), color = accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(Modifier.height(5.dp))
+                        Text("MASTER", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                        ConsoleKnob("VOL", masterVolume, onChangeMasterVolume, accent, palette, size = 34.dp, valueText = (masterVolume * 100).roundToInt().toString() + "%")
+                        Text("PANIC", Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Color(0xFF7F2525)).clickable(onClick = onPanic).padding(vertical = 8.dp), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
                     }
-                }
-                Column(Modifier.width(70.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("LEVEL", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                    repeat(8) { n -> Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(if (activeNoteSlot >= 0 && n < 6) Color(0xFF22C55E) else Color(0xFF293744))); Spacer(Modifier.height(3.dp)) }
-                    Text("OCTAVE", color = muted, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("−", Modifier.clickable { val v = orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0; onChangeSlotTranspose(selectedSlotIndex, (v - 12).coerceAtLeast(-24)) }, color = Color.White, fontSize = 18.sp)
-                        Text(" + ", color = muted)
-                        Text("+", Modifier.clickable { val v = orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0; onChangeSlotTranspose(selectedSlotIndex, (v + 12).coerceAtMost(24)) }, color = Color.White, fontSize = 18.sp)
-                    }
-                    Text("TRANSPOSE", color = muted, fontSize = 7.sp)
-                    Text((orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0).toString(), color = accent, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
