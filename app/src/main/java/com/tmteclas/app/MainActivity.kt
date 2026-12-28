@@ -247,6 +247,9 @@ class MainActivity : ComponentActivity() {
                 // do SLOT selecionado no momento em que a tecla for solta.
                 val activeKeyboardNoteSlots = remember { mutableMapOf<Int, List<Int>>() }
                 val activeMidiNoteSlots = remember { mutableMapOf<Pair<Int, Int>, List<Int>>() }
+                // Estado visual separado por canal para não apagar uma nota ainda sustentada em outro canal.
+                var activeMidiDisplayKeys by remember { mutableStateOf<Set<Pair<Int, Int>>>(emptySet()) }
+                var midiKeyboardFocusNote by remember { mutableIntStateOf(-1) }
                 var layerModeEnabled by remember(sessionPrefs) { mutableStateOf(sessionPrefs.getBoolean("layer_mode_enabled", false)) }
                 var masterVolume by remember(sessionPrefs) { mutableFloatStateOf(sessionPrefs.getFloat("master_volume", 0.95f).coerceIn(0f, 1f)) }
 
@@ -612,6 +615,8 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOn = { note, channel, velocity ->
+                            activeMidiDisplayKeys = activeMidiDisplayKeys + (channel to note)
+                            midiKeyboardFocusNote = note
                             chordDetector.noteOn(note, channel, velocity)
                             lastMidiSummary = "Nota $note • Vel $velocity (Ch ${channel + 1})"
                             if (channel in 0..7 && velocity > 0) activeNoteSlot = channel
@@ -638,6 +643,8 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOff = { note, channel ->
+                            activeMidiDisplayKeys = activeMidiDisplayKeys - (channel to note)
+                            midiKeyboardFocusNote = activeMidiDisplayKeys.lastOrNull()?.second ?: -1
                             chordDetector.noteOff(note, channel)
                             if (channel in 0..7) activeNoteSlot = -1
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
@@ -928,6 +935,8 @@ class MainActivity : ComponentActivity() {
                                 selectedSlotIndex = selectedSlot,
                                 layerModeEnabled = layerModeEnabled,
                                 onToggleLayerMode = { layerModeEnabled = !layerModeEnabled },
+                                activeMidiNotes = activeMidiDisplayKeys.mapTo(mutableSetOf()) { it.second },
+                                midiFocusNote = midiKeyboardFocusNote,
                                 activeNoteSlot = activeNoteSlot,
                                 soloedSlot = soloedSlot,
                                 toneLibrary = toneLibrary.toList(),
@@ -1009,6 +1018,8 @@ class MainActivity : ComponentActivity() {
                                 onPanic = {
                                     activeKeyboardNoteSlots.clear()
                                     activeMidiNoteSlots.clear()
+                                    activeMidiDisplayKeys = emptySet()
+                                    midiKeyboardFocusNote = -1
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
                                     midiManager.sendAllNotesOff()
                                 },
