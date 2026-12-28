@@ -2658,7 +2658,7 @@ fun TMTeclasStageScreen(
                         showSecondKeyboard = false
                         showFadersFullScreen = false
                         showVsExclusive = false
-                        activeConfigSection = ConfigSection.MIDI_AUDIO
+                        activeConfigSection = ConfigSection.MIDI
                         tmTimbresExpanded = true
                     }
                 }
