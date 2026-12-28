@@ -61,6 +61,20 @@ object SoundBankLoader {
         return lower.endsWith(".sf2") || lower.endsWith(".wav")
     }
 
+    // Remove somente o registro sintético legado; arquivos reais importados permanecem intactos.
+    private fun isLegacyInternalBaseEntry(obj: JSONObject): Boolean {
+        val id = obj.optString("id", "").trim().lowercase(Locale.ROOT)
+        val name = obj.optString("displayName", "").trim().lowercase(Locale.ROOT)
+        val source = obj.optString("sourceName", "").trim().lowercase(Locale.ROOT)
+        val folder = obj.optString("folderPath", "").trim().lowercase(Locale.ROOT)
+        val path = obj.optString("internalPath", "").trim()
+        val format = obj.optString("format", "").trim().uppercase(Locale.ROOT)
+        return id == "internal:sinus-base" ||
+            ((name == "sinus / base" || name == "sinus / base (interno)" ||
+                source == "sinus / base" || source == "sinus / base (interno)") &&
+                (path.isBlank() || format == "INT" || folder == "internos"))
+    }
+
     fun sanitizeSegment(raw: String): String {
         val cleaned = raw.replace(Regex("[\\/:*?\"<>|]"), "_").trim()
         return if (cleaned.isEmpty()) "Geral" else cleaned
@@ -98,14 +112,19 @@ object SoundBankLoader {
         val legacyIndex = File(getLibraryRoot(context), LEGACY_INDEX_FILE_NAME)
         val indexFile = if (primaryIndex.exists()) primaryIndex else legacyIndex
         val result = mutableListOf<ImportedToneItem>()
+        var removedLegacyEntry = false
         if (indexFile.exists()) {
             try {
                 val arr = JSONArray(indexFile.readText(Charsets.UTF_8))
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
+                    if (isLegacyInternalBaseEntry(obj)) {
+                        removedLegacyEntry = true
+                        continue
+                    }
                     val path = obj.optString("internalPath", "")
                     val file = File(path)
-                    if (file.exists() && file.length() > 0L) {
+                    if (file.exists() && file.length() > 0L && isSupportedToneFile(file.name)) {
                         result.add(
                             ImportedToneItem(
                                 id = obj.optString("id", path),
@@ -150,7 +169,7 @@ object SoundBankLoader {
                 }
             }
         }
-        if (needsReconcile) runCatching { saveTonesIndex(context, result) }
+        if (needsReconcile || removedLegacyEntry) runCatching { saveTonesIndex(context, result) }
         return result.sortedBy { "${it.folderPath}/${it.displayName}".lowercase(Locale.ROOT) }
     }
 
