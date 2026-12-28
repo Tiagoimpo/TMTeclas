@@ -2080,92 +2080,236 @@ private fun ModulesAndFadersScreen(
     onDismiss: () -> Unit
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
-    var expandedSlot by remember { mutableIntStateOf(-1) }
-    val deviceConfiguration = LocalConfiguration.current
-    val isLandscape = deviceConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val moduleCardWidth = if (isLandscape) {
-        ((deviceConfiguration.screenWidthDp.dp - 48.dp) / 5).coerceIn(76.dp, 112.dp)
-    } else {
-        ((deviceConfiguration.screenWidthDp.dp - 44.dp) / 3).coerceIn(92.dp, 112.dp)
-    }
-    val screenPadding = if (isLandscape) 6.dp else 10.dp
-    val sectionSpacing = if (isLandscape) 6.dp else 10.dp
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(modifier = Modifier.fillMaxSize().background(palette.background).padding(screenPadding), verticalArrangement = Arrangement.spacedBy(sectionSpacing)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(palette.surfaceElevated).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 9.dp)) {
-                    Text("VOLTAR", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val columns = if (isLandscape) 4 else 2
+    val orderedLayers = layers.sortedBy { it.index }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(palette.background)
+                .safeDrawingPadding().padding(horizontal = 10.dp, vertical = 8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(9.dp))
+                        .background(palette.surfaceElevated)
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text("VOLTAR", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("MÓDULOS / FADERS", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                Text("MÓDULOS / FADERS", color = palette.accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
             }
-            Row(modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                layers.sortedBy { it.index }.forEach { layer ->
-                    val selected = layer.index == selectedSlotIndex
-                    val activeColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
-                    Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (selected) palette.surfaceElevated else palette.surface).border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ChannelOledMini(
-                            slot = layer.index,
-                            toneName = layer.soundName,
-                            volume = layer.volume,
-                            enabled = layer.isEnabled,
-                            selected = selected,
-                            noteActive = activeNoteSlot == layer.index,
-                            palette = palette,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { onSelectSlot(layer.index); expandedSlot = layer.index }
-                        )
-                        VerticalConsoleFader(value = layer.volume, onValueChange = { onChangeSlotVolume(layer.index, it) }, accentColor = activeColor, palette = palette, modifier = Modifier.weight(1f).fillMaxWidth())
-                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(if (layer.isEnabled) palette.accentActive.copy(alpha = 0.18f) else palette.danger.copy(alpha = 0.16f)).border(1.dp, if (layer.isEnabled) palette.accentActive else palette.danger, RoundedCornerShape(7.dp)).clickable { onToggleSlot(layer.index) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.accentActive else palette.danger, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                orderedLayers.chunked(columns).forEach { rowLayers ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowLayers.forEach { layer ->
+                            val selected = layer.index == selectedSlotIndex
+                            val activeColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
+                            Column(
+                                modifier = Modifier.weight(1f).height(if (isLandscape) 214.dp else 232.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(if (selected) palette.surfaceElevated else palette.surface)
+                                    .border(1.3.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(13.dp))
+                                    .padding(horizontal = 7.dp, vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                ChannelOledMini(
+                                    slot = layer.index,
+                                    toneName = layer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim(),
+                                    volume = layer.volume,
+                                    enabled = layer.isEnabled,
+                                    selected = selected,
+                                    noteActive = activeNoteSlot == layer.index,
+                                    palette = palette,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { onSelectSlot(layer.index) }
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text("VOL", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                        Text("${(layer.volume * 100).roundToInt()}%", color = activeColor, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    VerticalConsoleFader(
+                                        value = layer.volume,
+                                        onValueChange = { onChangeSlotVolume(layer.index, it) },
+                                        accentColor = activeColor,
+                                        palette = palette,
+                                        modifier = Modifier.height(if (isLandscape) 83.dp else 94.dp),
+                                        trackWidth = 38.dp
+                                    )
+                                    Text(
+                                        if (layer.pan < -0.04f) "L ${(-layer.pan * 100).roundToInt()}%"
+                                        else if (layer.pan > 0.04f) "R ${(layer.pan * 100).roundToInt()}%"
+                                        else "CTR",
+                                        color = palette.textSecondary,
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Slider(
+                                    value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f),
+                                    onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) },
+                                    modifier = Modifier.fillMaxWidth().height(22.dp),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = palette.accentPrimary,
+                                        activeTrackColor = palette.accentPrimary,
+                                        inactiveTrackColor = palette.border
+                                    )
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                            .background(if (!layer.isEnabled) palette.danger.copy(alpha = 0.22f) else palette.surface)
+                                            .border(1.dp, if (!layer.isEnabled) palette.danger else palette.border, RoundedCornerShape(6.dp))
+                                            .clickable { onToggleSlot(layer.index) }.padding(vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(if (layer.isEnabled) "MUTE" else "MUTED", color = if (!layer.isEnabled) palette.danger else palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Box(
+                                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                            .background(if (soloedSlot == layer.index) Color(0xFFFFC247).copy(alpha = 0.2f) else palette.surface)
+                                            .border(1.dp, if (soloedSlot == layer.index) Color(0xFFFFC247) else palette.border, RoundedCornerShape(6.dp))
+                                            .clickable { onSoloSlot(layer.index) }.padding(vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("SOLO", color = if (soloedSlot == layer.index) Color(0xFFFFC247) else palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Box(
+                                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                            .background(palette.surface)
+                                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                            .clickable(onClick = onOpenFx).padding(vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("FX", color = palette.accentPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                            .background(palette.surface)
+                                            .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                                            .clickable { pickerSlot = layer.index }.padding(vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Icon(Icons.Default.FolderOpen, contentDescription = "Biblioteca do canal ${layer.index + 1}", tint = palette.accentPrimary, modifier = Modifier.size(12.dp))
+                                            Text("TIMBRE", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                                            .background(if (layer.isEnabled) palette.accentActive.copy(alpha = 0.18f) else palette.surface)
+                                            .border(1.dp, if (layer.isEnabled) palette.accentActive else palette.border, RoundedCornerShape(6.dp))
+                                            .clickable { onToggleSlot(layer.index) }
+                                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(if (layer.isEnabled) "ON" else "OFF", color = if (layer.isEnabled) palette.accentActive else palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
+                            }
+                        }
+                        repeat(columns - rowLayers.size) {
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
-                Column(modifier = Modifier.width(moduleCardWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(palette.surfaceElevated).border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("MASTER", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    ConsoleKnob(
-                        label = "GERAL",
-                        value = masterVolume,
-                        onValueChange = onChangeMasterVolume,
-                        accentColor = palette.accentPrimary,
-                        palette = palette,
-                        size = 54.dp,
-                        valueText = "${(masterVolume * 100).roundToInt()}%",
-                        onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
-                    )
-                    Text("VOLUME GERAL", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                        .background(palette.surfaceElevated)
+                        .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(13.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("MASTER", color = palette.accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("SAÍDA GERAL • ${(masterVolume * 100).roundToInt()}%", color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        ConsoleKnob(
+                            label = "GERAL",
+                            value = masterVolume,
+                            onValueChange = onChangeMasterVolume,
+                            accentColor = palette.accentPrimary,
+                            palette = palette,
+                            size = 58.dp,
+                            valueText = "${(masterVolume * 100).roundToInt()}%",
+                            onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
+                        )
+                    }
                 }
             }
         }
     }
-    if (expandedSlot in 0..7) {
-        val layer = layers.firstOrNull { it.index == expandedSlot }
-        if (layer != null) ChannelOledExpandedDialog(
-            slot = layer.index, toneName = layer.soundName, volume = layer.volume,
-            pan = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), enabled = layer.isEnabled,
-            palette = palette, noteActive = activeNoteSlot == layer.index,
-            soloActive = soloedSlot == layer.index,
-            onDismiss = { expandedSlot = -1 },
-            onSwapTone = { pickerSlot = layer.index; expandedSlot = -1 },
-            onMute = { onToggleSlot(layer.index); expandedSlot = -1 },
-            onSolo = { onSoloSlot(layer.index); expandedSlot = -1 },
-            onVolumeChange = { onChangeSlotVolume(layer.index, it) },
-            onPanChange = { onChangeSlotPan(layer.index, it) },
-            onFx = { expandedSlot = -1; onOpenFx() }
-        )
-    }
+
     if (pickerSlot != null) {
         val slot = pickerSlot!!
         Dialog(onDismissRequest = { pickerSlot = null }) {
-            Card(modifier = Modifier.fillMaxWidth().height(520.dp), colors = CardDefaults.cardColors(containerColor = palette.surface), shape = RoundedCornerShape(14.dp)) {
-                Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text("BIBLIOTECA • MÓDULO ${String.format("%02d", slot + 1)}", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                     if (toneLibrary.none { it.format.startsWith("SF2", ignoreCase = true) }) {
                         Text("Nenhum preset SF2 disponível. Importe um SF2 válido pela aba TIMBRES.", color = palette.textSecondary, fontSize = 11.sp)
                     } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             items(toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }, key = { it.id }) { tone ->
-                                Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.surfaceElevated).clickable { onSelectToneForSlot(slot, tone); pickerSlot = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                        .background(palette.surfaceElevated)
+                                        .clickable { onSelectToneForSlot(slot, tone); pickerSlot = null }
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
                                         Text(tone.displayName, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         Text(tone.format, color = palette.textSecondary, fontSize = 9.sp)
                                     }
@@ -2174,7 +2318,9 @@ private fun ModulesAndFadersScreen(
                             }
                         }
                     }
-                    Button(onClick = { pickerSlot = null }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary, contentColor = palette.background)) { Text("FECHAR") }
+                    Button(onClick = { pickerSlot = null }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary, contentColor = palette.background)) {
+                        Text("FECHAR")
+                    }
                 }
             }
         }
