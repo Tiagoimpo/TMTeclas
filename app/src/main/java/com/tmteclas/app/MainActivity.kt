@@ -93,6 +93,7 @@ object AudioBridge {
     external fun nativeListSoundFontPresets(path: String): Array<String>
     external fun nativeSetPitchBend(semitones: Float)
     external fun nativeSetLayerSoundPath(slot: Int, path: String): Boolean
+    external fun nativeIsLayerSoundFontLoaded(slot: Int): Boolean
     external fun nativeSetMasterVolume(volume: Float)
     external fun nativeSetOutputDevice(deviceId: Int): Boolean
     external fun nativeGetSampleRate(): Int
@@ -705,7 +706,9 @@ class MainActivity : ComponentActivity() {
                                         AudioBridge.nativeSetLayerEnabled(track.layer, settings.enabled)
                                         AudioBridge.nativeSetLayerVolume(track.layer, settings.volume)
                                         val cachedPath = loadedArrangerSoundFonts[track]
-                                        val loaded = if (cachedPath == settings.soundFontPath) {
+                                        val cachedFontStillLoaded = cachedPath == settings.soundFontPath &&
+                                            AudioBridge.nativeIsLayerSoundFontLoaded(track.layer)
+                                        val loaded = if (cachedFontStillLoaded) {
                                             true
                                         } else {
                                             AudioBridge.nativeSetLayerSoundPath(track.layer, settings.soundFontPath).also { success ->
