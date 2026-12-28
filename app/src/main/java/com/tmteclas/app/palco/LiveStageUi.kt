@@ -2137,6 +2137,7 @@ private fun HomeMenuDialog(
 @Composable
 private fun ModulesAndFadersScreen(
     palette: StageThemePalette,
+    midiStatus: String,
     layers: List<LayerUiState>,
     selectedSlotIndex: Int,
     activeNoteSlot: Int,
@@ -2218,8 +2219,8 @@ private fun ModulesAndFadersScreen(
                 Column(Modifier.weight(1f)) {
                     Text("PERFORMANCE  /  BANK", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF22C55E)))
-                        Text("NOVATION LAUNCHKEY MK4 49", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(if (midiStatus.contains("desconect", true) || midiStatus.contains("aguard", true)) muted else Color(0xFF22C55E)))
+                        Text("LAUNCHKEY MK4 49 • " + if (midiStatus.contains("desconect", true)) "OFFLINE" else "MIDI", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
                 Text("BPM  " + bpm, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
@@ -2773,6 +2774,7 @@ fun TMTeclasStageScreen(
     if (showModulesAndFaders && !tmTimbresExpanded) {
         ModulesAndFadersScreen(
             palette = palette,
+            midiStatus = midiStatus,
             layers = layers,
             selectedSlotIndex = selectedSlotIndex,
             activeNoteSlot = activeNoteSlot,
