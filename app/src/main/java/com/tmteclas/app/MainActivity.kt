@@ -404,6 +404,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                fun elapsedMs(startNs: Long): Double =
+                    (android.os.SystemClock.elapsedRealtimeNanos() - startNs) / 1_000_000.0
+
                 fun applyToneToSlot(slotIndex: Int, tone: ImportedToneItem?) {
                     if (slotIndex !in 0..7) return
                     val benchmarkId = ToneSelectionBenchmark.beginIfEnabled(
@@ -427,7 +430,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (generation != toneLoadGenerations[slotIndex]) {
                                 ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, false, true,
-                                    loadMs = elapsedMs(loadStartNs), readyMs = elapsedMs(totalStartNs))
+                                    loadMs = elapsedMs(loadStartNs))
                                 return@launch
                             }
                             layers[slotIndex] = if (cleared) previous.copy(soundName = "", soundPath = "", presetBank = -1, presetProgram = -1) else previous
@@ -498,8 +501,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                fun elapsedMs(startNs: Long): Double =
-                    (android.os.SystemClock.elapsedRealtimeNanos() - startNs) / 1_000_000.0
                 fun executeMappedRule(rule: MidiMappingRule, isNoteOn: Boolean, value0To127: Int) {
                     val norm = (value0To127 / 127f).coerceIn(0f, 1f)
                     val sIdx = rule.slotIndex.coerceIn(0, 7)
