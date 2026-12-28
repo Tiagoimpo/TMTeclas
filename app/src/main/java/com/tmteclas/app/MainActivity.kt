@@ -100,6 +100,7 @@ object AudioBridge {
     external fun nativeSetPitchBend(semitones: Float)
     external fun nativeSetLayerSoundPath(slot: Int, path: String): Boolean
     external fun nativeIsLayerSoundFontLoaded(slot: Int): Boolean
+    external fun nativeGetLayerSoundFontDiagnostics(slot: Int): String
     external fun nativeSetMasterVolume(volume: Float)
     external fun nativeSetOutputDevice(deviceId: Int): Boolean
     external fun nativeGetSampleRate(): Int
@@ -453,6 +454,8 @@ class MainActivity : ComponentActivity() {
                         var loadMs = 0.0
                         var presetMs = 0.0
                         var cacheStatus = "MISS/RELOAD"
+                        var nativeParseMs = -1.0
+                        var nativeSwapWaitMs = -1.0
                         val loaded = runCatching {
                             withContext(Dispatchers.IO) {
                                 toneLoadMutexes[slotIndex].withLock {
@@ -468,12 +471,20 @@ class MainActivity : ComponentActivity() {
                                     val loadStart = android.os.SystemClock.elapsedRealtimeNanos()
                                     val ok = sameSoundFont || AudioBridge.nativeSetLayerSoundPath(slotIndex, tone.internalPath)
                                     loadMs = elapsedMs(loadStart)
+                                    if (!sameSoundFont && ok) {
+                                        val nativeParts = AudioBridge.nativeGetLayerSoundFontDiagnostics(slotIndex).split('|')
+                                        if (nativeParts.size >= 6 && nativeParts[0] == "1") {
+                                            cacheStatus = if (nativeParts[2] == "1") "HIT (LRU nativo)" else "MISS (parse novo)"
+                                            nativeParseMs = nativeParts[4].toDoubleOrNull() ?: -1.0
+                                            nativeSwapWaitMs = nativeParts[5].toDoubleOrNull() ?: -1.0
+                                        }
+                                    }
                                     if (ok && tone.bank >= 0 && tone.program >= 0) {
                                         val presetStart = android.os.SystemClock.elapsedRealtimeNanos()
                                         AudioBridge.nativeSetLayerBankPreset(slotIndex, tone.bank, tone.program)
                                         presetMs = elapsedMs(presetStart)
                                     }
-                                    android.util.Log.i("TMTeclasSF2_BENCH", "CH ${slotIndex + 1} cache=${cacheStatus} cache_check_ms=${elapsedMs(cacheCheckStart)} kotlin_load_call_ms=${loadMs} select_preset_ms=${presetMs}")
+                                    android.util.Log.i("TMTeclasSF2_BENCH", "CH ${slotIndex + 1} cache=${cacheStatus} cache_check_ms=${elapsedMs(cacheCheckStart)} kotlin_load_call_ms=${loadMs} native_parse_ms=${nativeParseMs} native_swap_wait_ms=${nativeSwapWaitMs} select_preset_ms=${presetMs}")
                                     ok
                                 }
                             }
@@ -497,7 +508,8 @@ class MainActivity : ComponentActivity() {
                         layers[slotIndex] = previous.copy(soundName = "${tone.displayName} (${tone.format})",
                             soundPath = tone.internalPath, presetBank = tone.bank, presetProgram = tone.program)
                         ToneSelectionBenchmark.finish(benchmarkId, totalStartNs, true, false, resolveMs, loadMs, presetMs,
-                            cache = cacheStatus, fileBytes = tone.sizeBytes)
+                            cache = cacheStatus, fileBytes = tone.sizeBytes,
+                            nativeParseMs = nativeParseMs, nativeSwapWaitMs = nativeSwapWaitMs)
                     }
                 }
 
