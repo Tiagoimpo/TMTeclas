@@ -1687,3 +1687,17 @@ Pedido e implementação:
 - [ ] Testar no aparelho bateria, baixo, pad, guitarra/arp, teclas e percussão com SF2 diferentes, além de troca de preset durante reprodução.
 
 Status: seleção de banco/programa, proteção contra sobrescrita do scheduler, limite JNI e tratamento de falha no carregamento corrigidos. A recarga desnecessária dos SF2 quando volume/ON muda também foi corrigida. Build #939 verde (commit 02a0e19), com compilação Debug APK, publicação e upload concluídos. Após a auditoria, foi adicionada consulta JNI por camada para validar o estado real do SF2 antes de reutilizar o cache Kotlin; a nova alteração ainda aguarda build. A correção do scheduler para permitir eventos de BAIXO sem SF2 próprio, usando o preset fallback da seção quando a pista está habilitada, foi compilada e publicada no build #938 (commit f1a343d), também com todas as etapas concluídas com sucesso. Permanecem pendentes a confirmação de independência das seis camadas/canais e o teste físico no aparelho com seis SF2 diferentes, incluindo troca de preset durante reprodução. Não considerar integração SF2 do Arranjador concluída antes dessas validações.
+
+
+## Pedido 048 — Eliminar travamentos ao selecionar timbres SF2 na galeria (28/12/2026)
+
+| Item | Status | Evidência |
+|---|---|---|
+| Seleção SF2 dos canais CH 1–CH 8 em background | ✅ Implementado | A abertura/preparação JNI é executada em `Dispatchers.IO`; callbacks da UI não aguardam a carga. |
+| Cancelar seleção anterior e evitar fila de I/O por canal | ✅ Implementado | Job e geração por canal; Mutex serializa a chamada JNI não cancelável e descarta resultados obsoletos. |
+| Restauração dos timbres no boot fora da Main thread | ✅ Implementado | Inicialização do engine, restauração dos caminhos e presets executados em `Dispatchers.IO`. |
+| Cache persistente de metadados/presets | ✅ Implementado | `context.filesDir/soundfont_library.json`, `AtomicFile`, marcador `presetsCached`; índice normal não faz varredura recursiva. SF2 legados sem cache são analisados uma vez em background. |
+| Swap do SF2 sem bloquear callback de áudio | ✅ Reforçado | Loader prepara TSF temporário, publica ponteiro atomicamente e preserva timbre anterior quando a nova carga falha; callback não adquire mutex de carga. |
+| Feedback de carregamento por canal | ✅ Implementado | Nome temporário “Carregando CH N” e estado de progresso identificam CH 1–CH 8; resultado antigo não sobrescreve a seleção mais recente. |
+| Build Debug APK verde | ⬜ Aguardando GitHub Actions | Confirmar compilação, publicação e upload do artefato após os commits deste pedido. |
+| Teste físico de latência/ANR em aparelho | ⬜ Pendente | Requer selecionar rapidamente vários SF2 no aparelho e observar UI/áudio; build verde não substitui teste físico. |

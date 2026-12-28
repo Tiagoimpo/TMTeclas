@@ -384,10 +384,9 @@ bool OboeAudioStream::loadSoundFontSlot(int slotIndex, const std::string& path) 
     }
     const bool ok = loader.loadSoundFont(path, sr);
     if (!ok) {
-        // Não manter caminho inválido nem um timbre antigo associado à nova seleção.
-        loader.unload();
-        registry_.registerPath(slotIndex, "");
-        LOGE("Falha ao carregar SoundFont em '%s'", path.c_str());
+        // A carga é preparada em um TSF temporário. Se falhar, preserva o ponteiro
+        // e o caminho do timbre anterior; nunca destrói o som ativo por uma seleção inválida.
+        LOGE("Falha ao carregar SoundFont em '%s'; mantendo o timbre anterior", path.c_str());
         return false;
     }
     registry_.registerPath(slotIndex, path);
