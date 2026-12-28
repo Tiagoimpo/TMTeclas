@@ -1962,3 +1962,19 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Portanto, 64 é a capacidade fixa apenas desse `VoiceManager`; não deve ser apresentada como polifonia total SoundFont. Do mesmo modo, a contagem TSF não comprova capacidade de 256/512/1024+ notas MIDI, pois um Note On pode abrir várias vozes por regiões do SF2.
 - Próxima implementação deve instrumentar separadamente cada motor real (VoiceManager e TSF), identificar o limite configurável suportado pelo backend efetivamente usado, adicionar contadores de steal e XRunCount do Oboe, e só então conectar o seletor AUTO/MÁXIMO com clamp seguro.
 
+
+
+## Pedido 062 — Relatório de auditoria técnica copiável no TM CONFIG (28/12/2026)
+
+| Item | Status | Evidência / critério |
+|---|---|---|
+| Adicionar painel de auditoria na seção GERAL do TM CONFIG | 🟡 Implementação inicial | Painel incluído em `LiveStageUi.kt`; aguarda compilação. |
+| Gerar relatório em Dispatchers.IO com dados reais do dispositivo, app, RAM, filesDir e Oboe | 🟡 Implementação inicial | Consulta sob demanda; inclui modelo/API/versão, memória, espaço, estado do stream, modo, sample rate, frames e latência estimada. |
+| Incluir telemetria nativa, MIDI, biblioteca, Montage M e benchmark | 🟡 Parcial | Inclui dados realmente disponíveis no escopo da tela e identifica explicitamente métricas não expostas; CH 1–8, Scene/SUPER KNOB, portas/evento MIDI, cache LRU global, burst, xruns, steals e teto global ainda precisam de APIs/estado publicados. |
+| Botões GERAR RELATÓRIO, COPIAR RELATÓRIO e LIMPAR | 🟡 Implementação inicial | Copiar usa ClipboardManager e Toast; campo monoespaçado permite visualizar/editar o texto. |
+| Build Android verde | ⬜ Pendente | Não marcar até GitHub Actions concluir com sucesso. |
+| Validar relatório no Samsung SM-S938B / Android 17 | ⬜ Pendente | Confirmar valores reais e cópia no aparelho. |
+
+**Commit inicial:** `56ec0083fb5b133f6df49c880ba37164b69787e7`.
+
+**Limites registrados:** o código atual não expõe XRunCount, burst size, contador de steals, snapshot global do cache LRU, limite global de polifonia, portas MIDI abertas/último evento, nem estado Montage M completo (8 PARTS, Scene e SUPER KNOB) ao painel. O relatório não fabrica esses valores: declara-os indisponíveis. Próxima etapa é publicar essas métricas a partir dos subsistemas proprietários e ampliar o snapshot por canal antes de marcar o pedido como completo.
