@@ -1531,3 +1531,27 @@ Pedido e implementação:
 - [ ] Teste físico em portrait e landscape, com barras do sistema/recortes, e validação das quatro abas.
 
 **Status:** implementação enviada para compilação. Teste físico ainda pendente. Os itens de build só serão concluídos após Actions verde.
+
+
+## Pedido 042 — Refatorar visual e funcionalmente o modal Arranjador Inteligente — 27/12/2026
+
+### Contraste e estados
+- [x] Botões inativos usam superfície neutra, borda definida e texto da paleta principal, inclusive no tema claro.
+- [x] Texto branco fica reservado aos botões ativos com fundo sólido de destaque.
+- [x] Reduzir altura dos controles para 36dp e cantos para 9dp.
+
+### Organização landscape
+- [x] Cabeçalho com título, compasso/seção/acorde, indicador LED de reprodução e FECHAR.
+- [x] Transporte em linha única: PLAY/PARAR, BPM −/+, TAP e BASS LOCK.
+- [x] Estilos distribuídos em largura total e seções organizadas em grelha de quatro colunas.
+
+### Pistas e editor
+- [x] Mixer compacto com volume, MUTE/ON e seletor SF2 em cada pista; Bateria, Baixo e Pad/Harmonia aparecem primeiro.
+- [x] Editor de seção, compassos, densidade percentual, swing, kit, preset de baixo e ações de estilo permanecem acessíveis na área rolável.
+- [x] Scroll ocupa a área restante e inclui espaçamento inferior para evitar corte dos últimos controles.
+
+### Validação
+- [ ] Build Debug APK verde no GitHub Actions.
+- [ ] Conferir tema claro/escuro, landscape, scroll inferior e controles no aparelho Android.
+
+**Status:** refatoração visual enviada; aguardando build verde e validação física.
