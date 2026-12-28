@@ -2832,7 +2832,7 @@ private fun ArrangerStudioDialog(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    ArrangerTrack.entries.forEach { track ->
+                    listOf(ArrangerTrack.DRUMS, ArrangerTrack.BASS, ArrangerTrack.PAD, ArrangerTrack.GUITAR_ARP, ArrangerTrack.KEYS, ArrangerTrack.PERCUSSION).forEach { track ->
                         val setting = tracks[track] ?: ArrangerTrackSettings()
                         var expanded by remember(track) { mutableStateOf(false) }
                         Card(
