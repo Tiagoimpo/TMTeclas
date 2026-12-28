@@ -2018,4 +2018,6 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Mostrar Bank/Program solicitado e efetivo por canal no TM CONFIG | 🟡 Implementação enviada | O relatório consulta o snapshot nativo por CH 1–8 e imprime solicitado, efetivo e status do TSF. |
 | Build Android verde e validação de áudio | ⬜ Pendente | Aguardar GitHub Actions e testar fisicamente Basic Worship Nord: Shimmer_Pad B0 P6, Reverse 1_Pad B0 P5 e Efeitos 2_Pad B0 P4, além de troca MIDI e reinício. |
 
+**Correção de compilação (28/12/2026):** o Actions #1017 (run ID `52412250619`, commit `7fc7fcb7d3f1d5e54983b73152f9d88a3628b4a0`) falhou em Kotlin porque o relatório de auditoria foi inserido em `TmTimbresConfigSheet` sem receber os estados `lastMidiEvent`, `midiPortDiagnostics`, `masterVolume`, `layers` e `soloedSlot`. A chamada e a assinatura foram corrigidas para encaminhar esses dados do `TMTeclasStageScreen` sem criar valores artificiais. Commit corretivo: `e505c2a00b101665777262d7c034e8ad1c0ae8b8`. Novo build pendente; não marcar como compilado até Actions verde.
+
 **Arquivos previstos:** `SoundFontLoader.h/.cpp`, `OboeAudioStream.h/.cpp`, `jni_bridge.cpp`, `MainActivity.kt`, `LiveStageUi.kt` e este `PEDIDOS.md`.
