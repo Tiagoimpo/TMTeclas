@@ -308,6 +308,7 @@ class MainActivity : ComponentActivity() {
                 val toneLoadJobs = remember { mutableMapOf<Int, Job>() }
                 val toneLoadMutexes = remember { List(8) { Mutex() } }
                 val toneLoadGenerations = remember { IntArray(8) }
+                val toneLoadingStates = remember { List(8) { androidx.compose.runtime.mutableStateOf(false) } }
 
                 val arrangerPrefs = remember(context) { context.getSharedPreferences("tmteclas_arranger", android.content.Context.MODE_PRIVATE) }
                 val chordDetector = remember { IntelligentChordDetector() }
@@ -408,7 +409,7 @@ class MainActivity : ComponentActivity() {
                     toneLoadJobs[slotIndex]?.cancel()
                     val previous = layers[slotIndex]
                     if (tone == null) {
-                        layers[slotIndex] = previous.copy(soundName = "Limpando CH ${slotIndex + 1}…")
+                        toneLoadingStates[slotIndex].value = true
                         toneLoadJobs[slotIndex] = scope.launch {
                             val cleared = withContext(Dispatchers.IO) {
                                 toneLoadMutexes[slotIndex].withLock {
@@ -418,6 +419,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (generation != toneLoadGenerations[slotIndex]) return@launch
                             layers[slotIndex] = if (cleared) previous.copy(soundName = "", soundPath = "", presetBank = -1, presetProgram = -1) else previous
+                            toneLoadingStates[slotIndex].value = false
                         }
                         return
                     }
@@ -427,6 +429,7 @@ class MainActivity : ComponentActivity() {
                         return
                     }
                     val requestedFile = java.io.File(tone.internalPath)
+                    toneLoadingStates[slotIndex].value = true
                     toneLoadJobs[slotIndex] = scope.launch {
                         val loaded = runCatching {
                             withContext(Dispatchers.IO) {
@@ -452,6 +455,7 @@ class MainActivity : ComponentActivity() {
                             false
                         }
                         if (!isActive || generation != toneLoadGenerations[slotIndex]) return@launch
+                        toneLoadingStates[slotIndex].value = false
                         if (!loaded) {
                             AudioBridgeGuard.lastError = "CH ${slotIndex + 1}: falha ao ativar ${tone.displayName}; timbre anterior mantido"
                             return@launch
@@ -992,6 +996,7 @@ class MainActivity : ComponentActivity() {
                                 lastMidiSummary = lastMidiSummary,
                                 masterVolume = masterVolume,
                                 layers = layers.toList(),
+                                toneLoadingStates = toneLoadingStates,
                                 selectedSlotIndex = selectedSlot,
                                 layerModeEnabled = layerModeEnabled,
                                 onToggleLayerMode = { layerModeEnabled = !layerModeEnabled },

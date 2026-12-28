@@ -168,6 +168,21 @@ data class ChannelFxState(
 )
 
 @Composable
+private fun ChannelLoadingIndicator(
+    loadingState: androidx.compose.runtime.State<Boolean>?,
+    palette: StageThemePalette
+) {
+    // O State é lido neste nó filho, não no composable da grade.
+    if (loadingState?.value == true) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().height(2.dp),
+            color = palette.accentPrimary,
+            trackColor = palette.border
+        )
+    }
+}
+
+@Composable
 private fun ConsoleKnob(
     label: String,
     value: Float,
@@ -2367,6 +2382,7 @@ fun TMTeclasStageScreen(
     lastMidiSummary: String,
     masterVolume: Float,
     layers: List<LayerUiState>,
+    toneLoadingStates: List<androidx.compose.runtime.State<Boolean>>,
     selectedSlotIndex: Int,
     layerModeEnabled: Boolean,
     onToggleLayerMode: () -> Unit,
@@ -2697,6 +2713,7 @@ fun TMTeclasStageScreen(
                                     expandedChannel = layer.index
                                 }
                             )
+                            ChannelLoadingIndicator(toneLoadingStates.getOrNull(layer.index), palette)
 
                             BoxWithConstraints(
                                 modifier = Modifier.fillMaxWidth(),
