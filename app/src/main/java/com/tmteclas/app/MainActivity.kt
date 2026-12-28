@@ -737,9 +737,16 @@ class MainActivity : ComponentActivity() {
                             val steps = if (arrangerStyle == GospelStyle.WORSHIP_68) 12 else 16
                             val stepMs = (60_000.0 / arrangerBpm.coerceIn(40, 220) / 4.0).toLong().coerceAtLeast(1L)
                             val startAt = System.currentTimeMillis()
+                            // Section KIT/BAIXO are fallbacks. An explicitly assigned SF2
+                            // owns its bank/program and must not be overwritten every bar.
+                            val selectedTrackTones = arrangerTracks.toMap()
                             withContext(Dispatchers.IO) {
-                                safeAudio { AudioBridge.nativeSetLayerBankPreset(ArrangerTrack.DRUMS.layer, 128, sectionConfig.drumKit) }
-                                safeAudio { AudioBridge.nativeSetLayerBankPreset(ArrangerTrack.BASS.layer, 0, sectionConfig.bassPreset) }
+                                if (selectedTrackTones[ArrangerTrack.DRUMS]?.soundFontPath.isNullOrBlank()) {
+                                    safeAudio { AudioBridge.nativeSetLayerBankPreset(ArrangerTrack.DRUMS.layer, 128, sectionConfig.drumKit) }
+                                }
+                                if (selectedTrackTones[ArrangerTrack.BASS]?.soundFontPath.isNullOrBlank()) {
+                                    safeAudio { AudioBridge.nativeSetLayerBankPreset(ArrangerTrack.BASS.layer, 0, sectionConfig.bassPreset) }
+                                }
                             }
                             for (step in 0 until steps) {
                                 if (!isActive || !arrangerPlaying) break
