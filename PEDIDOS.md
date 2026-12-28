@@ -1820,3 +1820,15 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Repetir benchmark após otimização, com os mesmos arquivos e sequência, comparando primeira carga e cache LRU | ⬜ Pendente |
 | Validar áudio contínuo, ausência de ANR/estalos/xruns e uso de memória no aparelho | ⬜ Pendente |
 
+
+
+## Pedido 056 — Expor diagnóstico nativo real de cache/parse/swap no benchmark (28/12/2026)
+
+| Item | Status | Evidência |
+|---|---|---|
+| Retornar diagnóstico estruturado do SoundFontLoader (cache LRU hit/miss, parse_ms, swap_wait_ms e load_ms com precisão sub-ms) | 🟡 Implementado no código; aguardando build | Estrutura nativa protegida pelo mutex do loader; tempos em milissegundos fracionários. |
+| Disponibilizar diagnóstico por canal via Oboe/JNI sem executar trabalho no callback de áudio | 🟡 Implementado no código; aguardando build | Getter é chamado no thread de seleção após a carga JNI terminar. |
+| Incluir cache LRU real, parse_ms e swap_wait_ms no relatório copiado do benchmark | 🟡 Implementado no código; aguardando build | Colunas novas; valor -1.000 indica dado indisponível ou timbre já ativo. |
+| Corrigir semântica de swap_wait_ms para medir somente a espera dos leitores de renderização | 🟡 Implementado no código; aguardando build | Medição encerrada imediatamente após o contador renderReaders_ zerar, antes da limpeza/LRU. |
+| Build Android verde e inspeção de logs | ⬜ Aguardando GitHub Actions | Não considerar compilado até workflow verde. |
+| Repetir benchmark físico com os mesmos SF2 e sequência do Pedido 055 | ⬜ Pendente | Comparar carga fria, hit LRU e tempos de parse/swap. |
