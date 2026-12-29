@@ -2211,9 +2211,44 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Substituir o knob de PAN nos canais do PALCO | 🟡 Implementado no código | Cada canal mostra ● CENTRO, ◀ ESQ ou DIR ▶; um toque avança para a próxima posição. |
 | Manter volume e demais controles | 🟡 Preservado | Knobs de VOL, MUTE, SOLO, FX e demais funções não foram alterados. |
 | Posição padrão | 🟡 Validar | O botão representa valores centralizados como CENTRO; confirmar no aparelho que os canais iniciam em 0 (centro) e que a posição salva é respeitada. |
-| Build Android / GitHub Actions | ⬜ Aguardando | Validar a compilação do commit deste pedido. |
+| Build Android / GitHub Actions | ✅ Concluído | GitHub Actions #1070 (run_id 52430377919), commit `444f651ceda146fdc8fec0a24ef88b1823c0e6af`: Build Debug APK, preparação da atualização pública, publicação da release e upload do artefato concluídos com sucesso. |
 | Teste físico | ⬜ Pendente | Testar os três estados em cada canal e no mixer, inclusive toque repetido e persistência da posição. |
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 
 **Ciclo do botão:** CENTRO → ESQUERDA → DIREITA → CENTRO.
+
+
+## Pedido 078 — Seletor cíclico OLED para NORMAL / PIANO / CANAIS (29/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Unificar os três controles de foco do Módulo de Som | 🟡 Implementado no código | Um único botão OLED mostra o modo atual e alterna NORMAL → PIANO → CANAIS → NORMAL. NORMAL continua sendo o padrão inicial. |
+| Unificar os três controles de foco do PALCO/MASTER | 🟡 Implementado no código | Um único botão OLED substitui os três botões separados; mantém os valores NORMAL/PIANO/CANAIS e a persistência existente em `uiSessionPrefs`. |
+| Criar componente reutilizável para o botão cíclico | 🟡 Implementado no código | `OledModeCycleButton` usa fundo escuro, contorno luminoso, indicador LED, rótulo do estado e símbolo de ciclo. |
+| Preservar redimensionamento e comportamento dos modos | 🟡 Aguardando build | O clique atualiza os mesmos estados já usados pelos layouts; nenhuma lógica de teclado, canais, áudio ou MIDI foi substituída. |
+| Build Android / GitHub Actions | ⬜ Aguardando | Validar o commit `ce5856fe7e38772eb7999424564d9a53b0aef047` e os workflows posteriores. |
+| Teste físico | ⬜ Pendente | Confirmar ciclo nos dois locais, NORMAL no primeiro acesso, persistência do PALCO, legibilidade e dimensões em retrato/paisagem. |
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+## Pedido 079 — Identidade visual OLED/LED premium em todo o TM Teclas (29/12/2026)
+
+| Área | Diretriz visual e funcional | Status |
+|---|---|---|
+| Sistema visual compartilhado | Criar componentes reutilizáveis de mini displays, cards ilustrados, botões cíclicos, menus expansíveis, indicadores LED, medidores e estados selecionados. | ⬜ Planejado |
+| Biblioteca de Timbres | Cards visuais por família de instrumento, pastas e presets; IMPORTAR abre opções para importar um timbre ou uma pasta; filtros e organização sob demanda. | ⬜ Planejado |
+| PALCO e Mixer | Displays OLED por canal, medidores de sinal, estados luminosos, controles essenciais visíveis e opções secundárias em painéis compactos. | ⬜ Planejado |
+| Módulo de Som e Segundo Teclado | Painéis visuais para timbres, bancos, programas, camadas, oitavas e seleção de instrumentos. | ⬜ Planejado |
+| Arranjador e Bateria | Cards ilustrados de estilos e instrumentos, sequenciador e estados de reprodução com indicadores LED. | ⬜ Planejado |
+| MIDI e Áudio | Painéis de conexão, dispositivos, mapeamento, latência, buffer, saída e medidores. | ⬜ Planejado |
+| Efeitos e Gravação | Cards de efeitos, controles gráficos, waveform e indicadores REC/PLAY. | ⬜ Planejado |
+| Configurações, arquivos, atualização e ajuda | Categorias visuais, menus OLED expansíveis, progresso de atualização e tutoriais ilustrados. | ⬜ Planejado |
+| Desempenho e acessibilidade | Priorizar arte vetorial/local e componentes Compose leves; imagens decorativas nunca substituem controles reais, rótulos legíveis ou feedback funcional. | ⬜ Planejado |
+| Preservação funcional | Não remover funções existentes nem alterar Oboe/TinySoundFont/MIDI sem pedido específico; validar cada etapa com build e teste físico. | ⬜ Regra permanente |
+
+**Direção de arte:** fundo OLED preto/grafite, superfícies profundas, ciano/azul elétrico como identidade principal, verde para atividade, violeta para timbres/efeitos e âmbar para alertas. Usar brilhos suaves, bordas luminosas, ilustrações de instrumentos e mini displays detalhados, sem poluir a tela nem sacrificar desempenho.
+
+**Ordem inicial de execução:** Biblioteca de Timbres → PALCO/Mixer → Módulos → Arranjador/Bateria → MIDI/Áudio → Efeitos/Gravação → Configurações e ferramentas.
+
+**Regra de validação:** cada etapa será registrada separadamente; só marcar build concluído após GitHub Actions verde e manter teste físico pendente até confirmação no aparelho.
