@@ -3039,9 +3039,10 @@ fun TMTeclasStageScreen(
                                         .pointerInput(layer.index, layer.pan) {
                                             detectTapGestures(
                                                 onTap = {
+                                                    // Ciclo fixo: CENTRO → ESQUERDA → DIREITA → CENTRO.
                                                     val nextPan = when {
-                                                        layer.pan > 0.5f -> 0f
-                                                        layer.pan < -0.5f -> 1f
+                                                        layer.pan <= -0.5f -> 1f
+                                                        layer.pan >= 0.5f -> 0f
                                                         else -> -1f
                                                     }
                                                     onChangeSlotPan(layer.index, nextPan)
