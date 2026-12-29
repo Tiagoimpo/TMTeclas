@@ -1313,6 +1313,7 @@ private fun TmTimbresConfigSheet(
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
+    onReleaseChannel: (Int) -> Unit,
     onArmMidiLearn: (String, Int) -> Unit,
     onCancelMidiLearn: () -> Unit,
     onDeleteMidiRule: (String) -> Unit,
@@ -2388,6 +2389,7 @@ private fun ModulesAndFadersScreen(
     onRequestMidiLearn: (String, Int) -> Unit,
     onOpenFx: () -> Unit,
     onSelectToneForSlot: (Int, ImportedToneItem?) -> Unit,
+    onReleaseChannel: (Int) -> Unit,
     onPanic: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -2398,10 +2400,39 @@ private fun ModulesAndFadersScreen(
     val context = LocalContext.current
     val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
     var selectedScene by remember(scenePrefs) { mutableIntStateOf(scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)) }
+    val visibleChannelIndices = remember(scenePrefs) {
+        androidx.compose.runtime.mutableStateListOf<Int>().apply {
+            val active = scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)
+            val saved = scenePrefs.getString("scene_${active}_visible_slots", null)
+            if (saved == null) addAll(0..7) else {
+                val parsed = saved.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..7 }.distinct().sorted()
+                addAll(parsed)
+            }
+        }
+    }
     var superKnob by remember(scenePrefs) { mutableFloatStateOf(scenePrefs.getFloat("super_knob", masterVolume).coerceIn(0f, 1f)) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val orderedLayers = layers.sortedBy { it.index }
+    val visibleLayers = orderedLayers.filter { it.index in visibleChannelIndices }
+    fun persistVisibleChannels(scene: Int = selectedScene) {
+        scenePrefs.edit()
+            .putString("scene_${scene}_visible_slots", visibleChannelIndices.sorted().joinToString(","))
+            .putInt("scene_${scene}_visible_count", visibleChannelIndices.size)
+            .apply()
+    }
+    fun hideChannel(index: Int) {
+        if (visibleChannelIndices.remove(index)) {
+            onReleaseChannel(index)
+            persistVisibleChannels()
+        }
+    }
+    fun addChannel() {
+        val next = (0..7).firstOrNull { it !in visibleChannelIndices } ?: return
+        visibleChannelIndices.add(next)
+        visibleChannelIndices.sort()
+        persistVisibleChannels()
+    }
     val accent = Color(0xFF38BDF8)
     val panel = Color(0xFF101820)
     val raised = Color(0xFF1B2935)
@@ -2416,10 +2447,22 @@ private fun ModulesAndFadersScreen(
                 put("v", layer.volume.toDouble()); put("a", layer.pan.toDouble()); put("t", layer.transposeSemitones)
             })
         }
-        scenePrefs.edit().putString("scene_" + scene, data.toString()).putInt("active_scene", scene).apply()
+        scenePrefs.edit()
+            .putString("scene_" + scene, data.toString())
+            .putString("scene_${scene}_visible_slots", visibleChannelIndices.sorted().joinToString(","))
+            .putInt("scene_${scene}_visible_count", visibleChannelIndices.size)
+            .putInt("active_scene", scene)
+            .apply()
         selectedScene = scene
     }
     fun loadScene(scene: Int) {
+        val savedVisible = scenePrefs.getString("scene_${scene}_visible_slots", null)
+        val nextVisible = if (savedVisible == null) (0..7).toList() else
+            savedVisible.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..7 }.distinct().sorted()
+        (visibleChannelIndices.toList() - nextVisible.toSet()).forEach(onReleaseChannel)
+        visibleChannelIndices.clear()
+        visibleChannelIndices.addAll(nextVisible)
+        persistVisibleChannels(scene)
         val raw = scenePrefs.getString("scene_" + scene, null)
         if (raw != null) runCatching {
             val data = org.json.JSONArray(raw)
@@ -2491,6 +2534,17 @@ private fun ModulesAndFadersScreen(
                     ) { Text((scene + 1).toString(), color = if (selectedScene == scene) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) }
                 }
                 Text("SEGURE P/ SALVAR", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised)
+                    .clickable { visibleLayers.lastOrNull()?.let { hideChannel(it.index) } }
+                    .padding(horizontal = 7.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+                    Text("−", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Text("${visibleChannelIndices.size}/8", color = accent, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised)
+                    .clickable { addChannel() }
+                    .padding(horizontal = 7.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+                    Text("+", color = Color(0xFF86EFAC), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                }
                 Box(
                     Modifier.clip(RoundedCornerShape(5.dp))
                         .background(Color(0xFF51212A))
@@ -2498,7 +2552,7 @@ private fun ModulesAndFadersScreen(
                         .clickable { confirmClearAllSlots = true }
                         .padding(horizontal = 7.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center
-                ) { Text("0 CANAIS", color = Color(0xFFFFB4B4), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+                ) { Text("ZERAR", color = Color(0xFFFFB4B4), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val compact = maxWidth < 720.dp
@@ -2518,12 +2572,20 @@ private fun ModulesAndFadersScreen(
                             height = keyboardHeight, startNote = 48, whiteKeyCount = 14,
                             keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
                         )
-                        Row(Modifier.fillMaxWidth().then(if (focusKeyboard) Modifier.height(76.dp) else Modifier.weight(1f)).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            orderedLayers.forEach { layer ->
+                        BoxWithConstraints(Modifier.fillMaxWidth().then(if (focusKeyboard) Modifier.height(76.dp) else Modifier.weight(1f))) {
+                            val minChannelWidth = if (focusColumns) 92.dp else 64.dp
+                            val channelWidth = if (visibleLayers.isEmpty()) maxWidth else maxOf(minChannelWidth, maxWidth / visibleLayers.size)
+                            Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (visibleLayers.isEmpty()) {
+                                Box(Modifier.width(maxWidth).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                    Text("GRADE LIMPA  •  USE + PARA ADICIONAR CANAIS", color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                }
+                            }
+                            visibleLayers.forEach { layer ->
                                 val selected = layer.index == selectedSlotIndex
                                 val enabled = layer.isEnabled && layer.volume > 0.001f
                                 Column(
-                                    Modifier.width(if (focusColumns) 118.dp else if (compact) 88.dp else 104.dp).fillMaxHeight().clip(RoundedCornerShape(5.dp))
+                                    Modifier.width(channelWidth).fillMaxHeight().clip(RoundedCornerShape(5.dp))
                                         .background(if (selected) Color(0xFF1C3040) else panel)
                                         .border(1.dp, if (selected) accent else Color(0xFF2B3A46), RoundedCornerShape(5.dp))
                                         .clickable { onSelectSlot(layer.index) }.padding(horizontal = 2.dp, vertical = 3.dp),
@@ -2605,6 +2667,7 @@ private fun ModulesAndFadersScreen(
                                     }
                                 }
                             }
+                            }
                         }
                     }
                     Column(Modifier.width(if (compact) 52.dp else 64.dp).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(panel).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -2647,7 +2710,7 @@ private fun ModulesAndFadersScreen(
                         ) { Text("CANCELAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         Button(
                             onClick = {
-                                onSelectToneForSlot(layer.index, null)
+                                hideChannel(layer.index)
                                 pendingRemoveSlot = null
                             },
                             modifier = Modifier.weight(1f),
@@ -2667,7 +2730,7 @@ private fun ModulesAndFadersScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("ZERAR GRADE DE CANAIS", color = Color(0xFF22D3EE), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Remover todos os canais visíveis?", color = Color.White, fontSize = 14.sp)
+                    Text("Ocultar todos os canais visíveis?", color = Color.White, fontSize = 14.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { confirmClearAllSlots = false },
@@ -2676,7 +2739,9 @@ private fun ModulesAndFadersScreen(
                         ) { Text("CANCELAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         Button(
                             onClick = {
-                                orderedLayers.forEach { onSelectToneForSlot(it.index, null) }
+                                visibleLayers.toList().forEach { onReleaseChannel(it.index) }
+                                visibleChannelIndices.clear()
+                                persistVisibleChannels()
                                 confirmClearAllSlots = false
                             },
                             modifier = Modifier.weight(1f),
@@ -3348,6 +3413,7 @@ fun TMTeclasStageScreen(
             onRequestMidiLearn = onRequestMidiLearn,
             onOpenFx = { showFadersFullScreen = true },
             onSelectToneForSlot = onSelectToneForSlot,
+            onReleaseChannel = onReleaseChannel,
             onPanic = onPanic,
             onDismiss = { showModulesAndFaders = false }
         )
