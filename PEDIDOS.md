@@ -2401,3 +2401,16 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Manter o botão PANIC já existente em TM CONFIG (AÇÕES DO SISTEMA).
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 - Estado: código enviado; build Android e teste no aparelho pendentes.
+
+
+## Pedido 089 — Reorganizar coluna MASTER e confirmar redução de canais (29/12/2026)
+
+- Reordenar os controles da coluna MASTER da tela principal, de cima para baixo: HOME; 2º TECLADO; CAMADAS; MODO • estado atual; PANIC; knob GERAL.
+- Substituir o símbolo de nota do atalho 2º TECLADO por um ícone visual de teclado/piano.
+- Aplicar cantos mais arredondados aos botões HOME, 2º TECLADO, CAMADAS, MODO e PANIC, preservando tema escuro, estados ativos e alerta vermelho.
+- Manter PANIC imediatamente acima do knob GERAL, com espaçamento para reduzir toque acidental; knob GERAL permanece como último controle na base da coluna.
+- No controle de quantidade de canais do MÓDULO, o botão − abre a confirmação existente em vez de ocultar o canal imediatamente. A confirmação informa que o canal sairá da grade, mas timbre, volume e PAN serão preservados; CANCELAR não altera a grade e APAGAR confirma a ocultação.
+- A ação × individual do canal continua usando o mesmo diálogo de confirmação. O botão + continua restaurando o primeiro slot oculto, com limite de oito canais; o estado de grade vazia permanece permitido.
+- Preservar índices fixos 0–7 do motor, roteamento MIDI/áudio, segundo teclado, cenas e configurações dos canais. Ocultar um canal libera somente as notas rastreadas daquele slot; não apaga o timbre nem renumera os demais.
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+- Estado: código enviado; build Android/GitHub Actions e teste físico ainda precisam ser verificados.
