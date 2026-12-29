@@ -1219,6 +1219,7 @@ private fun SecondIndependentKeyboardModal(
             }
         }
    
+ }
     // A galeria é um Dialog independente, irmão do modal do Segundo Teclado.
     // Evita empilhar Dialogs e conflitos de janela/medidas ao abrir a biblioteca.
     if (showTonePicker) {
@@ -1244,11 +1245,7 @@ private fun SecondIndependentKeyboardModal(
             }
         )
     }
- }
-}
-
-@Composable
-private fun TmTimbresConfigSheet(
+}(
     palette: StageThemePalette,
     activeSection: ConfigSection,
     onSelectSection: (ConfigSection) -> Unit,
