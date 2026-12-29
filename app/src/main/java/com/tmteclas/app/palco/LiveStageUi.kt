@@ -2569,6 +2569,28 @@ fun TMTeclasStageScreen(
     var showVsExclusive by remember { mutableStateOf(false) }
 
     var showMenuBar by remember { mutableStateOf(false) }
+    var stageFocusMode by remember(uiSessionPrefs) {
+        mutableStateOf(uiSessionPrefs.getString("stage_focus_mode", "NORMAL") ?: "NORMAL")
+    }
+    LaunchedEffect(stageFocusMode) {
+        uiSessionPrefs.edit().putString("stage_focus_mode", stageFocusMode).apply()
+    }
+    val keyboardFocusHeight by animateDpAsState(
+        targetValue = when (stageFocusMode) {
+            "PIANO" -> maxOf(keyboardHeightDp, 224).dp
+            "CANAIS" -> 76.dp
+            else -> maxOf(keyboardHeightDp, 168).dp
+        },
+        label = "stage-keyboard-focus"
+    )
+    val channelsFocusHeight by animateDpAsState(
+        targetValue = when (stageFocusMode) {
+            "PIANO" -> 92.dp
+            "CANAIS" -> 340.dp
+            else -> if (isLandscape) 190.dp else 224.dp
+        },
+        label = "stage-channels-focus"
+    )
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -2714,6 +2736,28 @@ fun TMTeclasStageScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
         ) {
+            // Seletor compacto de foco: altera somente a geometria da tela, nunca o motor.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
+                    val selected = stageFocusMode == mode
+                    Button(
+                        onClick = { stageFocusMode = mode },
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (selected) palette.accentPrimary else palette.surfaceElevated,
+                            contentColor = if (selected) Color.White else palette.textPrimary
+                        )
+                    ) {
+                        Text(mode, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    }
+                }
+            }
             // Modo Layer: uma tecla pode acionar todos os timbres ativos.
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2736,26 +2780,49 @@ fun TMTeclasStageScreen(
                 }
             }
             // Controles individuais de SLOT ficam nos próprios módulos.
-            // Piano / Teclado integrado no PALCO
-            CustomizablePianoKeyboard(
-                onNoteOn = onTriggerQuickPad,
-                onNoteOff = onReleaseQuickPad,
-                activeMidiNotes = activeMidiNotes,
-                height = maxOf(keyboardHeightDp, if (isLandscape) 184 else 200).dp,
-                startNote = effectiveStartNote,
-                whiteKeyCount = keyboardWhiteKeys,
-                keyFormat = keyboardFormat,
-                accentColor = palette.accentPrimary,
-                palette = palette
-            )
+            // Piano permanece montado nos três modos; somente altura e destaque mudam.
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (stageFocusMode == "PIANO") palette.surfaceElevated else Color.Transparent)
+                    .border(
+                        if (stageFocusMode == "PIANO") 1.5.dp else 0.dp,
+                        if (stageFocusMode == "PIANO") palette.accentPrimary else Color.Transparent,
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(if (stageFocusMode == "PIANO") 5.dp else 0.dp)
+            ) {
+                CustomizablePianoKeyboard(
+                    onNoteOn = onTriggerQuickPad,
+                    onNoteOff = onReleaseQuickPad,
+                    activeMidiNotes = activeMidiNotes,
+                    height = keyboardFocusHeight,
+                    startNote = effectiveStartNote,
+                    whiteKeyCount = keyboardWhiteKeys,
+                    keyFormat = keyboardFormat,
+                    accentColor = palette.accentPrimary,
+                    palette = palette
+                )
+            }
 
             // Faixas intermediárias removidas: controles concentrados no menu TEMAS.
 
-            // Canais + MASTER
+            // CH 1–CH 8 e MASTER permanecem na composição; o foco muda apenas o espaço.
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (stageFocusMode == "CANAIS") palette.surfaceElevated else Color.Transparent)
+                    .border(
+                        if (stageFocusMode == "CANAIS") 1.5.dp else 0.dp,
+                        if (stageFocusMode == "CANAIS") palette.accentPrimary else Color.Transparent,
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(if (stageFocusMode == "CANAIS") 5.dp else 0.dp)
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isLandscape) 190.dp else 224.dp),
+                    .height(channelsFocusHeight),
                 horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 2.dp)
             ) {
                 Row(
@@ -2888,7 +2955,7 @@ fun TMTeclasStageScreen(
                     }
                 }
             }
-
+            }
 
         }
         }
