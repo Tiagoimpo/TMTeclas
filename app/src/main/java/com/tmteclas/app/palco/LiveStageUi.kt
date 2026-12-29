@@ -1270,7 +1270,10 @@ private fun SecondIndependentKeyboardModal(
                     .apply()
                 onSelectIndependentTone(tone)
                 showTonePicker = false
-            }
+            },
+            preferredTonePath = savedIndependentTonePath,
+            preferredToneBank = savedIndependentToneBank,
+            preferredToneProgram = savedIndependentToneProgram
         )
     }
 }
