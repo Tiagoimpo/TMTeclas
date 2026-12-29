@@ -2315,12 +2315,19 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 |---|---|---|
 | Registro de menus e seções TM CONFIG | 🟡 Implementado no código | Registro central com nome, ID, destino, arquivo de origem, tipo, visibilidade e proteção. |
 | Inventário de funções principais | 🟡 Protegidas | Oboe/TinySoundFont, MIDI/Launchkey MK4, CC64, PANIC, VS, Galeria OLED e TM CONFIG aparecem como funções fixas; gravação/vídeo permanece intocada. |
-| Ocultar atalhos extras com confirmação | 🟡 Implementado no código | Somente FADERS e CIFRAS são ocultáveis do menu; serviços, callbacks e módulos não são apagados. |
+| Desativar temporariamente atalhos candidatos | 🟡 Implementado no código | FADERS e CIFRAS podem ser ocultados do menu, sem exclusão de código; podem ser reativados. Exclusão definitiva depende de autorização posterior. |
 | Persistência e restauração | 🟡 Implementado no código | `filesDir/tabs_config.json`, AtomicFile, filtro de IDs permitidos e restauração dos padrões. |
 | Relatório técnico | 🟡 Implementado no código | Copia inventário, origem, destino, status e proteção para a área de transferência. |
 | Build Android / GitHub Actions | ⬜ Aguardando | Validar workflow do commit final e registrar run_id. |
-| Teste físico | ⬜ Pendente | Testar ocultar/restaurar atalhos, abrir rotas antigas, copiar relatório e confirmar que áudio, MIDI, CC64, PANIC, VS, gravação/vídeo e galeria continuam acessíveis. |
+| Teste físico do usuário | ⬜ Pendente | Testar ocultar e reativar FADERS/CIFRAS; confirmar acesso à tela inicial, CH1–CH8, teclado principal, segundo teclado, Arranjador, áudio, MIDI, CC64, PANIC, VS, gravação/vídeo e galeria. Não excluir nada nesta fase. |
 
 **Arquivos previstos:** `app/src/main/java/com/tmteclas/app/TabRegistry.kt`, `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `PEDIDOS.md`.
 
-**Limite seguro:** a configuração altera somente a exibição dos atalhos de menu. Nenhuma classe de motor, serviço, callback ou módulo funcional é excluída.
+**Regra de duas fases (confirmada pelo usuário):** nesta primeira fase, o gerenciador somente desativa/oculta temporariamente atalhos selecionados. Nenhum arquivo, classe, módulo, serviço, ViewModel ou callback pode ser apagado. O usuário instalará e testará o aplicativo; só após confirmação explícita será considerada qualquer exclusão permanente.
+
+**Proteções obrigatórias:** tela inicial/Palco principal, canais CH1–CH8, teclado principal, segundo teclado e Arranjador ficam sempre visíveis e não podem ser desativados pelo gerenciador. Também permanecem intactos Oboe/TinySoundFont, MIDI/Launchkey MK4, CC64, PANIC, gravação/vídeo, VS, Galeria OLED e TM CONFIG.
+
+**Candidatas atuais:** FADERS e CIFRAS aparecem como opções de ocultação temporária, não como itens aprovados para exclusão. Se o teste mostrar falta de acesso ou perda de fluxo, reativar imediatamente.
+
+
+**Atualização de 29/12/2026 — fluxo de desativação antes de exclusão:** o usuário confirmou que deseja testar as duplicidades ocultadas temporariamente antes de decidir qualquer remoção definitiva. A exclusão está bloqueada até autorização expressa após o teste físico. Foram adicionados registros fixos para tela inicial, canais CH1–CH8, teclado principal, segundo teclado e Arranjador.

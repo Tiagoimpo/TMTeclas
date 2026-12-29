@@ -54,6 +54,11 @@ object AppTabRegistry {
 
     // Registro central das entradas de navegação e das seções oficiais do TM CONFIG.
     val entries = listOf(
+        AppTabRecord("home_main", "TELA INICIAL • PALCO PRINCIPAL", "TMTeclasStageScreen / controles principais", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
+        AppTabRecord("home_channels", "CANAIS CH1–CH8", "Grade principal de canais e timbres", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
+        AppTabRecord("home_keyboard", "TECLADO PRINCIPAL", "Teclado musical principal", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
+        AppTabRecord("home_second_keyboard", "SEGUNDO TECLADO", "Acesso e execução do segundo teclado / canal 09", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
+        AppTabRecord("home_arranger", "ARRANJADOR PRINCIPAL", "ArrangerStudioDialog", "app/src/main/java/com/tmteclas/app/arranger/ArrangerStudio.kt", kind = "TELA INICIAL"),
         AppTabRecord("menu_modules", "MÓDULOS", "ModulesAndFadersScreen", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
         AppTabRecord("menu_stage", "PALCO", "TMTeclasStageScreen / tela principal", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
         AppTabRecord("menu_tones", "TIMBRES", "TM CONFIG → TIMBRES / OledToneGallery", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
@@ -144,7 +149,7 @@ object AppTabRegistry {
                 appendLine("  Origem: ${item.sourceFile}")
             }
             appendLine()
-            appendLine("Proteção: o gerenciador altera apenas entradas de menu; não remove serviços, ViewModels, callbacks, Oboe, TinySoundFont, MIDI, CC64, PANIC, VS ou galeria.")
+            appendLine("Proteção: esta fase apenas oculta entradas de menu. Nenhum arquivo, classe, módulo, serviço, ViewModel ou callback é excluído. Tela inicial, CH1–CH8, teclado principal, segundo teclado e Arranjador são fixos.")
             appendLine("Gravação/Vídeo: nenhuma rota independente foi identificada no registro atual; nenhum código desse subsistema foi alterado.")
         }
     }
@@ -163,8 +168,8 @@ fun ColumnScope.TabsManagerPanel(palette: StageThemePalette) {
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Text("INVENTÁRIO AUTOMÁTICO • ROTAS E MENUS", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
-        Text("${AppTabRegistry.entries.size} registros • ${removable.size} atalhos extras gerenciáveis. Funções principais permanecem protegidas.",
+        Text("INVENTÁRIO • ABAS, ROTAS E MENUS", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+        Text("${AppTabRegistry.entries.size} registros • ${removable.size} atalhos candidatos à ocultação temporária. Nada é excluído do código.",
             color = palette.textSecondary, fontSize = 8.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Button(onClick = { confirmApply = true }, enabled = draftHidden != savedHidden, modifier = Modifier.weight(1f)) {
@@ -181,7 +186,7 @@ fun ColumnScope.TabsManagerPanel(palette: StageThemePalette) {
             status = "Relatório técnico copiado."
         }, modifier = Modifier.fillMaxWidth()) { Text("COPIAR RELATÓRIO TÉCNICO") }
         Text(status, color = palette.accentActive, fontSize = 8.sp)
-        Text("ABAS E DESTINOS", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Text("ABAS E DESTINOS • OCULTAÇÃO TEMPORÁRIA", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         AppTabRegistry.entries.forEach { item ->
             val canHide = item.removable && !item.core
             val isVisible = !canHide || item.id !in draftHidden
@@ -193,7 +198,7 @@ fun ColumnScope.TabsManagerPanel(palette: StageThemePalette) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(item.label, color = palette.textPrimary, fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                        Text("${item.kind} • ${if (isVisible) "VISÍVEL" else "OCULTA"} • ${if (canHide) "EXTRA" else "PROTEGIDA"}",
+                        Text("${item.kind} • ${if (isVisible) "VISÍVEL" else "OCULTA"} • ${if (canHide) "CANDIDATA • TEMPORÁRIA" else "PROTEGIDA"}",
                             color = if (canHide) palette.accentActive else palette.textSecondary, fontSize = 7.sp)
                     }
                     if (canHide) {
@@ -201,7 +206,7 @@ fun ColumnScope.TabsManagerPanel(palette: StageThemePalette) {
                             draftHidden = if (hide) draftHidden + item.id else draftHidden - item.id
                         })
                     } else {
-                        Text("FIXA", color = palette.accentActive, fontSize = 7.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text("PROTEGIDA", color = palette.accentActive, fontSize = 7.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                     }
                 }
                 Text("Destino: ${item.destination}", color = palette.textSecondary, fontSize = 7.sp)
@@ -215,29 +220,29 @@ fun ColumnScope.TabsManagerPanel(palette: StageThemePalette) {
     if (confirmApply) {
         AlertDialog(
             onDismissRequest = { confirmApply = false },
-            title = { Text("Aplicar mudanças nas abas?") },
-            text = { Text("Somente os atalhos extras selecionados serão ocultados do menu. Nenhum serviço, motor, callback ou função principal será apagado.") },
+            title = { Text("Desativar temporariamente?") },
+            text = { Text("Somente os atalhos selecionados serão ocultados do menu. Nenhum arquivo, módulo, serviço, motor, callback ou função será apagado. Você poderá reativar os atalhos a qualquer momento.") },
             confirmButton = { TextButton(onClick = {
                 runCatching { AppTabRegistry.saveHidden(context, draftHidden) }
-                    .onSuccess { savedHidden = draftHidden; status = "Configuração salva com escrita atômica." }
+                    .onSuccess { savedHidden = draftHidden; status = "Ocultação temporária salva. Nenhum código foi excluído." }
                     .onFailure { status = "Falha ao salvar: ${it.message}" }
                 confirmApply = false
-            }) { Text("APLICAR") } },
+            }) { Text("DESATIVAR") } },
             dismissButton = { TextButton(onClick = { confirmApply = false }) { Text("CANCELAR") } }
         )
     }
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Restaurar abas padrão?") },
-            text = { Text("Todos os atalhos extras voltarão a ficar visíveis.") },
+            title = { Text("Reativar todos os atalhos?") },
+            text = { Text("Todos os atalhos temporariamente ocultos voltarão a ficar visíveis. Nenhum módulo será instalado ou removido.") },
             confirmButton = { TextButton(onClick = {
                 AppTabRegistry.restoreDefaults(context)
                 savedHidden = emptySet()
                 draftHidden = emptySet()
-                status = "Padrões restaurados."
+                status = "Todos os atalhos foram reativados."
                 confirmReset = false
-            }) { Text("RESTAURAR") } },
+            }) { Text("REATIVAR TUDO") } },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("CANCELAR") } }
         )
     }
