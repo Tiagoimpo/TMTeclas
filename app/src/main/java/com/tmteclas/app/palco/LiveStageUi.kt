@@ -1606,16 +1606,13 @@ private fun TmTimbresConfigSheet(
             when (activeSection) {
                 ConfigSection.TIMBRES -> {
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                        columns = if (isLandscape) {
-                            androidx.compose.foundation.lazy.grid.GridCells.Fixed(landscapeGridColumns)
-                        } else {
-                            androidx.compose.foundation.lazy.grid.GridCells.Fixed(1)
-                        },
+                        // Grade adaptável: mini cartões lado a lado em retrato e paisagem.
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 108.dp),
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(bottom = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
+                        contentPadding = PaddingValues(start = 1.dp, end = 1.dp, top = 2.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {{
                         if (allLibraryTones.isEmpty()) {
                             item(key = "library-empty") {
                                 Text("Importe arquivos SF2 ou WAV. SF2 pode ser atribuído aos slots; WAV fica armazenado na biblioteca.",
@@ -1627,11 +1624,24 @@ private fun TmTimbresConfigSheet(
                             val isSoundFontGroup = item.bank == -2 && item.program == -2
                             val selected = !isSoundFontGroup && activeSlot.soundPath == item.internalPath &&
                                 activeSlot.soundName == "${item.displayName} (${item.format})"
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (selected) palette.surfaceElevated else palette.background)
-                                    .border(1.dp, if (selected) palette.accentActive else palette.border, RoundedCornerShape(7.dp))
+                                    .height(94.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (selected) Color(0xFF102B35)
+                                        else if (isSoundFontGroup) Color(0xFF172337)
+                                        else Color(0xFF0A151E)
+                                    )
+                                    .border(
+                                        if (selected) 1.5.dp else 1.dp,
+                                        when {
+                                            selected -> Color(0xFF22D3EE)
+                                            isSoundFontGroup -> Color(0xFFB78BFA).copy(alpha = 0.75f)
+                                            else -> Color(0xFF254653)
+                                        },
+                                        RoundedCornerShape(10.dp)
+                                    )
                                     .clickable {
                                         if (isSoundFontGroup) {
                                             expandedSoundFontPath = if (expandedSoundFontPath == item.internalPath) null else item.internalPath
@@ -1640,37 +1650,57 @@ private fun TmTimbresConfigSheet(
                                             handleLibraryToneTap(item)
                                         }
                                     }
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(horizontal = 5.dp, vertical = 5.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Icon(
-                                    if (isSoundFontGroup) Icons.Default.FolderOpen else Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = if (selected || isSoundFontGroup) palette.accentActive else palette.accentPrimary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
                                     Text(
-                                        text = item.displayName,
-                                        color = palette.textPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        if (isSoundFontGroup) "PASTA SF2" else if (item.format.startsWith("WAV", ignoreCase = true)) "WAV" else "SF2",
+                                        color = if (isSoundFontGroup) Color(0xFFD8B4FE) else Color(0xFF67E8F9),
+                                        fontSize = 6.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1
                                     )
-                                    Text(
-                                        text = listOf(item.sourceName.ifBlank { item.folderPath }, item.format)
-                                            .filter { it.isNotBlank() }.joinToString(" • "),
-                                        color = palette.textSecondary,
-                                        fontSize = 7.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                    Box(Modifier.size(5.dp).clip(CircleShape)
+                                        .background(if (selected) Color(0xFF22C55E) else if (isSoundFontGroup) Color(0xFFA78BFA) else Color(0xFF22D3EE))
                                     )
                                 }
-                                if (isSoundFontGroup) Text("ABRIR", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
-                                else if (item.format.startsWith("WAV", ignoreCase = true)) Text("ARQUIVADO", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                                else if (selected) Text("ATIVO", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                if (isSoundFontGroup) {
+                                    Icon(Icons.Default.FolderOpen, contentDescription = "Pasta de timbres",
+                                        tint = Color(0xFFD8B4FE), modifier = Modifier.size(23.dp))
+                                } else {
+                                    Text(toneArtworkGlyph(item.displayName), fontSize = 19.sp, maxLines = 1)
+                                }
+                                Text(
+                                    item.displayName,
+                                    color = Color(0xFFF1F8FC),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 8.sp,
+                                    lineHeight = 9.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    when {
+                                        isSoundFontGroup -> "${soundFontGroups[item.internalPath]?.size ?: 0} TIMBRES • ABRIR"
+                                        item.format.startsWith("WAV", ignoreCase = true) -> "ARQUIVADO"
+                                        selected -> "ATIVO • B${item.bank} P${item.program}"
+                                        else -> "B${item.bank} • P${item.program}"
+                                    },
+                                    color = if (selected) Color(0xFF4ADE80) else Color(0xFF82A6B2),
+                                    fontSize = 5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
