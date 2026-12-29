@@ -2436,3 +2436,12 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Não alterar o motor de áudio, formatos suportados, importação nem metadados.
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`.
 - Estado: ajuste enviado ao branch; build Android/GitHub Actions e conferência visual no aparelho pendentes.
+
+## Pedido 092 — Encaixar Segundo Teclado em tela cheia (29/12/2026)
+
+- Aplicar ao modal do Segundo Teclado o mesmo comportamento edge-to-edge da Biblioteca de Timbres, com `decorFitsSystemWindows = false` e largura/altura totais.
+- Remover o recuo externo e os cantos arredondados do contêiner raiz que deixavam o painel visualmente deslocado ou com folgas irregulares nas bordas.
+- Manter uma margem interna pequena e uniforme para os controles, sem deixar conteúdo escapar pelas laterais.
+- Preservar controles, timbres, volume, sustain, pitch bend, transpose, oitavas, teclas, posição configurável e roteamento independente do canal 09.
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+- Estado: ajuste enviado; build Android/GitHub Actions e conferência visual em retrato e paisagem pendentes.
