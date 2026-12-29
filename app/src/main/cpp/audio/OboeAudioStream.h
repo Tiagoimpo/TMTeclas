@@ -42,6 +42,10 @@ public:
     int getActualSampleRate() const;
     int getActualBufferSizeInFrames() const;
     int getActualSharingMode() const;
+    void setBufferBursts(int bursts);
+    int getBufferBursts() const noexcept { return requestedBufferBursts_.load(std::memory_order_acquire); }
+    void setMaxVoices(int voices) noexcept { voices_.setVoiceLimit(voices); }
+    int getMaxVoices() const noexcept { return voices_.voiceLimit(); }
 
     void setMasterVolume(float volume);
     float getMasterVolume() const;
@@ -161,6 +165,7 @@ private:
     std::atomic<int> actualBufferSizeInFrames_{0};
     // -1 = indisponível, 0 = Shared, 1 = Exclusive.
     std::atomic<int> actualSharingMode_{-1};
+    std::atomic<int> requestedBufferBursts_{2};
 
     tmt::core::EngineCore core_;
     tmt::voices::VoiceManager voices_;
