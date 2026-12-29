@@ -1324,6 +1324,10 @@ private fun TmTimbresConfigSheet(
     selectedAudioOutputKey: String,
     audioRouteStatus: String,
     onSelectAudioOutput: (AudioOutputOption) -> Unit,
+    audioBufferBursts: Int,
+    audioMaxVoices: Int,
+    onAudioBufferBursts: (Int) -> Unit,
+    onAudioMaxVoices: (Int) -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1859,6 +1863,36 @@ private fun TmTimbresConfigSheet(
                                     color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
+                        Text("BUFFER / LATÊNCIA", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("Menos bursts = resposta mais rápida; mais bursts = maior tolerância a falhas de áudio.",
+                            color = palette.textSecondary, fontSize = 8.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(1, 2, 3, 4, 6, 8).forEach { bursts ->
+                                val active = audioBufferBursts == bursts
+                                Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                    .background(if (active) palette.accentActive else palette.surfaceElevated)
+                                    .clickable { onAudioBufferBursts(bursts) }.padding(vertical = 7.dp),
+                                    contentAlignment = Alignment.Center) {
+                                    Text("${bursts}x", color = if (active) palette.background else palette.textPrimary,
+                                        fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Text("POLIFONIA • VOZES SIMULTÂNEAS", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(8, 16, 32, 48, 64).forEach { voices ->
+                                val active = audioMaxVoices == voices
+                                Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                    .background(if (active) palette.accentActive else palette.surfaceElevated)
+                                    .clickable { onAudioMaxVoices(voices) }.padding(vertical = 7.dp),
+                                    contentAlignment = Alignment.Center) {
+                                    Text(voices.toString(), color = if (active) palette.background else palette.textPrimary,
+                                        fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Text("O limite de vozes é aplicado ao sintetizador interno. SoundFonts podem ter consumo adicional.",
+                            color = palette.textSecondary, fontSize = 8.sp)
                         Text("SAÍDA DE ÁUDIO", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2639,6 +2673,10 @@ fun TMTeclasStageScreen(
     selectedAudioOutputKey: String,
     audioRouteStatus: String,
     onSelectAudioOutput: (AudioOutputOption) -> Unit,
+    audioBufferBursts: Int,
+    audioMaxVoices: Int,
+    onAudioBufferBursts: (Int) -> Unit,
+    onAudioMaxVoices: (Int) -> Unit,
     arrangerUi: ArrangerUiState,
     arrangerTracks: Map<ArrangerTrack, ArrangerTrackSettings>,
     arrangerSectionSettings: Map<ArrangementSection, ArrangerSectionSettings>,
@@ -2873,6 +2911,10 @@ fun TMTeclasStageScreen(
                 selectedAudioOutputKey = selectedAudioOutputKey,
                 audioRouteStatus = audioRouteStatus,
                 onSelectAudioOutput = onSelectAudioOutput,
+                audioBufferBursts = audioBufferBursts,
+                audioMaxVoices = audioMaxVoices,
+                onAudioBufferBursts = onAudioBufferBursts,
+                onAudioMaxVoices = onAudioMaxVoices,
                 onClose = { tmTimbresExpanded = false }
             )
         }
