@@ -2391,3 +2391,13 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Preservar as rotas e funções de segundo teclado, Arranjador, áudio, MIDI e demais componentes; a alteração é somente de navegação e controle de orientação.
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 - Estado: código enviado; build Android/GitHub Actions e teste físico pendentes. Confirmar no aparelho o ciclo nos dois sentidos e a persistência após fechar/reabrir o app.
+
+
+## Pedido 088 — Mover PANIC para o painel MASTER (29/12/2026)
+
+- Remover o atalho PANIC do menu HOME para evitar duplicidade.
+- Adicionar um botão PANIC compacto, destacado em cor de alerta, imediatamente acima do controle de volume GERAL no painel MASTER da tela principal.
+- O botão chama a mesma ação `onPanic` existente, sem alterar a lógica de liberação de notas nem o motor de áudio.
+- Manter o botão PANIC já existente em TM CONFIG (AÇÕES DO SISTEMA).
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+- Estado: código enviado; build Android e teste no aparelho pendentes.
