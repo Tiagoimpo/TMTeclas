@@ -205,13 +205,13 @@ private fun OledModeCycleButton(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(
                 Brush.linearGradient(
                     colors = listOf(Color(0xFF102A35), Color(0xFF07131B), Color(0xFF101827))
                 )
             )
-            .border(1.dp, accent.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
+            .border(1.dp, accent.copy(alpha = 0.88f), RoundedCornerShape(11.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 7.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
