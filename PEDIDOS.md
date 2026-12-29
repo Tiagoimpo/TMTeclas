@@ -2145,3 +2145,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Teste físico | ⬜ Pendente | Conferir os oito OLEDs na tela inicial, legibilidade em retrato/paisagem e seleção/troca de timbre por canal. |
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+## Pedido 074 — Biblioteca de timbres em grade de mini OLEDs (28/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Abrir biblioteca ocupando a tela disponível | 🟡 Implementação enviada | A biblioteca já é exibida em painel de tela inteira; a área da lista permanece com peso para ocupar o espaço restante. |
+| Organizar timbres lado a lado | 🟡 Implementação enviada | Grade adaptável com cartões compactos em múltiplas colunas, ajustando a quantidade à largura do aparelho em retrato e paisagem. |
+| Exibir cada timbre como mini tela | 🟡 Implementação enviada | Cartões OLED com família/ícone, nome em até duas linhas, formato SF2/WAV, banco/programa e destaque do timbre ativo. |
+| Agrupar arquivos SF2 com vários presets em pastas | 🟡 Implementação enviada | Pastas diferenciadas visualmente exibem quantidade de timbres e abrem a lista interna ao tocar; retorno continua pelo cartão de voltar já existente. |
+| Preservar seleção e reprodução | 🟡 Preservado no caminho de UI | A seleção SF2 continua usando o mesmo callback e a confirmação por toque duplo para fechar; WAV continua identificado como arquivado, sem prometer reprodução. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Teste físico | ⬜ Pendente | Conferir quantidade de colunas, legibilidade dos nomes, navegação nas pastas e seleção em retrato/paisagem. |
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
