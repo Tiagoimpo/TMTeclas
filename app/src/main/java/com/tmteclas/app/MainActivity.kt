@@ -527,6 +527,27 @@ class MainActivity : ComponentActivity() {
                     toneLoadJobs[slotIndex]?.cancel()
                     val previous = layers[slotIndex]
                     if (tone == null) {
+                        // Solta somente as notas que estavam direcionadas a este SLOT.
+                        // Não usa nativeAllNotesOff(), não altera CC64/Sustain e não toca no SLOT 8 (2º teclado).
+                        activeKeyboardNoteSlots.toMap().forEach { (note, slotsForNote) ->
+                            if (slotIndex in slotsForNote) {
+                                safeAudio { AudioBridge.nativeNoteOff(slotIndex, note) }
+                                midiManager.sendNoteOff(note, slotIndex)
+                                val remaining = slotsForNote.filterNot { it == slotIndex }
+                                if (remaining.isEmpty()) activeKeyboardNoteSlots.remove(note)
+                                else activeKeyboardNoteSlots[note] = remaining
+                            }
+                        }
+                        activeMidiNoteSlots.toMap().forEach { (channelAndNote, slotsForNote) ->
+                            if (slotIndex in slotsForNote) {
+                                val note = channelAndNote.second
+                                safeAudio { AudioBridge.nativeNoteOff(slotIndex, note) }
+                                midiManager.sendNoteOff(note, slotIndex)
+                                val remaining = slotsForNote.filterNot { it == slotIndex }
+                                if (remaining.isEmpty()) activeMidiNoteSlots.remove(channelAndNote)
+                                else activeMidiNoteSlots[channelAndNote] = remaining
+                            }
+                        }
                         toneLoadingStates[slotIndex].value = true
                         toneLoadJobs[slotIndex] = scope.launch {
                             val loadStartNs = android.os.SystemClock.elapsedRealtimeNanos()
