@@ -996,77 +996,27 @@ private fun SecondIndependentKeyboardModal(
                 }
 
                 if (showTonePicker) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = palette.surface.copy(alpha = 0.96f)),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 88.dp else 128.dp)
-                    ) {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize().padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            item {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(palette.surfaceElevated)
-                                        .clickable {
-                                            selectedToneName = "Synth Lead Independente"
-                                            selectedToneFormat = "INT"
-                                            secondKeyboardPrefs.edit()
-                                                .putString("tone_path", "")
-                                                .putString("tone_name", selectedToneName)
-                                                .putString("tone_format", selectedToneFormat)
-                                                .putInt("tone_bank", -1)
-                                                .putInt("tone_program", -1)
-                                                .apply()
-                                            onSelectIndependentTone(null)
-                                            showTonePicker = false
-                                        }
-                                        .padding(8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Synth Lead Independente", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text("USAR", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            items(sf2ToneOptions, key = { it.id }) { tone ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(palette.background.copy(alpha = 0.75f))
-                                        .clickable {
-                                            selectedToneName = tone.displayName
-                                            selectedToneFormat = tone.format
-                                            secondKeyboardPrefs.edit()
-                                                .putString("tone_path", tone.internalPath)
-                                                .putString("tone_name", tone.displayName)
-                                                .putString("tone_format", tone.format)
-                                                .putInt("tone_bank", tone.bank)
-                                                .putInt("tone_program", tone.program)
-                                                .apply()
-                                            onSelectIndependentTone(tone)
-                                            showTonePicker = false
-                                        }
-                                        .padding(8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "${tone.displayName} [${tone.format}]",
-                                        color = palette.textPrimary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text("USAR", color = palette.accentActive, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
+                    OledToneGallery(
+                        slot = 8,
+                        toneLibrary = toneLibrary,
+                        currentTone = null,
+                        onImportSingleFile = onImportSingleFile,
+                        onImportFolder = onImportFolder,
+                        onDismiss = { showTonePicker = false },
+                        onAssign = { tone ->
+                            selectedToneName = tone.displayName
+                            selectedToneFormat = tone.format
+                            secondKeyboardPrefs.edit()
+                                .putString("tone_path", tone.internalPath)
+                                .putString("tone_name", tone.displayName)
+                                .putString("tone_format", tone.format)
+                                .putInt("tone_bank", tone.bank)
+                                .putInt("tone_program", tone.program)
+                                .apply()
+                            onSelectIndependentTone(tone)
+                            showTonePicker = false
                         }
-                    }
+                    )
                 }
 
                 Card(
@@ -2307,6 +2257,8 @@ private fun ModulesAndFadersScreen(
     soloedSlot: Int,
     masterVolume: Float,
     toneLibrary: List<ImportedToneItem>,
+    onImportSingleFile: () -> Unit,
+    onImportFolder: () -> Unit,
     bpm: Int,
     onTapTempo: () -> Unit,
     onTriggerQuickPad: (Int, Int) -> Unit,
@@ -2519,9 +2471,10 @@ private fun ModulesAndFadersScreen(
         val slot = pickerSlot!!
         ChannelToneOledPicker(
             slot = slot,
-            currentToneName = orderedLayers.firstOrNull { it.index == slot }?.soundName.orEmpty(),
+            currentTone = orderedLayers.firstOrNull { it.index == slot },
             toneLibrary = toneLibrary,
-            palette = palette,
+            onImportSingleFile = onImportSingleFile,
+            onImportFolder = onImportFolder,
             onDismiss = { pickerSlot = null },
             onSelectTone = { tone -> onSelectToneForSlot(slot, tone); pickerSlot = null }
         )
@@ -3130,6 +3083,8 @@ fun TMTeclasStageScreen(
             soloedSlot = soloedSlot,
             masterVolume = masterVolume,
             toneLibrary = toneLibrary,
+            onImportSingleFile = onImportSingleFile,
+            onImportFolder = onImportFolder,
             bpm = arrangerUi.bpm,
             onTapTempo = onArrangerTapTempo,
             onTriggerQuickPad = onTriggerQuickPad,
