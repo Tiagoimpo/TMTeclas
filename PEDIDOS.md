@@ -2345,3 +2345,15 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Pedido 025 (volume zero = OFF; acima de zero = ON) permanece sujeito à validação física de cada destino, mesmo com builds posteriores verdes.
 
 **Próxima etapa dependente do aparelho:** testar o gerenciador com FADERS/CIFRAS ocultados e restaurados; confirmar acesso à tela inicial, CH1–CH8, teclado principal, segundo teclado, Arranjador, áudio, MIDI, sustain/CC64, PANIC, VS, gravação/vídeo e Galeria OLED. Só após esse teste e autorização expressa considerar qualquer exclusão definitiva.
+
+
+## Pedido 084 — Ocultar a aba MÓDULO DE SOM, preservando as funções (29/12/2026)
+
+- Solicitação confirmada pelo usuário: retirar visualmente a aba/tela MÓDULOS (ModulesAndFadersScreen), identificada como Módulo de Som.
+- Primeira fase: ocultar a entrada MÓDULOS no menu e impedir que a tela ModulesAndFadersScreen seja exibida como tela inicial/rota ativa; não excluir arquivo, composable, callbacks, ViewModels, motor ou lógica.
+- Preservar o acesso às funções que já existem no PALCO, principalmente canais CH1–CH8, seleção de timbres, controles de volume/ON-OFF, teclado principal, segundo teclado/canal 09 e Arranjador. Atalhos independentes de FADERS permanecem separados.
+- O registro `menu_modules` passa a ser candidato à ocultação temporária no TM CONFIG → ABAS. A configuração v1 migra ocultando MÓDULOS; a versão v2 permite reativar explicitamente o atalho pelo gerenciador.
+- O botão “RESTAURAR PADRÕES” grava configuração v2 vazia e reativa todos os atalhos, inclusive MÓDULOS.
+- Arquivos alterados: `TabRegistry.kt` e `palco/LiveStageUi.kt`.
+- Estado: alterações enviadas; aguardar GitHub Actions. Teste físico pendente para confirmar que a aba desapareceu e que os controles necessários continuam acessíveis no PALCO.
+- Regra permanente: nenhuma exclusão definitiva será feita sem novo pedido explícito após o teste físico.
