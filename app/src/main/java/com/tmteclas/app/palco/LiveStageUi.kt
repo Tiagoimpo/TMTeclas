@@ -2148,7 +2148,7 @@ private fun HomeMenuDialog(
     // PALCO, FADERS, TIMBRES, 2º TECLADO e ARRANJADOR já estão acessíveis na tela principal.
     // MIDI permanece dentro de TM CONFIG.
     val menuItems = listOf(
-        "MÓDULOS", "PANIC", "TM CONFIG", "ATUALIZAR APP"
+        "MÓDULOS", "TM CONFIG", "ATUALIZAR APP"
     ).filter { label -> AppTabRegistry.menuEntryId(label)?.let { it !in hiddenTabIds } ?: true }
     Dialog(
         onDismissRequest = onDismiss,
@@ -3305,6 +3305,17 @@ fun TMTeclasStageScreen(
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                 ) {
                     Text("MASTER", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                    Box(
+                        modifier = Modifier.fillMaxWidth()
+                            .height(if (isLandscape) 20.dp else 22.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(palette.danger.copy(alpha = 0.18f))
+                            .border(1.dp, palette.danger, RoundedCornerShape(6.dp))
+                            .clickable(onClick = onPanic),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("PANIC", color = palette.danger, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    }
                     ConsoleKnob(
                         label = "GERAL",
                         value = masterVolume,
