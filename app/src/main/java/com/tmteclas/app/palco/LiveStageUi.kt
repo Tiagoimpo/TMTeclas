@@ -2360,7 +2360,7 @@ private fun ModulesAndFadersScreen(
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CustomizablePianoKeyboard(
                             onNoteOn = onTriggerQuickPad, onNoteOff = onReleaseQuickPad,
-                            height = keyboardHeight, startNote = 48, whiteKeyCount = if (focusKeyboard) 24 else 14,
+                            height = keyboardHeight, startNote = 48, whiteKeyCount = 14,
                             keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
                         )
                         Row(Modifier.fillMaxWidth().then(if (focusKeyboard) Modifier.height(76.dp) else Modifier.weight(1f)).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2386,7 +2386,7 @@ private fun ModulesAndFadersScreen(
                                     }
                                     Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFCFD8E0) else muted, fontSize = 7.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     val bankProgramLabel = if (layer.presetBank >= 0 && layer.presetProgram >= 0) "B${layer.presetBank} P${layer.presetProgram}" else "B-- P--"
-                                    Text(bankProgramLabel + " • " + if (layer.isEnabled) "ON" else "MUTE", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                                    Text(bankProgramLabel + " • " + if (enabled) "ON" else "MUTE", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
                                     if (!focusKeyboard) {
                                     Text("VOLUME", color = muted, fontSize = 6.sp)
                                     ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (focusColumns) 48.dp else if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
