@@ -2737,24 +2737,32 @@ fun TMTeclasStageScreen(
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
         ) {
             // Seletor compacto de foco: altera somente a geometria da tela, nunca o motor.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(Brush.linearGradient(listOf(palette.surfaceElevated, palette.surface, palette.background)))
+                    .border(1.dp, palette.border, RoundedCornerShape(13.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
-                    val selected = stageFocusMode == mode
-                    Button(
-                        onClick = { stageFocusMode = mode },
-                        modifier = Modifier.weight(1f).height(34.dp),
-                        contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selected) palette.accentPrimary else palette.surfaceElevated,
-                            contentColor = if (selected) Color.White else palette.textPrimary
-                        )
-                    ) {
-                        Text(mode, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text("FOCO DO PALCO", color = palette.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
+                        val selected = stageFocusMode == mode
+                        Box(
+                            modifier = Modifier.weight(1f).height(38.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (selected) Brush.linearGradient(listOf(palette.accentPrimary, palette.accentActive)) else Brush.linearGradient(listOf(palette.surface, palette.surfaceElevated)))
+                                .border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(9.dp))
+                                .clickable { stageFocusMode = mode },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(mode, color = if (selected) Color.White else palette.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        }
                     }
                 }
             }
@@ -2781,17 +2789,26 @@ fun TMTeclasStageScreen(
             }
             // Controles individuais de SLOT ficam nos próprios módulos.
             // Piano permanece montado nos três modos; somente altura e destaque mudam.
-            Box(
+            Column(
                 modifier = Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (stageFocusMode == "PIANO") palette.surfaceElevated else Color.Transparent)
-                    .border(
-                        if (stageFocusMode == "PIANO") 1.5.dp else 0.dp,
-                        if (stageFocusMode == "PIANO") palette.accentPrimary else Color.Transparent,
-                        RoundedCornerShape(12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (stageFocusMode == "PIANO") Brush.linearGradient(
+                            listOf(Color(0xFF102B3D), Color(0xFF142033), Color(0xFF080D16))
+                        ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     )
-                    .padding(if (stageFocusMode == "PIANO") 5.dp else 0.dp)
+                    .border(
+                        if (stageFocusMode == "PIANO") 2.dp else 0.dp,
+                        if (stageFocusMode == "PIANO") palette.accentPrimary else Color.Transparent,
+                        RoundedCornerShape(16.dp)
+                    )
+                    .padding(if (stageFocusMode == "PIANO") 9.dp else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
+                if (stageFocusMode == "PIANO") {
+                    Text("PIANO • FOCO", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("TECLADO PRINCIPAL", color = Color.White.copy(alpha = 0.72f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
+                }
                 CustomizablePianoKeyboard(
                     onNoteOn = onTriggerQuickPad,
                     onNoteOff = onReleaseQuickPad,
@@ -2808,17 +2825,26 @@ fun TMTeclasStageScreen(
             // Faixas intermediárias removidas: controles concentrados no menu TEMAS.
 
             // CH 1–CH 8 e MASTER permanecem na composição; o foco muda apenas o espaço.
-            Box(
+            Column(
                 modifier = Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (stageFocusMode == "CANAIS") palette.surfaceElevated else Color.Transparent)
-                    .border(
-                        if (stageFocusMode == "CANAIS") 1.5.dp else 0.dp,
-                        if (stageFocusMode == "CANAIS") palette.accentPrimary else Color.Transparent,
-                        RoundedCornerShape(12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (stageFocusMode == "CANAIS") Brush.linearGradient(
+                            listOf(Color(0xFF132C2D), Color(0xFF14212B), Color(0xFF090F17))
+                        ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     )
-                    .padding(if (stageFocusMode == "CANAIS") 5.dp else 0.dp)
+                    .border(
+                        if (stageFocusMode == "CANAIS") 2.dp else 0.dp,
+                        if (stageFocusMode == "CANAIS") Color(0xFF24C7A2) else Color.Transparent,
+                        RoundedCornerShape(16.dp)
+                    )
+                    .padding(if (stageFocusMode == "CANAIS") 8.dp else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                if (stageFocusMode == "CANAIS") {
+                    Text("MIXER • 8 CANAIS", color = Color(0xFF24C7A2), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("VOLUME  •  PAN  •  MUTE  •  SOLO", color = Color.White.copy(alpha = 0.72f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
+                }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2852,33 +2878,49 @@ fun TMTeclasStageScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 4.dp)
                         ) {
-                            ChannelOledMini(
-                                slot = layer.index,
-                                toneName = shortName,
-                                volume = layer.volume,
-                                enabled = layer.isEnabled,
-                                selected = isSelected,
-                                noteActive = activeNoteSlot == layer.index,
-                                palette = palette,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    onSelectSlot(layer.index)
-                                    expandedChannel = layer.index
-                                }
-                            )
+                            Column(
+                                modifier = Modifier.fillMaxWidth().clickable { onSelectSlot(layer.index) },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text("CH \${layer.index + 1}", color = if (isSelected) palette.accentPrimary else Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                Text(shortName.ifBlank { "SEM TIMBRE" }, color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            }
                             ChannelLoadingIndicator(toneLoadingStates.getOrNull(layer.index), palette)
 
-                            BoxWithConstraints(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
-                                WorkstationChannelKnob(
-                                    value = layer.volume,
-                                    enabled = layer.isEnabled,
-                                    onValueChange = { onChangeSlotVolume(layer.index, it) },
-                                    dialSize = maxWidth.coerceAtMost(if (isLandscape) 66.dp else 46.dp).coerceAtLeast(36.dp),
-                                     onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) }
-                                )
+                                Text("VOL", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    WorkstationChannelKnob(
+                                        value = layer.volume,
+                                        enabled = layer.isEnabled,
+                                        onValueChange = { onChangeSlotVolume(layer.index, it) },
+                                        dialSize = maxWidth.coerceAtMost(if (isLandscape) 58.dp else 42.dp).coerceAtLeast(34.dp),
+                                        onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) }
+                                    )
+                                }
+                                Text("\${(layer.volume * 100).roundToInt()}%", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text("PAN", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    WorkstationChannelKnob(
+                                        value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f),
+                                        enabled = layer.isEnabled,
+                                        onValueChange = { onChangeSlotPan(layer.index, (it * 2f) - 1f) },
+                                        dialSize = maxWidth.coerceAtMost(if (isLandscape) 58.dp else 42.dp).coerceAtLeast(34.dp),
+                                        onLongPress = { onRequestMidiLearn("SLOT_PAN", layer.index) }
+                                    )
+                                }
+                                Text(when { layer.pan < -0.08f -> "L"; layer.pan > 0.08f -> "R"; else -> "C" }, color = palette.accentPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                             }
 
                             Box(
