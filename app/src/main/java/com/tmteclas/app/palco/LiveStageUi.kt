@@ -855,6 +855,7 @@ private fun SecondIndependentKeyboardModal(
 
     var octaveShift by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("octave_shift", 0).coerceIn(-2, 2)) }
     var keyHeightDp by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("key_height_dp", 148).coerceIn(80, 240)) }
+    var whiteKeyCount by remember(secondKeyboardPrefs) { mutableIntStateOf(secondKeyboardPrefs.getInt("white_key_count", 7).coerceIn(7, 49).let { saved -> if (saved in setOf(7, 14, 21, 28, 35, 42, 49)) saved else 7 }) }
     var keyboardOffsetX by remember(secondKeyboardPrefs) {
         mutableFloatStateOf(secondKeyboardPrefs.getFloat("position_x_dp", 0f))
     }
@@ -877,10 +878,11 @@ private fun SecondIndependentKeyboardModal(
         }.getOrDefault(KeyFormat.STAGE_LED))
     }
 
-    val startNote = (48 + octaveShift * 12).coerceIn(24, 84)
+    // Com 49 teclas brancas, iniciar em C2 mantém toda a extensão dentro do MIDI 0–127.
+    val startNote = if (whiteKeyCount >= 49) (36 + octaveShift * 12).coerceIn(12, 36) else (48 + octaveShift * 12).coerceIn(24, 84)
     fun adjustedNote(note: Int) = (note + transposeSemitones).coerceIn(0, 127)
 
-    LaunchedEffect(vol, releaseSeconds, octaveShift, keyHeightDp, keyFormat, keyboardOffsetX, keyboardOffsetY, transposeSemitones, fixedNote) {
+    LaunchedEffect(vol, releaseSeconds, octaveShift, keyHeightDp, whiteKeyCount, keyFormat, keyboardOffsetX, keyboardOffsetY, transposeSemitones, fixedNote) {
         secondKeyboardPrefs.edit()
             .putFloat("volume", vol)
             .putFloat("release_seconds", releaseSeconds)
@@ -888,6 +890,7 @@ private fun SecondIndependentKeyboardModal(
             .putBoolean("fixed_note", fixedNote)
             .putInt("octave_shift", octaveShift)
             .putInt("key_height_dp", keyHeightDp)
+            .putInt("white_key_count", whiteKeyCount)
             .putFloat("position_x_dp", keyboardOffsetX)
             .putFloat("position_y_dp", keyboardOffsetY)
             .putString("key_format", keyFormat.name)
@@ -1123,7 +1126,27 @@ private fun SecondIndependentKeyboardModal(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (isLandscape) 1.dp else 4.dp)
                 ) {
-                    Text("C${3 + octaveShift}–B${3 + octaveShift}", color = palette.accentPrimary, fontSize = if (isLandscape) 7.sp else 9.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("TECLAS", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        listOf(7, 14, 21, 28, 35, 42, 49).forEach { count ->
+                            Box(
+                                modifier = Modifier.weight(1f)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(if (whiteKeyCount == count) palette.accentPrimary else palette.surfaceElevated)
+                                    .border(1.dp, if (whiteKeyCount == count) palette.accentPrimary else palette.border, RoundedCornerShape(5.dp))
+                                    .clickable { whiteKeyCount = count }
+                                    .padding(vertical = if (isLandscape) 3.dp else 5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(count.toString(), color = if (whiteKeyCount == count) Color.White else palette.textPrimary,
+                                    fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                        }
+                    }
                     if (keyboardMoveMode) {
                         Text(
                             text = "TOQUE E ARRASTE O TECLADO PARA POSICIONAR",
@@ -1150,9 +1173,9 @@ private fun SecondIndependentKeyboardModal(
                                 val outputNote = adjustedNote(note)
                                 if (!fixedNote) onReleaseIndependentNote(outputNote)
                             },
-                            height = if (isLandscape) (screenConfiguration.screenHeightDp - 250).coerceIn(65, 130).dp else (keyHeightDp - 10).coerceAtLeast(70).dp,
+                            height = if (isLandscape) (screenConfiguration.screenHeightDp - 175).coerceIn(100, 220).dp else (keyHeightDp - 10).coerceAtLeast(70).dp,
                             startNote = startNote,
-                            whiteKeyCount = 7,
+                            whiteKeyCount = whiteKeyCount,
                             keyFormat = keyFormat,
                             accentColor = palette.accentPrimary,
                             palette = palette,
