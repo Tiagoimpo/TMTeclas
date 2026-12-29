@@ -3070,7 +3070,7 @@ fun TMTeclasStageScreen(
                                 BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     WorkstationChannelKnob(
                                         value = layer.volume,
-                                        enabled = layer.isEnabled,
+                                        enabled = layer.isEnabled && layer.volume > 0.001f,
                                         onValueChange = { onChangeSlotVolume(layer.index, it) },
                                         dialSize = maxWidth.coerceAtMost(if (isLandscape) 58.dp else 42.dp).coerceAtLeast(34.dp),
                                         onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) }
