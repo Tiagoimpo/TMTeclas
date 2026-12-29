@@ -2357,3 +2357,14 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Arquivos alterados: `TabRegistry.kt` e `palco/LiveStageUi.kt`.
 - Estado: alterações enviadas; aguardar GitHub Actions. Teste físico pendente para confirmar que a aba desapareceu e que os controles necessários continuam acessíveis no PALCO.
 - Regra permanente: nenhuma exclusão definitiva será feita sem novo pedido explícito após o teste físico.
+
+
+## Pedido 085 — Ocultar VS e CIFRAS do menu (29/12/2026)
+
+- Ocultar os atalhos VS e CIFRAS da barra/menu principal.
+- A ocultação é temporária e reversível pelo TM CONFIG → ABAS; não excluir arquivos, composables, callbacks, serviços nem a lógica de VS/CIFRAS.
+- Preservar o registro da função VS e o componente de cifras no código; somente os atalhos de navegação ficam ocultos.
+- Configuração v3 migra instalações existentes para ocultar VS e CIFRAS, mantendo também a ocultação anterior de MÓDULOS e os estados já salvos de FADERS.
+- Novas instalações iniciam com MÓDULOS, VS e CIFRAS ocultos.
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/TabRegistry.kt`.
+- Estado: commit enviado; build Android/GitHub Actions e teste físico ainda pendentes. Não declarar concluído até build verde; usuário deve validar a ausência dos atalhos e a preservação das demais funções.
