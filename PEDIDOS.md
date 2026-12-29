@@ -2368,3 +2368,13 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Novas instalações iniciam com MÓDULOS, VS e CIFRAS ocultos.
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/TabRegistry.kt`.
 - Estado: commit enviado; build Android/GitHub Actions e teste físico ainda pendentes. Não declarar concluído até build verde; usuário deve validar a ausência dos atalhos e a preservação das demais funções.
+
+
+## Pedido 086 — Organizar atalhos do botão HOME e centralizar MIDI (29/12/2026)
+
+- Retirar do menu aberto pelo botão HOME os atalhos PALCO, FADERS e TIMBRES, pois essas funções já estão disponíveis na tela inicial.
+- Retirar também o atalho MIDI independente do HOME; o acesso MIDI permanece dentro de TM CONFIG, na seção ConfigSection.MIDI.
+- Renomear o atalho AJUSTES para TM CONFIG, mantendo a abertura da configuração na seção MIDI.
+- Preservar os módulos, telas, rotas internas, funções e estado de áudio; esta alteração reorganiza somente os atalhos do HOME.
+- Arquivos alterados: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `app/src/main/java/com/tmteclas/app/TabRegistry.kt`.
+- Estado: commits enviados; build Android e validação no aparelho pendentes.
