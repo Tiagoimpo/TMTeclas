@@ -2414,3 +2414,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Preservar índices fixos 0–7 do motor, roteamento MIDI/áudio, segundo teclado, cenas e configurações dos canais. Ocultar um canal libera somente as notas rastreadas daquele slot; não apaga o timbre nem renumera os demais.
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 - Estado: código enviado; build Android/GitHub Actions e teste físico ainda precisam ser verificados.
+
+
+## Pedido 090 — Biblioteca de timbres OLED responsiva (29/12/2026)
+
+- Biblioteca SF2/WAV em diálogo edge-to-edge, usando a área total disponível, sem safeDrawingPadding interno ou moldura com margem que criava faixas vazias.
+- Fundo OLED preto/grafite, bordas finas, busca compacta e filtros horizontais; cabeçalho inclui retorno contextual: fecha a biblioteca na raiz e retorna da pasta SF2 para a lista.
+- Grade adaptativa compacta: cartões menores, com mais colunas em paisagem e retrato, mantendo rolagem e seleção inicial do timbre preferido.
+- Removido o cartão VOLTAR da grade; navegação de pasta fica no botão superior e breadcrumb com nome do SF2.
+- Removida a repetição do nome de origem como subtítulo dentro do card. Identificação do formato e banco/programa permanecem compactos.
+- Favoritos continuam disponíveis por estrela; status luminoso ATIVO · CH N aparece somente no timbre efetivamente selecionado.
+- Toque simples seleciona/ativa SF2; duplo toque seleciona e retorna ao palco. Toque longo abre opções para favoritar, renomear, mover entre categorias ou ocultar da biblioteca. Renomeações, categorias e ocultações são metadados locais; ocultar não apaga o arquivo SF2/WAV do armazenamento.
+- Categorias incluem Pianos, EP, Pads, Strings, Synth, Órgãos, Guitarra, Baixo, FX, Favoritos e Recentes.
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`.
+- Estado: código enviado; build Android/GitHub Actions e teste físico pendentes.
