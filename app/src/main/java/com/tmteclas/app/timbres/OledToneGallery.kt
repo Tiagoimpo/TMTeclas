@@ -37,7 +37,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-private val galleryCategories = listOf("Planos", "EP", "Pads", "Strings", "Synth", "Órgãos", "Guitarra", "Baixo", "FX", "Favoritos", "Recentes")
+private val galleryCategories = listOf("Pianos", "EP", "Pads", "Strings", "Synth", "Órgãos", "Guitarra", "Baixo", "FX", "Favoritos", "Recentes")
 
 private fun galleryPresetKey(item: ImportedToneItem): String =
     "${item.internalPath}#${item.bank}#${item.program}"
@@ -105,7 +105,6 @@ fun OledToneGallery(
             o.keys().forEach { key -> put(key, o.optString(key)) }
         }
     }
-    var tab by remember { mutableStateOf("TODOS") }
     var category by remember { mutableStateOf("Todos") }
     var query by remember { mutableStateOf("") }
     val initialSoundFontPath = remember(toneLibrary, preferredTonePath) {
@@ -209,14 +208,6 @@ fun OledToneGallery(
                         Text("BIBLIOTECA", color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
                         if (expandedSoundFontPath != null) Text(tones.firstOrNull { it.internalPath == expandedSoundFontPath }?.sourceName ?: "SF2", color = Color(0xFF8298A8), fontSize = 6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (tab == "TODOS") Color(0xFF16485A) else Color(0xFF111D29))
-                        .clickable { tab = "TODOS"; category = "Todos" }.padding(horizontal = 5.dp, vertical = 5.dp)) {
-                        Text("≡", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    }
-                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (tab == "CATEGORIAS") Color(0xFF16485A) else Color(0xFF111D29))
-                        .clickable { tab = "CATEGORIAS"; if (category == "Todos") category = "Pianos" }.padding(horizontal = 5.dp, vertical = 5.dp)) {
-                        Text("◈", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    }
                     Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF15546A)).clickable(onClick = onImportSingleFile).padding(horizontal = 5.dp, vertical = 5.dp)) {
                         Text("+SF2", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
@@ -233,16 +224,13 @@ fun OledToneGallery(
                             modifier = Modifier.weight(1f))
                         if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 11.sp)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF263442)).clickable(onClick = onDismiss).padding(horizontal = 6.dp, vertical = 5.dp)) {
-                        Text("✕", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                    }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     (listOf("Todos") + galleryCategories).forEach { label ->
                         val active = category == label
                         Box(Modifier.clip(CircleShape).background(if (active) Color(0xFF0E596D) else Color(0xFF111D29))
                             .border(1.dp, if (active) Color(0xFF35CDE8) else Color(0xFF263746), CircleShape)
-                            .clickable { category = label; tab = if (label == "Todos") "TODOS" else "CATEGORIAS" }
+                            .clickable { category = label }
                             .padding(horizontal = 7.dp, vertical = 4.dp)) {
                             Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
