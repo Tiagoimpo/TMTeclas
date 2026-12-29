@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -149,7 +150,7 @@ object AppTabRegistry {
 }
 
 @Composable
-fun TabsManagerPanel(palette: StageThemePalette) {
+fun ColumnScope.TabsManagerPanel(palette: StageThemePalette) {
     val context = LocalContext.current
     var savedHidden by remember(context) { mutableStateOf(AppTabRegistry.loadHidden(context)) }
     var draftHidden by remember(savedHidden) { mutableStateOf(savedHidden) }
