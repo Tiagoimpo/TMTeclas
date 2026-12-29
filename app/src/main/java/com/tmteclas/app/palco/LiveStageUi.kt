@@ -2572,11 +2572,12 @@ private fun ModulesAndFadersScreen(
                             keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
                         )
                         BoxWithConstraints(Modifier.fillMaxWidth().then(if (focusKeyboard) Modifier.height(76.dp) else Modifier.weight(1f))) {
+                            val channelAreaWidth = maxWidth
                             val minChannelWidth = if (focusColumns) 92.dp else 64.dp
-                            val channelWidth = if (visibleLayers.isEmpty()) maxWidth else maxOf(minChannelWidth, maxWidth / visibleLayers.size)
+                            val channelWidth = if (visibleLayers.isEmpty()) channelAreaWidth else maxOf(minChannelWidth, channelAreaWidth / visibleLayers.size)
                             Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (visibleLayers.isEmpty()) {
-                                Box(Modifier.width(maxWidth).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.width(channelAreaWidth).fillMaxHeight(), contentAlignment = Alignment.Center) {
                                     Text("GRADE LIMPA  •  USE + PARA ADICIONAR CANAIS", color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 }
                             }
