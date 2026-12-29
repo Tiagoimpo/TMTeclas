@@ -660,7 +660,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "SLOT_TOGGLE" -> {
                             if (isNoteOn || value0To127 >= 64) {
-                                val nextEnabled = !layers[sIdx].isEnabled
+                                val nextEnabled = !layers[sIdx].isEnabled && layers[sIdx].volume > 0.001f
                                 layers[sIdx] = layers[sIdx].copy(isEnabled = nextEnabled)
                                 safeAudio { AudioBridge.nativeSetLayerEnabled(sIdx, nextEnabled) }
                             }
@@ -812,7 +812,7 @@ class MainActivity : ComponentActivity() {
                             val arrangerTrack = ArrangerTrack.entries.firstOrNull { it.midiChannel == channel }
                             if (arrangerTrack != null && (cc == 7 || cc == 11 || cc == 80)) {
                                 val current = arrangerTracks[arrangerTrack] ?: ArrangerTrackSettings()
-                                arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64) else {
+                                arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64 && current.volume > 0.001f) else {
                                     val volume = value / 127f
                                     current.copy(volume = volume, enabled = volume > 0.001f)
                                 }
@@ -1246,7 +1246,7 @@ class MainActivity : ComponentActivity() {
                                 onSelectSlot = { idx -> selectedSlot = idx.coerceIn(0, 7) },
                                 onToggleSlot = { idx ->
                                     val s = idx.coerceIn(0, 7)
-                                    val next = !layers[s].isEnabled
+                                    val next = !layers[s].isEnabled && layers[s].volume > 0.001f
                                     layers[s] = layers[s].copy(isEnabled = next)
                                     safeAudio { AudioBridge.nativeSetLayerEnabled(s, next) }
                                 },
@@ -1254,8 +1254,9 @@ class MainActivity : ComponentActivity() {
                                     val s = idx.coerceIn(0, 7)
                                     if (soloedSlot == s) {
                                         soloRestoreStates.forEach { (slot, wasEnabled) ->
-                                            layers[slot] = layers[slot].copy(isEnabled = wasEnabled)
-                                            safeAudio { AudioBridge.nativeSetLayerEnabled(slot, wasEnabled) }
+                                            val restoredEnabled = wasEnabled && layers[slot].volume > 0.001f
+                                            layers[slot] = layers[slot].copy(isEnabled = restoredEnabled)
+                                            safeAudio { AudioBridge.nativeSetLayerEnabled(slot, restoredEnabled) }
                                         }
                                         soloRestoreStates.clear()
                                         soloedSlot = -1
@@ -1269,7 +1270,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         layers.forEach { layer ->
-                                            val enabled = layer.index == s
+                                            val enabled = layer.index == s && layer.volume > 0.001f
                                             layers[layer.index] = layers[layer.index].copy(isEnabled = enabled)
                                             safeAudio { AudioBridge.nativeSetLayerEnabled(layer.index, enabled) }
                                         }
