@@ -2587,7 +2587,7 @@ fun TMTeclasStageScreen(
     )
     val channelsFocusHeight by animateDpAsState(
         targetValue = when (stageFocusMode) {
-            "PIANO" -> 92.dp
+            "PIANO" -> 128.dp
             "CANAIS" -> 340.dp
             else -> if (isLandscape) 190.dp else 224.dp
         },
