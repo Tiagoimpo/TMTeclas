@@ -37,7 +37,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-private val galleryCategories = listOf("Pianos", "EP", "Pads", "Strings", "Synth", "Órgãos", "Guitarra", "Baixo", "FX", "Favoritos", "Recentes")
+private val galleryCategories = listOf("Planos", "EP", "Pads", "Strings", "Synth", "Órgãos", "Guitarra", "Baixo", "FX", "Favoritos", "Recentes")
 
 private fun galleryPresetKey(item: ImportedToneItem): String =
     "${item.internalPath}#${item.bank}#${item.program}"
@@ -157,7 +157,6 @@ fun OledToneGallery(
             val allGroup = soundFontGroups[expandedSoundFontPath].orEmpty()
             val folderItem = allGroup.firstOrNull() ?: tones.firstOrNull { it.internalPath == expandedSoundFontPath }
             buildList {
-                if (folderItem != null) add(OfficialLibraryEntry("back:${expandedSoundFontPath}", folderItem, back = true, count = allGroup.size))
                 selectedGroup.forEach { add(OfficialLibraryEntry(galleryPresetKey(it), it)) }
             }
         } else {
@@ -189,13 +188,27 @@ fun OledToneGallery(
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Card(
-            modifier = Modifier.fillMaxSize().padding(3.dp).border(1.dp, Color(0xFF235568), RoundedCornerShape(12.dp)),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF050B12))
+            modifier = Modifier.fillMaxSize().background(Color(0xFF030609)),
+            shape = RoundedCornerShape(0.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF030609))
         ) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("BIBLIOTECA", color = Color(0xFF67E8F9), fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                    if (expandedSoundFontPath != null) {
+                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF111D29))
+                            .clickable { expandedSoundFontPath = null }, contentAlignment = Alignment.Center) {
+                            Text("‹", color = Color(0xFF67E8F9), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF111D29))
+                            .clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
+                            Text("‹", color = Color(0xFF67E8F9), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("BIBLIOTECA", color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                        if (expandedSoundFontPath != null) Text(tones.firstOrNull { it.internalPath == expandedSoundFontPath }?.sourceName ?: "SF2", color = Color(0xFF8298A8), fontSize = 6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (tab == "TODOS") Color(0xFF16485A) else Color(0xFF111D29))
                         .clickable { tab = "TODOS"; category = "Todos" }.padding(horizontal = 5.dp, vertical = 5.dp)) {
                         Text("≡", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
@@ -210,7 +223,7 @@ fun OledToneGallery(
                     Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF3B2862)).clickable(onClick = onImportFolder).padding(horizontal = 5.dp, vertical = 5.dp)) {
                         Text("+DIR", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
-                    Row(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).background(Color(0xFF101A25)).padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1.4f).clip(RoundedCornerShape(7.dp)).background(Color(0xFF101A25)).border(1.dp, Color(0xFF203746), RoundedCornerShape(7.dp)).padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("⌕", color = Color(0xFF67E8F9), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(2.dp))
                         BasicTextField(value = query, onValueChange = { query = it }, singleLine = true,
@@ -237,7 +250,7 @@ fun OledToneGallery(
                 }
                 LazyVerticalGrid(
                     state = galleryGridState,
-                    columns = GridCells.Adaptive(minSize = if (isLandscape) 132.dp else 108.dp),
+                    columns = GridCells.Adaptive(minSize = if (isLandscape) 96.dp else 108.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -252,7 +265,7 @@ fun OledToneGallery(
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
                         Column(
-                            Modifier.fillMaxWidth().height(if (isLandscape) 108.dp else 124.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.fillMaxWidth().height(if (isLandscape) 88.dp else 102.dp).clip(RoundedCornerShape(9.dp))
                                 .background(if (active) Color(0xFF102B35) else if (entry.folder || entry.back) Color(0xFF172337) else Color(0xFF0B141E))
                                 .border(if (active) 1.5.dp else 1.dp, if (active) Color(0xFF22D3EE) else if (entry.folder || entry.back) Color(0xFFB78BFA) else Color(0xFF263E4D), RoundedCornerShape(8.dp))
                                 .clickable {
@@ -280,25 +293,21 @@ fun OledToneGallery(
                                 else Text(if (entry.back) "↩" else galleryGlyph(cat), fontSize = 22.sp)
                             }
                             Text(
-                                if (entry.folder || entry.back) item.sourceName.ifBlank { item.displayName } else item.displayName,
+                                if (entry.folder) item.sourceName.ifBlank { item.displayName } else item.displayName,
                                 color = Color(0xFFF1F8FC), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 9.sp, textAlign = TextAlign.Center
                             )
                             Text(
                                 when {
                                     entry.folder -> "${entry.count} PRESETS • ABRIR"
-                                    entry.back -> "VOLTAR À BIBLIOTECA"
-                                    item.format.startsWith("WAV", true) -> "ARQUIVADO"
-                                    else -> "B${item.bank} • P${item.program} • ${cat.uppercase()}"
+                                    item.format.startsWith("WAV", true) -> "WAV • ARQUIVO"
+                                    else -> "B${item.bank} • P${item.program}"
                                 },
                                 color = if (active) Color(0xFF4ADE80) else Color(0xFF82A6B2),
                                 fontSize = 5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
                             )
-                            Text(
-                                if (entry.folder || entry.back) "SF2 • PASTA" else item.sourceName.ifBlank { File(item.internalPath).name },
-                                color = Color(0xFF8395A4), fontSize = 5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
+
                             if (!entry.folder && !entry.back) {
                                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
                                     .background(if (active) Color(0xFF14523C) else if (supported) Color(0xFF12465B) else Color(0xFF3B2A20))
