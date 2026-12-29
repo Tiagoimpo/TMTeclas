@@ -2116,7 +2116,7 @@ private fun HomeMenuDialog(
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .then(if (isLandscape) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 9.dp)
             ) {
