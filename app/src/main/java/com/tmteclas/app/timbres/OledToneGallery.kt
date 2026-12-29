@@ -218,8 +218,8 @@ fun OledToneGallery(
                 }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = if (isLandscape) 132.dp else 108.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 4.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -232,7 +232,7 @@ fun OledToneGallery(
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
                         Column(
-                            Modifier.fillMaxWidth().height(124.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.fillMaxWidth().height(if (isLandscape) 108.dp else 124.dp).clip(RoundedCornerShape(8.dp))
                                 .background(if (active) Color(0xFF102B35) else if (entry.folder || entry.back) Color(0xFF172337) else Color(0xFF0B141E))
                                 .border(if (active) 1.5.dp else 1.dp, if (active) Color(0xFF22D3EE) else if (entry.folder || entry.back) Color(0xFFB78BFA) else Color(0xFF263E4D), RoundedCornerShape(8.dp))
                                 .clickable {
