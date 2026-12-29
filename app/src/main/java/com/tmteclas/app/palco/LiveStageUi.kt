@@ -2555,7 +2555,6 @@ fun TMTeclasStageScreen(
     var keyboardHeightDp by remember { mutableIntStateOf(168) }
     var keyboardFormat by remember { mutableStateOf(KeyFormat.STAGE_LED) }
     var showSecondKeyboard by remember { mutableStateOf(false) }
-    var expandedChannel by remember { mutableIntStateOf(-1) }
     var showFadersFullScreen by remember { mutableStateOf(false) }
     LaunchedEffect(midiLearnArmed) {
         if (wasMidiLearnArmed && !midiLearnArmed) {
@@ -2923,29 +2922,28 @@ fun TMTeclasStageScreen(
                                 Text(when { layer.pan < -0.08f -> "L"; layer.pan > 0.08f -> "R"; else -> "C" }, color = palette.accentPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                             }
 
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(if (layer.isEnabled) 0.86f else 0.68f)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(
-                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.22f)
-                                        else palette.surfaceElevated
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (layer.isEnabled) palette.accentActive.copy(alpha = 0.9f) else palette.border,
-                                        RoundedCornerShape(5.dp)
-                                    )
-                                    .clickable { onToggleSlot(layer.index) }
-                                    .padding(vertical = if (layer.isEnabled) 3.dp else 2.dp),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text(
-                                    text = if (layer.isEnabled) "ON" else "MUTE",
-                                    color = if (layer.isEnabled) palette.accentActive else palette.textSecondary,
-                                    fontSize = if (layer.isEnabled) 9.sp else 7.sp,
-                                    fontWeight = if (layer.isEnabled) FontWeight.ExtraBold else FontWeight.Medium
-                                )
+                                Box(
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                                        .background(if (layer.isEnabled) palette.accentActive.copy(alpha = 0.22f) else palette.surfaceElevated)
+                                        .border(1.dp, if (layer.isEnabled) palette.accentActive else palette.border, RoundedCornerShape(5.dp))
+                                        .clickable { onToggleSlot(layer.index) }.padding(vertical = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(if (layer.isEnabled) "ON" else "MUTE", color = if (layer.isEnabled) palette.accentActive else palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                }
+                                Box(
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                                        .background(if (soloedSlot == layer.index) Color(0xFFFFB547).copy(alpha = 0.20f) else palette.surfaceElevated)
+                                        .border(1.dp, if (soloedSlot == layer.index) Color(0xFFFFB547) else palette.border, RoundedCornerShape(5.dp))
+                                        .clickable { onSoloSlot(layer.index) }.padding(vertical = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(if (soloedSlot == layer.index) "SOLO" else "SOLO", color = if (soloedSlot == layer.index) Color(0xFFFFB547) else palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -3029,28 +3027,6 @@ fun TMTeclasStageScreen(
             onSelectToneForSlot = onSelectToneForSlot,
             onPanic = onPanic,
             onDismiss = { showModulesAndFaders = false }
-        )
-    }
-
-    if (expandedChannel in 0..7) {
-        val layer = layers.firstOrNull { it.index == expandedChannel }
-        if (layer != null) ChannelOledExpandedDialog(
-            slot = layer.index, toneName = layer.soundName, volume = layer.volume,
-            pan = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), enabled = layer.isEnabled,
-            palette = palette, noteActive = activeNoteSlot == layer.index,
-            soloActive = soloedSlot == layer.index,
-            onDismiss = { expandedChannel = -1 },
-            onSwapTone = {
-                expandedChannel = -1
-                onSelectSlot(layer.index)
-                activeConfigSection = ConfigSection.TIMBRES
-                tmTimbresExpanded = true
-            },
-            onMute = { onToggleSlot(layer.index); expandedChannel = -1 },
-            onSolo = { onSoloSlot(layer.index); expandedChannel = -1 },
-            onVolumeChange = { onChangeSlotVolume(layer.index, it) },
-            onPanChange = { onChangeSlotPan(layer.index, it) },
-            onFx = { expandedChannel = -1; showFadersFullScreen = true }
         )
     }
 
