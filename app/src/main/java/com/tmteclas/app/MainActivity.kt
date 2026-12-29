@@ -651,8 +651,12 @@ class MainActivity : ComponentActivity() {
                     val sIdx = rule.slotIndex.coerceIn(0, 7)
                     when (rule.targetAction) {
                         "SLOT_VOL" -> {
-                            layers[sIdx] = layers[sIdx].copy(volume = norm)
-                            safeAudio { AudioBridge.nativeSetLayerVolume(sIdx, norm) }
+                            val enabledByVolume = norm > 0.001f
+                            layers[sIdx] = layers[sIdx].copy(volume = norm, isEnabled = enabledByVolume)
+                            safeAudio {
+                                AudioBridge.nativeSetLayerEnabled(sIdx, enabledByVolume)
+                                AudioBridge.nativeSetLayerVolume(sIdx, norm)
+                            }
                         }
                         "SLOT_TOGGLE" -> {
                             if (isNoteOn || value0To127 >= 64) {
@@ -673,8 +677,9 @@ class MainActivity : ComponentActivity() {
                             safeAudio { AudioBridge.nativeSetMasterVolume(norm) }
                         }
                         "SECOND_KEYBOARD_VOL" -> {
+                            val enabledByVolume = norm > 0.001f
                             safeAudio {
-                                AudioBridge.nativeSetLayerEnabled(8, true)
+                                AudioBridge.nativeSetLayerEnabled(8, enabledByVolume)
                                 AudioBridge.nativeSetLayerVolume(8, norm)
                             }
                             context.getSharedPreferences("tmteclas_second_keyboard", android.content.Context.MODE_PRIVATE)
@@ -807,7 +812,10 @@ class MainActivity : ComponentActivity() {
                             val arrangerTrack = ArrangerTrack.entries.firstOrNull { it.midiChannel == channel }
                             if (arrangerTrack != null && (cc == 7 || cc == 11 || cc == 80)) {
                                 val current = arrangerTracks[arrangerTrack] ?: ArrangerTrackSettings()
-                                arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64) else current.copy(volume = value / 127f)
+                                arrangerTracks[arrangerTrack] = if (cc == 80) current.copy(enabled = value >= 64) else {
+                                    val volume = value / 127f
+                                    current.copy(volume = volume, enabled = volume > 0.001f)
+                                }
                             }
                             lastMidiSummary = "CC $cc: $value (Ch ${channel + 1})"
                             // O aprendizado e os mapeamentos podem usar qualquer canal MIDI (1–16).
@@ -1280,8 +1288,12 @@ class MainActivity : ComponentActivity() {
                                     val s = idx.coerceIn(0, 7)
                                     selectedSlot = s
                                     val v = vol.coerceIn(0f, 1f)
-                                    layers[s] = layers[s].copy(volume = v)
-                                    safeAudio { AudioBridge.nativeSetLayerVolume(s, v) }
+                                    val enabledByVolume = v > 0.001f
+                                    layers[s] = layers[s].copy(volume = v, isEnabled = enabledByVolume)
+                                    safeAudio {
+                                        AudioBridge.nativeSetLayerEnabled(s, enabledByVolume)
+                                        AudioBridge.nativeSetLayerVolume(s, v)
+                                    }
                                     // Cada SLOT controla a expressão MIDI (CC11) do seu canal 1–8.
                                     midiManager.sendControlChange(11, (v * 127f).roundToInt(), s)
                                 },
