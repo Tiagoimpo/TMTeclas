@@ -2298,3 +2298,13 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`, `app/src/main/java/com/tmteclas/app/MainActivity.kt` e `PEDIDOS.md`.
 
 **Nota técnica:** ocultar um canal não apaga o timbre nem desativa o slot no motor; mantém a atribuição e o índice fixo, removendo apenas sua coluna da grade e liberando as notas rastreadas desse slot.
+
+## Pedido 082 — Gerenciar timbres diretamente na tela inicial PALCO (29/12/2026)
+
+- Disponibilizar na tela inicial, junto à grade dos canais CH 1–CH 8, os comandos para adicionar/importar timbres e apagar o timbre atribuído ao canal.
+- O gerenciamento deve estar acessível na própria área dos canais/timbres ao iniciar o aplicativo, sem obrigar o usuário a entrar em MÓDULOS.
+- Manter também o gerenciamento já existente em MÓDULOS; não mover nem remover essa opção.
+- A ação de adicionar deve abrir a biblioteca oficial de timbres e preservar importação de arquivo SF2/WAV e pasta.
+- A ação de apagar deve limpar somente o timbre do canal escolhido, com confirmação antes de apagar; não excluir arquivos compartilhados nem afetar outros canais que usam o mesmo SoundFont.
+- Preservar áudio/MIDI, índices fixos dos canais, segundo teclado (canal 09), cenas, favoritos, recentes e demais metadados da biblioteca.
+- Estado: pedido registrado; implementação e build ainda não validados. Teste físico pendente.
