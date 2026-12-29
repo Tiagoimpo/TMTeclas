@@ -2429,8 +2429,26 @@ private fun ModulesAndFadersScreen(
                                     if (!focusKeyboard) {
                                     Text("VOLUME", color = muted, fontSize = 6.sp)
                                     ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (focusColumns) 48.dp else if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
-                                    Text("PAN  " + if (layer.pan < -0.08f) "L" else if (layer.pan > 0.08f) "R" else "C", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                                    Slider(value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) }, modifier = Modifier.fillMaxWidth().height(20.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = muted))
+                                    Box(
+                                        Modifier.fillMaxWidth().height(24.dp).clip(RoundedCornerShape(4.dp))
+                                            .background(Color(0xFF18313A))
+                                            .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(4.dp))
+                                            .clickable {
+                                                val nextPan = when {
+                                                    layer.pan > 0.5f -> 0f
+                                                    layer.pan < -0.5f -> 1f
+                                                    else -> -1f
+                                                }
+                                                onChangeSlotPan(layer.index, nextPan)
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            when { layer.pan < -0.5f -> "PAN  ◀ ESQ"; layer.pan > 0.5f -> "PAN  DIR ▶"; else -> "PAN  • CENTRO" },
+                                            color = if (enabled) Color(0xFF7DE3F2) else muted,
+                                            fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1
+                                        )
+                                    }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                                         listOf("MUTE", "SOLO", "FX").forEach { action ->
                                             val active = when (action) { "MUTE" -> !layer.isEnabled; "SOLO" -> soloedSlot == layer.index; else -> false }
@@ -2933,16 +2951,28 @@ fun TMTeclasStageScreen(
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text("PAN", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                                BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    WorkstationChannelKnob(
-                                        value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f),
-                                        enabled = layer.isEnabled,
-                                        onValueChange = { onChangeSlotPan(layer.index, (it * 2f) - 1f) },
-                                        dialSize = maxWidth.coerceAtMost(if (isLandscape) 58.dp else 42.dp).coerceAtLeast(34.dp),
-                                        onLongPress = { onRequestMidiLearn("SLOT_PAN", layer.index) }
+                                Box(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .height(if (isLandscape) 28.dp else 24.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(if (!layer.isEnabled) palette.surfaceElevated else Color(0xFF142B34))
+                                        .border(1.dp, if (layer.isEnabled) palette.accentPrimary else palette.border, RoundedCornerShape(5.dp))
+                                        .clickable {
+                                            val nextPan = when {
+                                                layer.pan > 0.5f -> 0f
+                                                layer.pan < -0.5f -> 1f
+                                                else -> -1f
+                                            }
+                                            onChangeSlotPan(layer.index, nextPan)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        when { layer.pan < -0.5f -> "◀ ESQ"; layer.pan > 0.5f -> "DIR ▶"; else -> "● CENTRO" },
+                                        color = if (layer.isEnabled) palette.accentPrimary else palette.textSecondary,
+                                        fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1
                                     )
                                 }
-                                Text(when { layer.pan < -0.08f -> "L"; layer.pan > 0.08f -> "R"; else -> "C" }, color = palette.accentPrimary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                             }
 
                             Row(
