@@ -2055,3 +2055,5 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `PEDIDOS.md`.
 
 **Nota de implementação:** a troca de modo altera somente a composição visual; não fecha/reabre o módulo, não recria o stream Oboe nem as instâncias TinySoundFont. A faixa de canais usa rolagem horizontal e mantém MASTER fora dela.
+
+| 025 | 28/12/2026 | Adicionar seletor compacto de foco NORMAL/PIANO/CANAIS na tela principal, com expansão animada do teclado ou dos canais, MASTER acessível e continuidade do motor Oboe/TinySoundFont e MIDI. | Implementação enviada; aguardando build Android no GitHub Actions e validação física de áudio/MIDI. |
