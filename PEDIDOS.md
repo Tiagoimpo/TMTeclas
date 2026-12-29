@@ -2057,3 +2057,20 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Nota de implementação:** a troca de modo altera somente a composição visual; não fecha/reabre o módulo, não recria o stream Oboe nem as instâncias TinySoundFont. A faixa de canais usa rolagem horizontal e mantém MASTER fora dela.
 
 | 025 | 28/12/2026 | Adicionar seletor compacto de foco NORMAL/PIANO/CANAIS na tela principal, com expansão animada do teclado ou dos canais, MASTER acessível e continuidade do motor Oboe/TinySoundFont e MIDI. | Implementação enviada; aguardando build Android no GitHub Actions e validação física de áudio/MIDI. |
+
+
+## Pedido 068 — Refinar foco visual e incorporar controles OLED aos canais (28/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Reposicionar e organizar NORMAL / PIANO / CANAIS | 🟡 Implementação enviada | Seletor em painel próprio com título, espaçamento, estados selecionados e botões maiores; aguardando build e conferência visual no aparelho. |
+| Dar destaque visual ao foco PIANO | 🟡 Implementação enviada | Painel com fundo em gradiente escuro azulado, borda de destaque, título e subtítulo; teclado permanece no mesmo composable e callbacks de nota. |
+| Dar destaque visual ao foco CANAIS | 🟡 Implementação enviada | Painel de mixer em gradiente verde-azulado, título e indicação dos controles. |
+| Incorporar funções do OLED diretamente nos canais CH 1–8 | 🟡 Implementação enviada | Removida a abertura do diálogo OLED expandido; os cartões passam a mostrar nome do timbre, volume, PAN, ON/MUTE e SOLO inline, sem repetir o painel OLED. |
+| Preservar áudio/MIDI e estado dos canais | 🟡 Preservado no caminho de UI | Reutilizados os callbacks já existentes de volume, pan, mute, solo e seleção. Não foi alterado o motor Oboe/TinySoundFont nem o caminho de MIDI. Validar fisicamente. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Teste físico no aparelho | ⬜ Pendente | Conferir legibilidade, encaixe em retrato/paisagem, controles CH 1–8, MASTER, áudio, CC64, PANIC e Launchkey MK4. |
+
+**Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `PEDIDOS.md`.
+
+**Observação:** o acesso ao timbre continua pelo fluxo de biblioteca já existente; a tela OLED expandida não deve mais abrir ao tocar no cartão do canal. O menu geral FADERS permanece separado por ser uma ferramenta distinta, não o OLED do canal.
