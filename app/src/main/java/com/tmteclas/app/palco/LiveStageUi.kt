@@ -1245,7 +1245,10 @@ private fun SecondIndependentKeyboardModal(
             }
         )
     }
-}(
+}
+
+@Composable
+private fun TmTimbresConfigSheet(
     palette: StageThemePalette,
     activeSection: ConfigSection,
     onSelectSection: (ConfigSection) -> Unit,
