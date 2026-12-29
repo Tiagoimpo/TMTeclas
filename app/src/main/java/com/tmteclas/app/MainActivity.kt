@@ -1388,6 +1388,27 @@ class MainActivity : ComponentActivity() {
                                 onSelectToneForSlot = { slotIdx, tone ->
                                     applyToneToSlot(slotIdx, tone)
                                 },
+                                onReleaseChannel = { slotIndex ->
+                                    // Ocultar um canal libera somente as notas atualmente roteadas a esse SLOT.
+                                    // Os demais SLOTs da mesma nota, CC64/Sustain, PANIC e SLOT 8 ficam intactos.
+                                    activeKeyboardNoteSlots.toMap().forEach { (note, slotsForNote) ->
+                                        if (slotIndex in slotsForNote) {
+                                            safeAudio { AudioBridge.nativeNoteOff(slotIndex, note) }
+                                            val remaining = slotsForNote.filterNot { it == slotIndex }
+                                            if (remaining.isEmpty()) activeKeyboardNoteSlots.remove(note)
+                                            else activeKeyboardNoteSlots[note] = remaining
+                                        }
+                                    }
+                                    activeMidiNoteSlots.toMap().forEach { (channelAndNote, slotsForNote) ->
+                                        if (slotIndex in slotsForNote) {
+                                            safeAudio { AudioBridge.nativeNoteOff(slotIndex, channelAndNote.second) }
+                                            val remaining = slotsForNote.filterNot { it == slotIndex }
+                                            if (remaining.isEmpty()) activeMidiNoteSlots.remove(channelAndNote)
+                                            else activeMidiNoteSlots[channelAndNote] = remaining
+                                        }
+                                    }
+                                    if (activeNoteSlot == slotIndex) activeNoteSlot = -1
+                                },
                                 onArmMidiLearn = { action, slotIdx ->
                                     learnTargetAction = action
                                     learnTargetSlot = slotIdx.coerceIn(0, 7)
