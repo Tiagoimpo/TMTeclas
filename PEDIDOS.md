@@ -2282,3 +2282,19 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 
 
 **Correção de build (29/12/2026):** o primeiro build #1104 falhou por referência inexistente a `midiManager` dentro de `applyToneToSlot`. Removidas essas duas chamadas; a liberação específica continua sendo feita por `AudioBridge.nativeNoteOff(slotIndex, note)`, sem All Notes Off global e sem alteração de CC64. Commit corretivo: `da0b2c10a36cdbebd5b466110b1a39e603b95bfb`. Novo build acionado pelo push; aguardar resultado.
+
+## Pedido 081 — Quantidade dinâmica de canais visíveis por cena (29/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Quantidade dinâmica de 0 a 8 canais | 🟡 Implementado no código | Controles −/+ atualizam a grade entre zero e oito canais; o botão × oculta um canal específico e + restaura o primeiro slot oculto. |
+| Grade limpa e MASTER fixo | 🟡 Implementado no código | Com zero canais, a área central exibe estado limpo; as colunas restantes usam largura adaptável e o bloco MASTER permanece à direita. Safe area continua aplicada no contêiner do módulo. |
+| Preservar índices do motor e segundo teclado | 🟡 Implementado no código | A grade filtra apenas os slots visíveis; os índices 0–7 do Oboe/TinySoundFont não são renumerados. O segundo teclado permanece fora da lista de canais visíveis. |
+| Liberar notas apenas dos canais ocultados | 🟡 Implementado no código | O callback libera Note Off somente das notas rastreadas no SLOT ocultado, preservando os destinos restantes da mesma nota; não chama All Notes Off global nem altera CC64. |
+| Persistência por cena/performance | 🟡 Implementado no código | Cada cena salva a lista/quantidade de slots visíveis em SharedPreferences; carregar uma cena restaura a grade e libera notas dos slots que deixam de ficar visíveis. |
+| Build Android / GitHub Actions | ⬜ Aguardando | Aguardar execução disparada pelos commits e validar todos os jobs. |
+| Teste físico | ⬜ Pendente | Testar 0–8 canais, remoção/restauração individual, troca de cenas, notas simultâneas, sustain, PANIC e segundo teclado/Launchkey MK4 em retrato e paisagem. |
+
+**Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`, `app/src/main/java/com/tmteclas/app/MainActivity.kt` e `PEDIDOS.md`.
+
+**Nota técnica:** ocultar um canal não apaga o timbre nem desativa o slot no motor; mantém a atribuição e o índice fixo, removendo apenas sua coluna da grade e liberando as notas rastreadas desse slot.
