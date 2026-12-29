@@ -952,7 +952,7 @@ private fun SecondIndependentKeyboardModal(
     if (!showTonePicker) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Box(
             modifier = Modifier
@@ -995,8 +995,6 @@ private fun SecondIndependentKeyboardModal(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .align(Alignment.Center)
-                    .clip(RoundedCornerShape(18.dp))
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
@@ -1004,9 +1002,9 @@ private fun SecondIndependentKeyboardModal(
                             )
                         )
                     )
-                    .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                    .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(0.dp))
                     .then(if (isLandscape) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                    .padding(if (isLandscape) 5.dp else 10.dp),
+                    .padding(horizontal = 6.dp, vertical = if (isLandscape) 4.dp else 6.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 7.dp)
             ) {
                 Row(
