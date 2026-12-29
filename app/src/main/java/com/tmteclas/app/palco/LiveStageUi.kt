@@ -2508,17 +2508,35 @@ private fun ModulesAndFadersScreen(
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text("CH ${layer.index + 1}", color = if (selected) accent else Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                                    Box(
-                                        Modifier.size(if (focusKeyboard) 24.dp else if (compact) 38.dp else 44.dp).clip(CircleShape)
-                                            .background(raised).border(1.5.dp, if (selected) accent else Color(0xFF405260), CircleShape)
-                                            .clickable { onSelectSlot(layer.index); pickerSlot = layer.index },
-                                        contentAlignment = Alignment.Center
+                                    val bankProgramLabel = if (layer.presetBank >= 0 && layer.presetProgram >= 0) "B${layer.presetBank}  P${layer.presetProgram}" else "BANCO --  •  PROG --"
+                                    // Mini OLED integrado ao próprio canal: mostra o timbre efetivamente atribuído ao CH.
+                                    Column(
+                                        Modifier.fillMaxWidth()
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color(0xFF06151B))
+                                            .border(1.dp, if (selected) Color(0xFF22D3EE) else Color(0xFF24505A), RoundedCornerShape(6.dp))
+                                            .clickable { onSelectSlot(layer.index); pickerSlot = layer.index }
+                                            .padding(horizontal = 5.dp, vertical = 4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        Icon(Icons.Default.MusicNote, contentDescription = "Abrir biblioteca do CH ${layer.index + 1}", tint = if (selected) accent else Color.White, modifier = Modifier.size(if (focusKeyboard) 14.dp else 20.dp))
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text("TM OLED  •  CH ${layer.index + 1}", color = Color(0xFF22D3EE), fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                            Box(Modifier.size(5.dp).clip(CircleShape).background(if (enabled) Color(0xFF22C55E) else Color(0xFF64748B)))
+                                        }
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(toneArtworkGlyph(layer.soundName), fontSize = 20.sp)
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                                                Text(layer.soundName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFE6FBFF) else Color(0xFF82909D), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 9.sp)
+                                                Text(bankProgramLabel, color = Color(0xFF7FA8B2), fontSize = 5.sp, maxLines = 1, softWrap = false)
+                                            }
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            repeat(8) { n ->
+                                                Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (enabled && n < (layer.volume * 8f).toInt().coerceAtLeast(1)) Color(0xFF22D3EE) else Color(0xFF19313A)))
+                                            }
+                                            Text(if (enabled) "ON" else "MUTE", color = if (enabled) Color(0xFF22C55E) else Color(0xFFF59E0B), fontSize = 5.sp, fontWeight = FontWeight.ExtraBold)
+                                        }
                                     }
-                                    Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFCFD8E0) else muted, fontSize = 7.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                                    val bankProgramLabel = if (layer.presetBank >= 0 && layer.presetProgram >= 0) "B${layer.presetBank} P${layer.presetProgram}" else "B-- P--"
-                                    Text(bankProgramLabel + " • " + if (enabled) "ON" else "MUTE", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
                                     if (!focusKeyboard) {
                                     Text("VOLUME", color = muted, fontSize = 6.sp)
                                     ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (focusColumns) 48.dp else if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
