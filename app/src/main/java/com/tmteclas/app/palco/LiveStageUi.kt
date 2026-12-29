@@ -2882,7 +2882,7 @@ fun TMTeclasStageScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text("CH \${layer.index + 1}", color = if (isSelected) palette.accentPrimary else Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                Text("CH ${layer.index + 1}", color = if (isSelected) palette.accentPrimary else Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                                 Text(shortName.ifBlank { "SEM TIMBRE" }, color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             }
                             ChannelLoadingIndicator(toneLoadingStates.getOrNull(layer.index), palette)
@@ -2902,7 +2902,7 @@ fun TMTeclasStageScreen(
                                         onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) }
                                     )
                                 }
-                                Text("\${(layer.volume * 100).roundToInt()}%", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                Text("${(layer.volume * 100).roundToInt()}%", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                             }
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -2942,7 +2942,7 @@ fun TMTeclasStageScreen(
                                         .clickable { onSoloSlot(layer.index) }.padding(vertical = 4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(if (soloedSlot == layer.index) "SOLO" else "SOLO", color = if (soloedSlot == layer.index) Color(0xFFFFB547) else palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                    Text("SOLO", color = if (soloedSlot == layer.index) Color(0xFFFFB547) else palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                                 }
                             }
                         }
