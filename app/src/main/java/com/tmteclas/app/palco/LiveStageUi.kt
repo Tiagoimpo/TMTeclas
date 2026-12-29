@@ -1612,7 +1612,7 @@ private fun TmTimbresConfigSheet(
                         contentPadding = PaddingValues(start = 1.dp, end = 1.dp, top = 2.dp, bottom = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {{
+                    ) {
                         if (allLibraryTones.isEmpty()) {
                             item(key = "library-empty") {
                                 Text("Importe arquivos SF2 ou WAV. SF2 pode ser atribuído aos slots; WAV fica armazenado na biblioteca.",
