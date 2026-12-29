@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,7 +80,10 @@ fun OledToneGallery(
     onImportSingleFile: () -> Unit,
     onImportFolder: () -> Unit,
     onDismiss: () -> Unit,
-    onAssign: (ImportedToneItem) -> Unit
+    onAssign: (ImportedToneItem) -> Unit,
+    preferredTonePath: String? = currentTone?.soundPath,
+    preferredToneBank: Int = currentTone?.presetBank ?: -1,
+    preferredToneProgram: Int = currentTone?.presetProgram ?: -1
 ) {
     val context = LocalContext.current
     val metadata = remember(context) { SoundBankLoader.loadGalleryMetadata(context) }
@@ -104,7 +108,10 @@ fun OledToneGallery(
     var tab by remember { mutableStateOf("TODOS") }
     var category by remember { mutableStateOf("Todos") }
     var query by remember { mutableStateOf("") }
-    var expandedSoundFontPath by remember { mutableStateOf<String?>(null) }
+    val initialSoundFontPath = remember(toneLibrary, preferredTonePath) {
+        preferredTonePath?.takeIf { path -> toneLibrary.any { it.internalPath == path && it.format.startsWith("SF2", true) } }
+    }
+    var expandedSoundFontPath by remember(toneLibrary, preferredTonePath) { mutableStateOf(initialSoundFontPath) }
     val isLandscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     val tones = remember(toneLibrary) {
         toneLibrary.filter { it.format.startsWith("SF2", true) || it.format.startsWith("WAV", true) }
@@ -168,6 +175,18 @@ fun OledToneGallery(
         }
     }
 
+    val preferredEntryIndex = remember(entries, preferredTonePath, preferredToneBank, preferredToneProgram) {
+        if (preferredTonePath.isNullOrBlank()) 0 else {
+            val exact = entries.indexOfFirst { entry ->
+                !entry.folder && !entry.back && entry.item.internalPath == preferredTonePath &&
+                    (preferredToneBank < 0 || entry.item.bank == preferredToneBank) &&
+                    (preferredToneProgram < 0 || entry.item.program == preferredToneProgram)
+            }
+            if (exact >= 0) exact else entries.indexOfFirst { it.item.internalPath == preferredTonePath }.coerceAtLeast(0)
+        }
+    }
+    val galleryGridState = rememberLazyGridState(initialFirstVisibleItemIndex = preferredEntryIndex.coerceAtLeast(0))
+
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Card(
             modifier = Modifier.fillMaxSize().padding(3.dp).border(1.dp, Color(0xFF235568), RoundedCornerShape(12.dp)),
@@ -217,6 +236,7 @@ fun OledToneGallery(
                     }
                 }
                 LazyVerticalGrid(
+                    state = galleryGridState,
                     columns = GridCells.Adaptive(minSize = if (isLandscape) 132.dp else 108.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 6.dp),
