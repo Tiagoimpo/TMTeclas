@@ -1224,9 +1224,11 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onChangeSlotPan = { idx, pan ->
                                     val s = idx.coerceIn(0, 7)
-                                    val p = pan.coerceIn(0f, 1f)
-                                    layers[s] = layers[s].copy(pan = (p * 2f) - 1f)
-                                    safeAudio { AudioBridge.nativeSetLayerPan(s, (p * 2f) - 1f) }
+                                    // O callback recebe PAN em faixa real: -1 (esquerda), 0 (centro), +1 (direita).
+                                    // Não remapear para 0..1: isso fazia o valor 0 (centro) virar esquerda.
+                                    val p = pan.coerceIn(-1f, 1f)
+                                    layers[s] = layers[s].copy(pan = p)
+                                    safeAudio { AudioBridge.nativeSetLayerPan(s, p) }
                                 },
                                 onChangeSlotVolume = { idx, vol ->
                                     val s = idx.coerceIn(0, 7)
