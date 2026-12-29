@@ -3,6 +3,8 @@ package com.tmteclas.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -18,6 +20,10 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -105,6 +111,21 @@ fun OledToneGallery(
             o.keys().forEach { key -> put(key, o.optString(key)) }
         }
     }
+    val displayNames = remember(metadata) {
+        mutableStateMapOf<String, String>().apply {
+            val o = metadata.optJSONObject("names") ?: JSONObject()
+            o.keys().forEach { key -> put(key, o.optString(key)) }
+        }
+    }
+    val hiddenEntries = remember(metadata) {
+        mutableStateListOf<String>().apply {
+            val a = metadata.optJSONArray("hidden") ?: JSONArray()
+            for (i in 0 until a.length()) add(a.optString(i))
+        }
+    }
+    var optionsKey by remember { mutableStateOf<String?>(null) }
+    var renameKey by remember { mutableStateOf<String?>(null) }
+    var renameValue by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Todos") }
     var query by remember { mutableStateOf("") }
     val initialSoundFontPath = remember(toneLibrary, preferredTonePath) {
@@ -124,6 +145,8 @@ fun OledToneGallery(
             put("favorites", JSONArray(favorites.distinct()))
             put("recent", JSONArray(recentIds.distinct().take(40)))
             put("categories", JSONObject().apply { categoryOverrides.forEach { (k, v) -> put(k, v) } })
+            put("names", JSONObject().apply { displayNames.forEach { (k, v) -> put(k, v) } })
+            put("hidden", JSONArray(hiddenEntries.distinct()))
         }
         runCatching { SoundBankLoader.saveGalleryMetadata(context, obj) }
     }
@@ -137,13 +160,14 @@ fun OledToneGallery(
         persist()
     }
 
-    val filteredTones = remember(tones, category, query, favorites.toList(), recentIds.toList(), categoryOverrides.toMap()) {
+    val filteredTones = remember(tones, category, query, favorites.toList(), recentIds.toList(), categoryOverrides.toMap(), hiddenEntries.toList()) {
         val q = query.trim().lowercase()
+        val visibleTones = tones.filter { galleryPresetKey(it) !in hiddenEntries }
         val ordered = when (category) {
-            "Favoritos" -> tones.filter { galleryPresetKey(it) in favorites }
-            "Recentes" -> recentIds.mapNotNull { id -> tones.firstOrNull { galleryPresetKey(it) == id } }
-            "Todos" -> tones
-            else -> tones.filter { categoryOf(it) == category }
+            "Favoritos" -> visibleTones.filter { galleryPresetKey(it) in favorites }
+            "Recentes" -> recentIds.mapNotNull { id -> visibleTones.firstOrNull { galleryPresetKey(it) == id } }
+            "Todos" -> visibleTones
+            else -> visibleTones.filter { categoryOf(it) == category }
         }
         ordered.filter { item ->
             q.isBlank() || listOf(item.displayName, item.sourceName, item.folderPath, item.format, item.bank.toString(), item.program.toString())
@@ -256,32 +280,61 @@ fun OledToneGallery(
                             Modifier.fillMaxWidth().height(if (isLandscape) 88.dp else 102.dp).clip(RoundedCornerShape(9.dp))
                                 .background(if (active) Color(0xFF102B35) else if (entry.folder || entry.back) Color(0xFF172337) else Color(0xFF0B141E))
                                 .border(if (active) 1.5.dp else 1.dp, if (active) Color(0xFF22D3EE) else if (entry.folder || entry.back) Color(0xFFB78BFA) else Color(0xFF263E4D), RoundedCornerShape(8.dp))
-                                .clickable {
-                                    when {
-                                        entry.folder -> expandedSoundFontPath = item.internalPath
-                                        entry.back -> expandedSoundFontPath = null
-                                        supported && !active -> assign(item)
-                                    }
+                                .pointerInput(entry.key, active) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            when {
+                                                entry.folder -> expandedSoundFontPath = item.internalPath
+                                                supported && !active -> assign(item)
+                                            }
+                                        },
+                                        onDoubleTap = {
+                                            if (entry.folder) expandedSoundFontPath = item.internalPath
+                                            else if (supported) { assign(item); onDismiss() }
+                                        },
+                                        onLongPress = { if (!entry.folder) optionsKey = entry.key }
+                                    )
                                 }
                                 .padding(5.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(when { entry.back -> "VOLTAR"; entry.folder -> "PASTA SF2"; else -> if (item.format.startsWith("WAV", true)) "WAV" else "SF2" },
-                                    color = if (entry.folder || entry.back) Color(0xFFD8B4FE) else Color(0xFF67E8F9), fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                Text(if (entry.folder) "PASTA SF2" else if (item.format.startsWith("WAV", true)) "WAV" else "SF2",
+                                    color = if (entry.folder) Color(0xFFD8B4FE) else Color(0xFF67E8F9), fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
                                 Spacer(Modifier.weight(1f))
-                                if (!entry.folder && !entry.back) Text(if (isFavorite) "★" else "☆", Modifier.clickable {
+                                if (!entry.folder) Text(if (isFavorite) "★" else "☆", Modifier.clickable {
                                     if (isFavorite) favorites.remove(key) else favorites.add(key)
                                     persist()
                                 }, color = if (isFavorite) Color(0xFFFBBF24) else Color(0xFF8395A4), fontSize = 12.sp)
+                            }
+                            DropdownMenu(expanded = optionsKey == entry.key, onDismissRequest = { optionsKey = null }) {
+                                DropdownMenuItem(text = { Text(if (isFavorite) "Remover favorito" else "Favoritar") }, onClick = {
+                                    if (isFavorite) favorites.remove(key) else favorites.add(key)
+                                    persist(); optionsKey = null
+                                })
+                                DropdownMenuItem(text = { Text("Renomear") }, onClick = {
+                                    renameKey = key
+                                    renameValue = displayNames[key] ?: item.displayName
+                                    optionsKey = null
+                                })
+                                galleryCategories.filter { it !in listOf("Favoritos", "Recentes") }.forEach { target ->
+                                    DropdownMenuItem(text = { Text("Mover para $target") }, onClick = {
+                                        categoryOverrides[key] = target
+                                        persist(); optionsKey = null
+                                    })
+                                }
+                                DropdownMenuItem(text = { Text("Remover da biblioteca") }, onClick = {
+                                    if (key !in hiddenEntries) hiddenEntries.add(key)
+                                    persist(); optionsKey = null
+                                })
                             }
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                                 if (entry.folder) Icon(Icons.Default.FolderOpen, contentDescription = "Pasta de timbres", tint = Color(0xFFD8B4FE), modifier = Modifier.size(24.dp))
                                 else Text(if (entry.back) "↩" else galleryGlyph(cat), fontSize = 22.sp)
                             }
                             Text(
-                                if (entry.folder) item.sourceName.ifBlank { item.displayName } else item.displayName,
+                                if (entry.folder) item.sourceName.ifBlank { item.displayName } else displayNames[key] ?: item.displayName,
                                 color = Color(0xFFF1F8FC), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 9.sp, textAlign = TextAlign.Center
                             )
@@ -310,5 +363,31 @@ fun OledToneGallery(
                 }
             }
         }
+    }
+    if (renameKey != null) {
+        AlertDialog(
+            onDismissRequest = { renameKey = null },
+            title = { Text("Renomear timbre") },
+            text = {
+                BasicTextField(
+                    value = renameValue,
+                    onValueChange = { renameValue = it },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
+                    modifier = Modifier.fillMaxWidth().background(Color(0xFF101A25), RoundedCornerShape(6.dp)).padding(10.dp)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    renameKey?.let { key -> displayNames[key] = renameValue.trim().ifBlank { displayNames[key] ?: "Timbre" } }
+                    persist(); renameKey = null
+                }) { Text("SALVAR") }
+            },
+            dismissButton = { TextButton(onClick = { renameKey = null }) { Text("CANCELAR") } },
+            containerColor = Color(0xFF0B141E),
+            titleContentColor = Color(0xFF67E8F9),
+            textContentColor = Color.White
+        )
     }
 }
