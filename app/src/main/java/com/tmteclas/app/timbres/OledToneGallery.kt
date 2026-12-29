@@ -349,13 +349,12 @@ fun OledToneGallery(
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
                             )
 
-                            if (!entry.folder && !entry.back) {
-                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
-                                    .background(if (active) Color(0xFF14523C) else if (supported) Color(0xFF12465B) else Color(0xFF3B2A20))
-                                    .clickable(enabled = supported && !active) { assign(item) }
-                                    .padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                                    Text(when { active -> "ATIVO • CH ${slot + 1}"; supported -> "ATRIBUIR"; else -> "WAV • NÃO SUPORTADO" },
-                                        color = if (active) Color(0xFF86EFAC) else Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            if (active) {
+                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
+                                    .background(Color(0xFF0B4937))
+                                    .border(1.dp, Color(0xFF22C55E), RoundedCornerShape(5.dp))
+                                    .padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
+                                    Text("ATIVO · CH ${slot + 1}", color = Color(0xFF86EFAC), fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
                                 }
                             }
                         }
