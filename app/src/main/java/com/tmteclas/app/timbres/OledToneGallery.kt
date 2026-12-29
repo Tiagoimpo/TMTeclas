@@ -215,7 +215,7 @@ fun OledToneGallery(
             shape = RoundedCornerShape(0.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF030609))
         ) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.fillMaxSize().padding(0.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (expandedSoundFontPath != null) {
                         Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF111D29))
