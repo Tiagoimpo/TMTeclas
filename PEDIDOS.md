@@ -2264,3 +2264,18 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - MASTER: volume zero mantém o master em silêncio e qualquer valor acima de zero restaura o nível normalmente; não existe estado enabled separado no motor master.
 - MUTE e SOLO permanecem controles independentes e preservados.
 - Estado: implementação enviada para revisão; build do GitHub Actions ainda não consultado nesta alteração. Não declarar concluído até build verde e teste físico.
+
+
+## Pedido 080 — Confirmação antes de remover canais e zerar a grade (29/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Confirmar remoção individual de canal | 🟡 Implementado no código | Cada canal do MÓDULOS agora tem ação de remoção com diálogo OLED: “Remover CH X (nome do timbre)?”, CANCELAR e APAGAR. Cancelar não altera o canal. |
+| Confirmar limpeza de todos os canais visíveis | 🟡 Implementado no código | A ação “0 CANAIS” abre “Remover todos os canais visíveis?” com CANCELAR e ZERAR; somente a confirmação limpa os timbres dos oito canais. |
+| Preservar áudio e MIDI dos demais canais | 🟡 Implementado no código | Ao confirmar, são enviados Note Off somente às notas rastreadas para o SLOT removido; não é chamado All Notes Off global, CC64/Sustain não é alterado e o SLOT 8 (2º teclado) não é incluído. |
+| Build Android / GitHub Actions | ⬜ Aguardando | Verificar o workflow disparado pelo push e registrar run_id e resultado. |
+| Teste físico | ⬜ Pendente | Conferir CANCELAR/APAGAR/ZERAR, sustain pressionado, notas simultâneas em outros canais e segundo teclado com Launchkey MK4 conectado. |
+
+**Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`, `app/src/main/java/com/tmteclas/app/MainActivity.kt` e `PEDIDOS.md`.
+
+**Nota:** “remover canal” limpa o timbre atribuído ao canal, mantendo o slot/canal e seus controles; não renumera nem remove a estrutura fixa dos oito canais.
