@@ -153,6 +153,8 @@ private enum class ConfigSection(val label: String) {
     GERAL("GERAL")
 }
 
+private enum class SoundModuleFocus { NORMAL, KEYBOARD, CHANNELS }
+
 private enum class KeyFormat(val label: String) {
     CLASSIC("CLÁSSICO"),
     ROUNDED("ARREDONDADO"),
@@ -2252,6 +2254,7 @@ private fun ModulesAndFadersScreen(
     onDismiss: () -> Unit
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
+    var focusMode by remember { mutableStateOf(SoundModuleFocus.NORMAL) }
     val context = LocalContext.current
     val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
     var selectedScene by remember(scenePrefs) { mutableIntStateOf(scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)) }
@@ -2319,6 +2322,13 @@ private fun ModulesAndFadersScreen(
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onTapTempo).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("TAP", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onDismiss).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("HOME", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onOpenFx).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("CONFIG", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    listOf(SoundModuleFocus.NORMAL to "NORMAL", SoundModuleFocus.KEYBOARD to "TECLADO", SoundModuleFocus.CHANNELS to "CANAIS").forEach { (mode, label) ->
+                        Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (focusMode == mode) accent else raised).clickable { focusMode = mode }.padding(horizontal = 5.dp, vertical = 7.dp)) {
+                            Text(label, color = if (focusMode == mode) Color.Black else Color.White, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(panel).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("SCENE", color = muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
@@ -2335,24 +2345,26 @@ private fun ModulesAndFadersScreen(
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val compact = maxWidth < 720.dp
+                val focusKeyboard = focusMode == SoundModuleFocus.KEYBOARD
+                val focusColumns = focusMode == SoundModuleFocus.CHANNELS
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Column(Modifier.width(if (compact) 62.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text("SUPER KNOB", color = accent, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                        ConsoleKnob("MIX", superKnob, { superKnob = it; scenePrefs.edit().putFloat("super_knob", it).apply(); onChangeMasterVolume(it) }, accent, palette, size = if (compact) 48.dp else 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
-                        Text("MASTER MIX", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                    Column(Modifier.width(if (focusKeyboard) 42.dp else if (focusColumns) 52.dp else if (compact) 62.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        if (!focusKeyboard) Text("SUPER KNOB", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                        ConsoleKnob("MIX", superKnob, { superKnob = it; scenePrefs.edit().putFloat("super_knob", it).apply(); onChangeMasterVolume(it) }, accent, palette, size = if (focusKeyboard) 30.dp else if (focusColumns) 38.dp else if (compact) 48.dp else 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
+                        if (!focusKeyboard) Text("MASTER MIX", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CustomizablePianoKeyboard(
                             onNoteOn = onTriggerQuickPad, onNoteOff = onReleaseQuickPad,
-                            height = if (isLandscape) 92.dp else 112.dp, startNote = 48, whiteKeyCount = 14,
+                            height = when { focusKeyboard -> (maxHeight * 0.62f).coerceAtLeast(120.dp); focusColumns -> 34.dp; else -> if (isLandscape) 92.dp else 112.dp }, startNote = 48, whiteKeyCount = if (focusKeyboard) 24 else 14,
                             keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
                         )
-                        Row(Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth().then(if (focusKeyboard) Modifier.height(76.dp) else Modifier.weight(1f)).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             orderedLayers.forEach { layer ->
                                 val selected = layer.index == selectedSlotIndex
                                 val enabled = layer.isEnabled && layer.volume > 0.001f
                                 Column(
-                                    Modifier.width(if (compact) 88.dp else 104.dp).fillMaxHeight().clip(RoundedCornerShape(5.dp))
+                                    Modifier.width(if (focusColumns) 118.dp else if (compact) 88.dp else 104.dp).fillMaxHeight().clip(RoundedCornerShape(5.dp))
                                         .background(if (selected) Color(0xFF1C3040) else panel)
                                         .border(1.dp, if (selected) accent else Color(0xFF2B3A46), RoundedCornerShape(5.dp))
                                         .clickable { onSelectSlot(layer.index) }.padding(horizontal = 2.dp, vertical = 3.dp),
@@ -2361,18 +2373,19 @@ private fun ModulesAndFadersScreen(
                                 ) {
                                     Text("CH ${layer.index + 1}", color = if (selected) accent else Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                                     Box(
-                                        Modifier.size(if (compact) 38.dp else 44.dp).clip(CircleShape)
+                                        Modifier.size(if (focusKeyboard) 24.dp else if (compact) 38.dp else 44.dp).clip(CircleShape)
                                             .background(raised).border(1.5.dp, if (selected) accent else Color(0xFF405260), CircleShape)
                                             .clickable { onSelectSlot(layer.index); pickerSlot = layer.index },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Default.MusicNote, contentDescription = "Abrir biblioteca do CH ${layer.index + 1}", tint = if (selected) accent else Color.White, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Default.MusicNote, contentDescription = "Abrir biblioteca do CH ${layer.index + 1}", tint = if (selected) accent else Color.White, modifier = Modifier.size(if (focusKeyboard) 14.dp else 20.dp))
                                     }
                                     Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFCFD8E0) else muted, fontSize = 7.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     val bankProgramLabel = if (layer.presetBank >= 0 && layer.presetProgram >= 0) "B${layer.presetBank} P${layer.presetProgram}" else "B-- P--"
-                                    Text(bankProgramLabel + " • " + if (layer.isEnabled) "ON" else "OFF", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                                    Text(bankProgramLabel + " • " + if (layer.isEnabled) "ON" else "MUTE", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                                    if (!focusKeyboard) {
                                     Text("VOLUME", color = muted, fontSize = 6.sp)
-                                    ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
+                                    ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (focusColumns) 48.dp else if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
                                     Text("PAN  " + if (layer.pan < -0.08f) "L" else if (layer.pan > 0.08f) "R" else "C", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                                     Slider(value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) }, modifier = Modifier.fillMaxWidth().height(20.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = muted))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -2386,6 +2399,7 @@ private fun ModulesAndFadersScreen(
                                         }
                                     }
                                     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(if (enabled) Color(0xFF155A42) else Color(0xFF26313A)).clickable { if (!layer.isEnabled) onToggleSlot(layer.index) }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) { Text(if (layer.isEnabled) "ON" else "OFF", color = if (enabled) Color.White else muted, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold) }
+                                    }
                                 }
                             }
                         }
