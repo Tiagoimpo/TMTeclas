@@ -2144,11 +2144,11 @@ private fun HomeMenuDialog(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val context = LocalContext.current
     val hiddenTabIds = AppTabRegistry.loadHidden(context)
-    // O botão HOME fica enxuto: PALCO, FADERS e TIMBRES já estão na tela inicial.
-    // MIDI é acessado dentro de TM CONFIG, não como atalho duplicado no HOME.
+    // HOME mantém somente ações que não têm atalho direto na tela inicial.
+    // PALCO, FADERS, TIMBRES, 2º TECLADO e ARRANJADOR já estão acessíveis na tela principal.
+    // MIDI permanece dentro de TM CONFIG.
     val menuItems = listOf(
-        "MÓDULOS", "2º TECLADO", "ARRANJADOR",
-        "PANIC", "TM CONFIG", "ATUALIZAR APP"
+        "MÓDULOS", "PANIC", "TM CONFIG", "ATUALIZAR APP"
     ).filter { label -> AppTabRegistry.menuEntryId(label)?.let { it !in hiddenTabIds } ?: true }
     Dialog(
         onDismissRequest = onDismiss,
@@ -2292,27 +2292,29 @@ private fun HomeMenuDialog(
                 Text("NAVEGAÇÃO", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
 
                 HorizontalDivider(color = palette.border)
-                Text("ORIENTAÇÃO DA TELA", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                val orientationOptions = listOf(
-                    "AUTO" to "AUTO",
-                    "PORTRAIT" to "VERTICAL",
-                    "LANDSCAPE_LEFT" to "HORIZONTAL ↶",
-                    "LANDSCAPE_RIGHT" to "HORIZONTAL ↷"
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    orientationOptions.forEach { (key, label) ->
-                        val selected = screenOrientation == key
-                        Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(7.dp))
-                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.2f) else palette.surface)
-                                .border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(7.dp))
-                                .clickable { onScreenOrientation(key) }
-                                .padding(horizontal = 3.dp, vertical = 9.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(label, color = if (selected) palette.accentPrimary else palette.textSecondary,
-                                fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                val orientationCycle = listOf("PORTRAIT", "LANDSCAPE_RIGHT", "LANDSCAPE_LEFT")
+                val orientationLabel = when (screenOrientation) {
+                    "PORTRAIT" -> "VERTICAL"
+                    "LANDSCAPE_RIGHT" -> "HORIZONTAL →"
+                    "LANDSCAPE_LEFT" -> "HORIZONTAL ←"
+                    else -> "VERTICAL"
+                }
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                        .background(palette.surface)
+                        .border(1.dp, palette.accentPrimary, RoundedCornerShape(8.dp))
+                        .clickable {
+                            val currentIndex = orientationCycle.indexOf(screenOrientation)
+                            val next = orientationCycle[(currentIndex + 1).mod(orientationCycle.size)]
+                            onScreenOrientation(next)
                         }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("↻", color = palette.accentPrimary, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                        Text("GIRAR TELA • $orientationLabel", color = palette.accentPrimary,
+                            fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
                 }
 
