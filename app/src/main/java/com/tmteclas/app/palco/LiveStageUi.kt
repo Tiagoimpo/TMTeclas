@@ -3518,7 +3518,10 @@ private fun ArrangerStudioDialog(
                                 Text("VOL", color = palette.textSecondary, fontSize = 8.sp)
                                 Slider(
                                     value = setting.volume,
-                                    onValueChange = { onTrackChange(track, setting.copy(volume = it)) },
+                                    onValueChange = {
+                                        val volume = it.coerceIn(0f, 1f)
+                                        onTrackChange(track, setting.copy(volume = volume, enabled = volume > 0.001f))
+                                    },
                                     modifier = Modifier.weight(1f).height(30.dp)
                                 )
                                 Text("${(setting.volume * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
