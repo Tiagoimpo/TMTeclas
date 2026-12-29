@@ -2875,13 +2875,9 @@ fun TMTeclasStageScreen(
                         if (stageFocusMode == "PIANO") palette.accentPrimary else Color.Transparent,
                         RoundedCornerShape(16.dp)
                     )
-                    .padding(if (stageFocusMode == "PIANO") 9.dp else 0.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                    .padding(if (stageFocusMode == "PIANO") 3.dp else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                if (stageFocusMode == "PIANO") {
-                    Text("PIANO • FOCO", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("TECLADO PRINCIPAL", color = Color.White.copy(alpha = 0.72f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
-                }
                 CustomizablePianoKeyboard(
                     onNoteOn = onTriggerQuickPad,
                     onNoteOff = onReleaseQuickPad,
@@ -2911,13 +2907,9 @@ fun TMTeclasStageScreen(
                         if (stageFocusMode == "CANAIS") Color(0xFF24C7A2) else Color.Transparent,
                         RoundedCornerShape(16.dp)
                     )
-                    .padding(if (stageFocusMode == "CANAIS") 8.dp else 0.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(if (stageFocusMode == "CANAIS") 3.dp else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                if (stageFocusMode == "CANAIS") {
-                    Text("MIXER • 8 CANAIS", color = Color(0xFF24C7A2), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("VOLUME  •  PAN  •  MUTE  •  SOLO", color = Color.White.copy(alpha = 0.72f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
-                }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
