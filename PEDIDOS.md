@@ -2039,3 +2039,19 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 
 **Arquivo de interface alterado:** app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt.
 
+
+## Pedido 067 — Alternador NORMAL / FOCO TECLADO / FOCO COLUNAS no Módulo de Som (28/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Alternador de três modos na mesma tela | 🟡 Implementado no código | NORMAL permanece padrão; TECLADO amplia a área do teclado e reduz a faixa CH; CANAIS estreita o teclado e amplia as colunas. Estado local do modo permanece na tela durante a troca. |
+| Foco TECLADO | 🟡 Implementado no código | Teclado recebe 62% da altura útil e 24 teclas brancas; faixa inferior CH exibe indicador ON/MUTE, timbre e acesso à biblioteca. SUPER KNOB fica compacto. |
+| Foco COLUNAS | 🟡 Implementado no código | CH 1–8 ampliadas para 118 dp, com VOLUME, PAN, timbre, MUTE/SOLO/FX e ON; MASTER permanece fixo à direita. Teclado vira faixa estreita. |
+| Transição e safe area | 🟡 Implementado no código | `animateContentSize()` anima a reorganização; `safeDrawingPadding()` existente foi preservado. Conferir retrato/paisagem e cortes em aparelho. |
+| Motor de áudio, MIDI, CC64 e PANIC | 🟡 Preservado no caminho de UI | Os três modos reutilizam os mesmos composables/callbacks `onTriggerQuickPad`, `onReleaseQuickPad`, controles dos slots e `onPanic`; nenhuma instância Oboe/TinySoundFont nova foi criada e o mapeamento Launchkey não foi alterado. Confirmar notas sustentadas durante alternância no teste físico. |
+| Build Android verde | ⬜ Aguardando GitHub Actions | Só marcar após workflow do commit final concluir com sucesso. |
+| Teste físico | ⬜ Pendente | Validar troca de modos com nota pressionada, sustain CC64, PANIC, Launchkey MK4, biblioteca por canal, controles CH, MASTER e safe area em retrato/paisagem. |
+
+**Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `PEDIDOS.md`.
+
+**Nota de implementação:** a troca de modo altera somente a composição visual; não fecha/reabre o módulo, não recria o stream Oboe nem as instâncias TinySoundFont. A faixa de canais usa rolagem horizontal e mantém MASTER fora dela.
