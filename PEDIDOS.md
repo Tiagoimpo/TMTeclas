@@ -2090,3 +2090,16 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e este `PEDIDOS.md`.
 
 **Limite conhecido:** as imagens são ilustrações locais por família de instrumento (sem download de fotos individuais). O seletor mantém o filtro SF2 que já existia no fluxo de escolha dos MÓDULOS; não amplia formatos nem altera suporte do motor.
+
+## Pedido 070 — Compactar controles de foco e camadas no MASTER (28/12/2026)
+
+| Item | Status | Evidência / critério |
+|---|---|---|
+| Remover painel superior grande de FOCO DO PALCO | 🟡 Implementação enviada | Seletor NORMAL / PIANO / CANAIS removido da faixa superior. |
+| Mover NORMAL / PIANO / CANAIS para junto do MASTER | 🟡 Implementação enviada | Três botões compactos dentro da coluna MASTER; o selecionado recebe destaque visual e mantém a alteração de foco existente. |
+| Reduzir CAMADAS a um botão simples | 🟡 Implementação enviada | Botão CAMADAS junto ao MASTER, sem texto LIGADO/DESLIGADO; cor indica ativo/inativo e o toque mantém o callback `onToggleLayerMode`. |
+| Preservar as funções dos controles | 🟡 Aguardando build | Foco e modo de camadas continuam usando os estados/callbacks existentes; sem alteração no motor de áudio. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Teste físico | ⬜ Pendente | Conferir espaço no MASTER, legibilidade dos quatro botões e alternância CAMADAS ligada/desligada no aparelho. |
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e este `PEDIDOS.md`.
