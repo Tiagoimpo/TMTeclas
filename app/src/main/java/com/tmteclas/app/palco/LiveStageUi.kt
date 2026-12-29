@@ -2957,13 +2957,18 @@ fun TMTeclasStageScreen(
                                         .clip(RoundedCornerShape(5.dp))
                                         .background(if (!layer.isEnabled) palette.surfaceElevated else Color(0xFF142B34))
                                         .border(1.dp, if (layer.isEnabled) palette.accentPrimary else palette.border, RoundedCornerShape(5.dp))
-                                        .clickable {
-                                            val nextPan = when {
-                                                layer.pan > 0.5f -> 0f
-                                                layer.pan < -0.5f -> 1f
-                                                else -> -1f
-                                            }
-                                            onChangeSlotPan(layer.index, nextPan)
+                                        .pointerInput(layer.index, layer.pan) {
+                                            detectTapGestures(
+                                                onTap = {
+                                                    val nextPan = when {
+                                                        layer.pan > 0.5f -> 0f
+                                                        layer.pan < -0.5f -> 1f
+                                                        else -> -1f
+                                                    }
+                                                    onChangeSlotPan(layer.index, nextPan)
+                                                },
+                                                onLongPress = { onRequestMidiLearn("SLOT_PAN", layer.index) }
+                                            )
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
