@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.os.Build
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -2347,7 +2348,7 @@ private fun ModulesAndFadersScreen(
                 val compact = maxWidth < 720.dp
                 val focusKeyboard = focusMode == SoundModuleFocus.KEYBOARD
                 val focusColumns = focusMode == SoundModuleFocus.CHANNELS
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxSize().animateContentSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.width(if (focusKeyboard) 42.dp else if (focusColumns) 52.dp else if (compact) 62.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         if (!focusKeyboard) Text("SUPER KNOB", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         ConsoleKnob("MIX", superKnob, { superKnob = it; scenePrefs.edit().putFloat("super_knob", it).apply(); onChangeMasterVolume(it) }, accent, palette, size = if (focusKeyboard) 30.dp else if (focusColumns) 38.dp else if (compact) 48.dp else 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
