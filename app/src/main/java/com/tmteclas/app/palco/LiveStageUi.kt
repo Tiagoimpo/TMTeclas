@@ -155,6 +155,138 @@ private enum class ConfigSection(val label: String) {
     GERAL("GERAL")
 }
 
+
+private fun toneArtworkGlyph(name: String): String {
+    val value = name.lowercase()
+    return when {
+        listOf("piano", "grand", "keys", "keyboard", "rhodes", "electric piano").any(value::contains) -> "🎹"
+        listOf("guitar", "viol", "harp", "pluck").any(value::contains) -> "🎸"
+        listOf("organ", "church", "hammond").any(value::contains) -> "🎹"
+        listOf("drum", "percussion", "kit").any(value::contains) -> "🥁"
+        listOf("string", "violin", "cello", "orchestra").any(value::contains) -> "🎻"
+        listOf("brass", "trumpet", "sax", "trombone").any(value::contains) -> "🎺"
+        listOf("flute", "woodwind", "clarinet").any(value::contains) -> "🪈"
+        listOf("bass").any(value::contains) -> "🎸"
+        listOf("pad", "ambient", "atmosphere").any(value::contains) -> "🌌"
+        listOf("synth", "lead", "wave").any(value::contains) -> "🎛️"
+        else -> "🎼"
+    }
+}
+
+@Composable
+private fun ChannelToneOledPicker(
+    slot: Int,
+    currentToneName: String,
+    toneLibrary: List<ImportedToneItem>,
+    palette: StageThemePalette,
+    onDismiss: () -> Unit,
+    onSelectTone: (ImportedToneItem) -> Unit
+) {
+    val presets = toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }
+    val currentGlyph = toneArtworkGlyph(currentToneName)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
+    ) {
+        Card(
+            Modifier.fillMaxWidth(0.96f).widthIn(max = 560.dp).heightIn(max = 720.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF08131E)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2B6076))
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("TM SOUND  •  OLED", color = Color(0xFF43D9F5), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+                        Text("SELEÇÃO DE TIMBRE  •  CH ${slot + 1}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Fechar seletor de timbre", tint = Color(0xFFB7D0DF))
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF12364A), Color(0xFF102536), Color(0xFF111827))))
+                        .border(1.dp, Color(0xFF28627B), RoundedCornerShape(17.dp))
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        Modifier.size(88.dp).clip(RoundedCornerShape(16.dp))
+                            .background(Brush.radialGradient(listOf(Color(0xFF287C98), Color(0xFF10283A), Color(0xFF09131E))))
+                            .border(1.dp, Color(0xFF4BC8E8).copy(alpha = 0.55f), RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(currentGlyph, fontSize = 43.sp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("TIMBRE ATUAL", color = Color(0xFF75CDE3), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(currentToneName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("Escolha um som para este canal", color = Color(0xFF9DB4C3), fontSize = 10.sp)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("BIBLIOTECA DE SONS", color = Color(0xFF55D5EF), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("${presets.size} PRESETS", color = Color(0xFF8FA8B8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                if (presets.isEmpty()) {
+                    Box(
+                        Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF101E2A)).border(1.dp, Color(0xFF263B4C), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("🎹", fontSize = 34.sp)
+                            Text("NENHUM PRESET DISPONÍVEL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Importe arquivos SF2 na biblioteca TIMBRES.", color = Color(0xFF9DB4C3), fontSize = 10.sp)
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 390.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(presets, key = { it.id }) { tone ->
+                            val selected = tone.displayName.equals(currentToneName.substringBefore(" (").trim(), ignoreCase = true)
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) Color(0xFF123B49) else Color(0xFF101D29))
+                                    .border(1.dp, if (selected) Color(0xFF35D4E8) else Color(0xFF263B4C), RoundedCornerShape(12.dp))
+                                    .clickable { onSelectTone(tone) }
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
+                                        .background(Brush.linearGradient(listOf(Color(0xFF1B5267), Color(0xFF172536)))),
+                                    contentAlignment = Alignment.Center
+                                ) { Text(toneArtworkGlyph(tone.displayName), fontSize = 23.sp) }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(tone.displayName, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(tone.format, color = Color(0xFF8FA8B8), fontSize = 9.sp, maxLines = 1)
+                                }
+                                Text(if (selected) "ATUAL" else "USAR", color = if (selected) Color(0xFF4DE0B1) else Color(0xFF53D7F2), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
+                }
+                Button(
+                    onClick = onDismiss,
+                    Modifier.fillMaxWidth().height(42.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15364A), contentColor = Color.White),
+                    shape = RoundedCornerShape(11.dp)
+                ) { Text("FECHAR OLED", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold) }
+            }
+        }
+    }
+}
+
 private enum class SoundModuleFocus { NORMAL, KEYBOARD, CHANNELS }
 
 private enum class KeyFormat(val label: String) {
@@ -2430,23 +2562,14 @@ private fun ModulesAndFadersScreen(
     }
     if (pickerSlot != null) {
         val slot = pickerSlot!!
-        Dialog(onDismissRequest = { pickerSlot = null }) {
-            Card(Modifier.fillMaxWidth().heightIn(max = 560.dp), colors = CardDefaults.cardColors(containerColor = palette.surface), shape = RoundedCornerShape(14.dp)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("TIMBRE • PART " + (slot + 1), color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                    if (toneLibrary.none { it.format.startsWith("SF2", ignoreCase = true) }) Text("Nenhum preset SF2 disponível. Importe pela biblioteca TIMBRES.", color = palette.textSecondary, fontSize = 11.sp)
-                    else LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        items(toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }, key = { it.id }) { tone ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.surfaceElevated).clickable { onSelectToneForSlot(slot, tone); pickerSlot = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) { Text(tone.displayName, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold); Text(tone.format, color = palette.textSecondary, fontSize = 9.sp) }
-                                Text("USAR", color = palette.accentActive, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                    }
-                    Button(onClick = { pickerSlot = null }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary, contentColor = palette.background)) { Text("FECHAR") }
-                }
-            }
-        }
+        ChannelToneOledPicker(
+            slot = slot,
+            currentToneName = orderedLayers.firstOrNull { it.index == slot }?.soundName.orEmpty(),
+            toneLibrary = toneLibrary,
+            palette = palette,
+            onDismiss = { pickerSlot = null },
+            onSelectTone = { tone -> onSelectToneForSlot(slot, tone); pickerSlot = null }
+        )
     }
 }
 
@@ -2540,6 +2663,7 @@ fun TMTeclasStageScreen(
     var showModulesAndFaders by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("show_modules_and_faders", true)) }
     LaunchedEffect(showModulesAndFaders) { uiSessionPrefs.edit().putBoolean("show_modules_and_faders", showModulesAndFaders).apply() }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
+    var oledTonePickerSlot by remember { mutableStateOf<Int?>(null) }
     var wasMidiLearnArmed by remember { mutableStateOf(false) }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
 
@@ -2880,8 +3004,7 @@ fun TMTeclasStageScreen(
                             Column(
                                 modifier = Modifier.fillMaxWidth().clickable {
                                     onSelectSlot(layer.index)
-                                    activeConfigSection = ConfigSection.TIMBRES
-                                    tmTimbresExpanded = true
+                                    oledTonePickerSlot = layer.index
                                 },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -3003,6 +3126,18 @@ fun TMTeclasStageScreen(
 
         }
         }
+    }
+
+    if (oledTonePickerSlot != null) {
+        val slot = oledTonePickerSlot!!
+        ChannelToneOledPicker(
+            slot = slot,
+            currentToneName = layers.firstOrNull { it.index == slot }?.soundName.orEmpty(),
+            toneLibrary = toneLibrary,
+            palette = palette,
+            onDismiss = { oledTonePickerSlot = null },
+            onSelectTone = { tone -> onSelectToneForSlot(slot, tone); oledTonePickerSlot = null }
+        )
     }
 
     if (showModulesAndFaders && !tmTimbresExpanded) {
