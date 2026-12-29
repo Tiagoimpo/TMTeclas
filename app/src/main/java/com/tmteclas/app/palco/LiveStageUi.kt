@@ -2392,6 +2392,8 @@ private fun ModulesAndFadersScreen(
     onDismiss: () -> Unit
 ) {
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
+    var pendingRemoveSlot by remember { mutableStateOf<LayerUiState?>(null) }
+    var confirmClearAllSlots by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(SoundModuleFocus.NORMAL) }
     val context = LocalContext.current
     val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
@@ -2489,6 +2491,14 @@ private fun ModulesAndFadersScreen(
                     ) { Text((scene + 1).toString(), color = if (selectedScene == scene) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) }
                 }
                 Text("SEGURE P/ SALVAR", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                Box(
+                    Modifier.clip(RoundedCornerShape(5.dp))
+                        .background(Color(0xFF51212A))
+                        .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(5.dp))
+                        .clickable { confirmClearAllSlots = true }
+                        .padding(horizontal = 7.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text("0 CANAIS", color = Color(0xFFFFB4B4), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val compact = maxWidth < 720.dp
@@ -2520,7 +2530,14 @@ private fun ModulesAndFadersScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Text("CH ${layer.index + 1}", color = if (selected) accent else Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("CH ${layer.index + 1}", color = if (selected) accent else Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                        Text(
+                                            "×", color = Color(0xFFFF7777), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { pendingRemoveSlot = layer }
+                                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                                        )
+                                    }
                                     val bankProgramLabel = if (layer.presetBank >= 0 && layer.presetProgram >= 0) "B${layer.presetBank}  P${layer.presetProgram}" else "BANCO --  •  PROG --"
                                     // Mini OLED integrado ao próprio canal: mostra o timbre efetivamente atribuído ao CH.
                                     Column(
@@ -2610,6 +2627,67 @@ private fun ModulesAndFadersScreen(
             }
         }
     }
+
+    pendingRemoveSlot?.let { layer ->
+        val toneName = layer.soundName.substringBefore(" (").ifBlank { "sem timbre" }
+        Dialog(onDismissRequest = { pendingRemoveSlot = null }) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF080D12)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().border(1.5.dp, Color(0xFF22D3EE), RoundedCornerShape(12.dp))
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("CONFIRMAR REMOÇÃO", color = Color(0xFF22D3EE), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Remover CH ${layer.index + 1} ($toneName)?", color = Color.White, fontSize = 14.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { pendingRemoveSlot = null },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26313A), contentColor = Color.White)
+                        ) { Text("CANCELAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = {
+                                onSelectToneForSlot(layer.index, null)
+                                pendingRemoveSlot = null
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B252D), contentColor = Color.White)
+                        ) { Text("APAGAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+        }
+    }
+    if (confirmClearAllSlots) {
+        Dialog(onDismissRequest = { confirmClearAllSlots = false }) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF080D12)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().border(1.5.dp, Color(0xFF22D3EE), RoundedCornerShape(12.dp))
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("ZERAR GRADE DE CANAIS", color = Color(0xFF22D3EE), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Remover todos os canais visíveis?", color = Color.White, fontSize = 14.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { confirmClearAllSlots = false },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26313A), contentColor = Color.White)
+                        ) { Text("CANCELAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = {
+                                orderedLayers.forEach { onSelectToneForSlot(it.index, null) }
+                                confirmClearAllSlots = false
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B252D), contentColor = Color.White)
+                        ) { Text("ZERAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+        }
+    }
+
     if (pickerSlot != null) {
         val slot = pickerSlot!!
         ChannelToneOledPicker(
