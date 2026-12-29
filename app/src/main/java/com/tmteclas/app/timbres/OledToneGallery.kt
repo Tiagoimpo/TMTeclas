@@ -1,6 +1,5 @@
 package com.tmteclas.app
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,9 +12,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,17 +56,20 @@ private fun autoToneCategory(item: ImportedToneItem): String {
 }
 
 private fun galleryGlyph(category: String): String = when (category) {
-    "Pianos" -> "🎹"
-    "EP" -> "🎹"
-    "Pads" -> "〰️"
+    "Pianos", "EP", "Órgãos" -> "🎹"
+    "Pads", "Synth", "FX" -> "〰️"
     "Strings" -> "🎻"
-    "Synth" -> "〰️"
-    "Órgãos" -> "🎹"
-    "Guitarra" -> "🎸"
-    "Baixo" -> "🎸"
-    "FX" -> "〰️"
+    "Guitarra", "Baixo" -> "🎸"
     else -> "🎼"
 }
+
+private data class OfficialLibraryEntry(
+    val key: String,
+    val item: ImportedToneItem,
+    val folder: Boolean = false,
+    val back: Boolean = false,
+    val count: Int = 0
+)
 
 @Composable
 fun OledToneGallery(
@@ -99,11 +104,13 @@ fun OledToneGallery(
     var tab by remember { mutableStateOf("TODOS") }
     var category by remember { mutableStateOf("Todos") }
     var query by remember { mutableStateOf("") }
+    var expandedSoundFontPath by remember { mutableStateOf<String?>(null) }
     val isLandscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     val tones = remember(toneLibrary) {
         toneLibrary.filter { it.format.startsWith("SF2", true) || it.format.startsWith("WAV", true) }
-            .sortedWith(compareBy<ImportedToneItem> { it.displayName.lowercase() }.thenBy { it.bank }.thenBy { it.program })
+            .sortedWith(compareBy<ImportedToneItem> { it.displayName.lowercase() }.thenBy { it.sourceName.lowercase() }.thenBy { it.bank }.thenBy { it.program })
     }
+    val soundFontGroups = remember(tones) { tones.filter { it.format.startsWith("SF2", true) }.groupBy { it.internalPath } }
     fun categoryOf(item: ImportedToneItem): String =
         categoryOverrides[galleryPresetKey(item)] ?: autoToneCategory(item)
     fun persist() {
@@ -114,7 +121,17 @@ fun OledToneGallery(
         }
         runCatching { SoundBankLoader.saveGalleryMetadata(context, obj) }
     }
-    val visible = remember(tones, tab, category, query, favorites.toList(), recentIds.toList(), categoryOverrides.toMap()) {
+    fun assign(item: ImportedToneItem) {
+        if (!item.format.startsWith("SF2", true) || item.bank < 0 || item.program < 0) return
+        onAssign(item)
+        val key = galleryPresetKey(item)
+        recentIds.remove(key)
+        recentIds.add(0, key)
+        while (recentIds.size > 40) recentIds.removeAt(recentIds.lastIndex)
+        persist()
+    }
+
+    val filteredTones = remember(tones, category, query, favorites.toList(), recentIds.toList(), categoryOverrides.toMap()) {
         val q = query.trim().lowercase()
         val ordered = when (category) {
             "Favoritos" -> tones.filter { galleryPresetKey(it) in favorites }
@@ -123,8 +140,31 @@ fun OledToneGallery(
             else -> tones.filter { categoryOf(it) == category }
         }
         ordered.filter { item ->
-            (q.isBlank() || listOf(item.displayName, item.sourceName, item.folderPath, item.format, item.bank.toString(), item.program.toString()).any { it.lowercase().contains(q) }) &&
-                (tab != "CATEGORIAS" || category != "Todos" || categoryOf(item).isNotBlank())
+            q.isBlank() || listOf(item.displayName, item.sourceName, item.folderPath, item.format, item.bank.toString(), item.program.toString())
+                .any { it.lowercase().contains(q) }
+        }
+    }
+    val entries = remember(filteredTones, expandedSoundFontPath, soundFontGroups, tones) {
+        if (expandedSoundFontPath != null) {
+            val selectedGroup = filteredTones.filter { it.internalPath == expandedSoundFontPath && it.format.startsWith("SF2", true) }
+            val allGroup = soundFontGroups[expandedSoundFontPath].orEmpty()
+            val folderItem = allGroup.firstOrNull() ?: tones.firstOrNull { it.internalPath == expandedSoundFontPath }
+            buildList {
+                if (folderItem != null) add(OfficialLibraryEntry("back:${expandedSoundFontPath}", folderItem, back = true, count = allGroup.size))
+                selectedGroup.forEach { add(OfficialLibraryEntry(galleryPresetKey(it), it)) }
+            }
+        } else {
+            val sf2 = filteredTones.filter { it.format.startsWith("SF2", true) }
+            val wav = filteredTones.filter { it.format.startsWith("WAV", true) }
+            val groups = sf2.groupBy { it.internalPath }
+            buildList {
+                groups.forEach { (path, group) ->
+                    val first = group.first()
+                    if (group.size > 1) add(OfficialLibraryEntry("folder:$path", first, folder = true, count = soundFontGroups[path]?.size ?: group.size))
+                    else add(OfficialLibraryEntry(galleryPresetKey(first), first))
+                }
+                wav.forEach { add(OfficialLibraryEntry(galleryPresetKey(it), it)) }
+            }.sortedBy { it.item.displayName.lowercase() }
         }
     }
 
@@ -134,112 +174,119 @@ fun OledToneGallery(
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF050B12))
         ) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 7.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("GALERIA DE TIMBRES", color = Color(0xFF67E8F9), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, modifier = Modifier.weight(1.1f))
-                    listOf("TODOS", "CATEGORIAS").forEach { label ->
-                        val active = tab == label
-                        Box(Modifier.clip(RoundedCornerShape(5.dp)).background(if (active) Color(0xFF16485A) else Color(0xFF111D29))
-                            .border(1.dp, if (active) Color(0xFF22D3EE) else Color(0xFF263746), RoundedCornerShape(5.dp))
-                            .clickable { tab = label; if (label == "TODOS") category = "Todos" }
-                            .padding(horizontal = 6.dp, vertical = 6.dp)) {
-                            Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                        }
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("BIBLIOTECA", color = Color(0xFF67E8F9), fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (tab == "TODOS") Color(0xFF16485A) else Color(0xFF111D29))
+                        .clickable { tab = "TODOS"; category = "Todos" }.padding(horizontal = 5.dp, vertical = 5.dp)) {
+                        Text("≡", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0xFF15546A)).clickable(onClick = onImportSingleFile).padding(horizontal = 7.dp, vertical = 6.dp)) {
-                        Text("+SF2/WAV", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (tab == "CATEGORIAS") Color(0xFF16485A) else Color(0xFF111D29))
+                        .clickable { tab = "CATEGORIAS"; if (category == "Todos") category = "Pianos" }.padding(horizontal = 5.dp, vertical = 5.dp)) {
+                        Text("◈", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0xFF3B2862)).clickable(onClick = onImportFolder).padding(horizontal = 7.dp, vertical = 6.dp)) {
-                        Text("+PASTA", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF15546A)).clickable(onClick = onImportSingleFile).padding(horizontal = 5.dp, vertical = 5.dp)) {
+                        Text("+SF2", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
-                    Row(Modifier.weight(1.15f).clip(RoundedCornerShape(5.dp)).background(Color(0xFF101A25)).padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("⌕", color = Color(0xFF67E8F9), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(3.dp))
+                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF3B2862)).clickable(onClick = onImportFolder).padding(horizontal = 5.dp, vertical = 5.dp)) {
+                        Text("+DIR", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    }
+                    Row(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).background(Color(0xFF101A25)).padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("⌕", color = Color(0xFF67E8F9), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(2.dp))
                         BasicTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 8.sp),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 7.sp),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
-                            decorationBox = { inner -> Box { if (query.isBlank()) Text("BUSCAR", color = Color(0xFF64798A), fontSize = 8.sp); inner() } },
+                            decorationBox = { inner -> Box { if (query.isBlank()) Text("BUSCA", color = Color(0xFF64798A), fontSize = 7.sp); inner() } },
                             modifier = Modifier.weight(1f))
-                        if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 13.sp)
+                        if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 11.sp)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0xFF263442)).clickable(onClick = onDismiss).padding(horizontal = 7.dp, vertical = 6.dp)) {
-                        Text("FECHAR", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF263442)).clickable(onClick = onDismiss).padding(horizontal = 6.dp, vertical = 5.dp)) {
+                        Text("✕", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     (listOf("Todos") + galleryCategories).forEach { label ->
                         val active = category == label
                         Box(Modifier.clip(CircleShape).background(if (active) Color(0xFF0E596D) else Color(0xFF111D29))
                             .border(1.dp, if (active) Color(0xFF35CDE8) else Color(0xFF263746), CircleShape)
                             .clickable { category = label; tab = if (label == "Todos") "TODOS" else "CATEGORIAS" }
-                            .padding(horizontal = 9.dp, vertical = 5.dp)) {
-                            Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            .padding(horizontal = 7.dp, vertical = 4.dp)) {
+                            Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = if (isLandscape) 142.dp else 116.dp),
+                    columns = GridCells.Adaptive(minSize = if (isLandscape) 132.dp else 108.dp),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    contentPadding = PaddingValues(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    items(visible, key = { it.id }) { item ->
+                    items(entries, key = { it.key }) { entry ->
+                        val item = entry.item
                         val key = galleryPresetKey(item)
                         val cat = categoryOf(item)
                         val isFavorite = key in favorites
-                        val active = currentTone?.soundPath == item.internalPath &&
+                        val active = !entry.folder && !entry.back && currentTone?.soundPath == item.internalPath &&
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
                         Column(
-                            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(9.dp))
-                                .background(if (active) Color(0xFF102B35) else Color(0xFF0B141E))
-                                .border(if (active) 1.5.dp else 1.dp, if (active) Color(0xFF22D3EE) else Color(0xFF263E4D), RoundedCornerShape(9.dp))
-                                .clickable(enabled = supported && !active) {
-                                    onAssign(item)
-                                    recentIds.remove(key)
-                                    recentIds.add(0, key)
-                                    while (recentIds.size > 40) recentIds.removeAt(recentIds.lastIndex)
-                                    persist()
+                            Modifier.fillMaxWidth().height(124.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if (active) Color(0xFF102B35) else if (entry.folder || entry.back) Color(0xFF172337) else Color(0xFF0B141E))
+                                .border(if (active) 1.5.dp else 1.dp, if (active) Color(0xFF22D3EE) else if (entry.folder || entry.back) Color(0xFFB78BFA) else Color(0xFF263E4D), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    when {
+                                        entry.folder -> expandedSoundFontPath = item.internalPath
+                                        entry.back -> expandedSoundFontPath = null
+                                        supported && !active -> assign(item)
+                                    }
                                 }
-                                .padding(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                .padding(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (item.format.startsWith("WAV", true)) "WAV" else "SF2", color = Color(0xFF67E8F9), fontSize = 7.sp, fontWeight = FontWeight.Black)
+                                Text(when { entry.back -> "VOLTAR"; entry.folder -> "PASTA SF2"; else -> if (item.format.startsWith("WAV", true)) "WAV" else "SF2" },
+                                    color = if (entry.folder || entry.back) Color(0xFFD8B4FE) else Color(0xFF67E8F9), fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
                                 Spacer(Modifier.weight(1f))
-                                Text(if (isFavorite) "★" else "☆", Modifier.clickable {
+                                if (!entry.folder && !entry.back) Text(if (isFavorite) "★" else "☆", Modifier.clickable {
                                     if (isFavorite) favorites.remove(key) else favorites.add(key)
                                     persist()
-                                }, color = if (isFavorite) Color(0xFFFBBF24) else Color(0xFF8395A4), fontSize = 14.sp)
+                                }, color = if (isFavorite) Color(0xFFFBBF24) else Color(0xFF8395A4), fontSize = 12.sp)
                             }
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                                Text(galleryGlyph(cat), fontSize = 24.sp)
+                                if (entry.folder) Icon(Icons.Default.FolderOpen, contentDescription = "Pasta de timbres", tint = Color(0xFFD8B4FE), modifier = Modifier.size(24.dp))
+                                else Text(if (entry.back) "↩" else galleryGlyph(cat), fontSize = 22.sp)
                             }
-                            Text(item.displayName, color = Color(0xFFF1F8FC), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 10.sp)
-                            Text("BANK ${item.bank} • PRESET ${item.program}", color = Color(0xFF7DD3E8), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(
-                                cat.uppercase(),
-                                Modifier.clickable {
-                                    val categories = galleryCategories.take(9)
-                                    val next = (categories.indexOf(cat).coerceAtLeast(-1) + 1) % categories.size
-                                    categoryOverrides[key] = categories[next]
-                                    persist()
-                                },
-                                color = Color(0xFFB9A2F4), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                                if (entry.folder || entry.back) item.sourceName.ifBlank { item.displayName } else item.displayName,
+                                color = Color(0xFFF1F8FC), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 9.sp, textAlign = TextAlign.Center
                             )
-                            Text(item.sourceName.ifBlank { File(item.internalPath).name }, color = Color(0xFF8395A4), fontSize = 6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
-                                .background(if (active) Color(0xFF14523C) else if (supported) Color(0xFF12465B) else Color(0xFF3B2A20))
-                                .clickable(enabled = supported && !active) {
-                                    onAssign(item)
-                                    recentIds.remove(key)
-                                    recentIds.add(0, key)
-                                    while (recentIds.size > 40) recentIds.removeAt(recentIds.lastIndex)
-                                    persist()
-                                }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                                Text(when { active -> "ATIVO • CANAL ${slot + 1}"; supported -> "ATRIBUIR"; else -> "WAV • NÃO SUPORTADO" },
-                                    color = if (active) Color(0xFF86EFAC) else Color.White, fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text(
+                                when {
+                                    entry.folder -> "${entry.count} PRESETS • ABRIR"
+                                    entry.back -> "VOLTAR À BIBLIOTECA"
+                                    item.format.startsWith("WAV", true) -> "ARQUIVADO"
+                                    else -> "B${item.bank} • P${item.program} • ${cat.uppercase()}"
+                                },
+                                color = if (active) Color(0xFF4ADE80) else Color(0xFF82A6B2),
+                                fontSize = 5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+                            )
+                            Text(
+                                if (entry.folder || entry.back) "SF2 • PASTA" else item.sourceName.ifBlank { File(item.internalPath).name },
+                                color = Color(0xFF8395A4), fontSize = 5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            if (!entry.folder && !entry.back) {
+                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
+                                    .background(if (active) Color(0xFF14523C) else if (supported) Color(0xFF12465B) else Color(0xFF3B2A20))
+                                    .clickable(enabled = supported && !active) { assign(item) }
+                                    .padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+                                    Text(when { active -> "ATIVO • CH ${slot + 1}"; supported -> "ATRIBUIR"; else -> "WAV • NÃO SUPORTADO" },
+                                        color = if (active) Color(0xFF86EFAC) else Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                }
                             }
                         }
                     }
