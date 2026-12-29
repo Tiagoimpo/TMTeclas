@@ -4,17 +4,19 @@
 namespace tmt::voices {
 
 int VoiceManager::pickSlot(int midiNote, int layer) noexcept {
-    for (int i = 0; i < kMaxVoices; ++i) {
+    const int limit = voiceLimit();
+    for (int i = 0; i < limit; ++i) {
         if (voices_[i].active && voices_[i].note == midiNote && voices_[i].layer == layer) return i;
     }
-    for (int i = 0; i < kMaxVoices; ++i) {
+    for (int i = 0; i < voiceLimit(); ++i) {
         if (!voices_[i].active) return i;
     }
 
     // Voice stealing: prioriza uma voz já em release; caso contrário, a mais antiga.
     int selected = 0;
     uint64_t oldest = UINT64_MAX;
-    for (int i = 0; i < kMaxVoices; ++i) {
+    const int limit = voiceLimit();
+    for (int i = 0; i < limit; ++i) {
         const auto& voice = voices_[i];
         const uint64_t score = voice.releasing ? voice.age : voice.age + (uint64_t{1} << 63);
         if (score < oldest) {
