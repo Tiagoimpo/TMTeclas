@@ -2131,3 +2131,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Teste físico | ⬜ Pendente | Verificar leitura dos nomes, visual OLED e operação dos oito canais em retrato/paisagem. |
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+
+## Pedido 073 — Posicionar OLED dos timbres na tela inicial do PALCO (28/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Exibir mini OLED nos canais CH 1–CH 8 da tela inicial | 🟡 Implementação enviada | O cabeçalho simples de cada canal na tela inicial foi substituído por uma mini tela OLED com identificação do CH, glifo do instrumento, nome do timbre, banco/programa e estado ON/MUTE. |
+| Abrir seletor OLED ao tocar na tela do canal | 🟡 Implementação enviada | O toque no OLED da tela inicial seleciona o canal correspondente e abre a galeria para trocar somente aquele timbre, usando o callback existente. |
+| Manter o OLED já existente em MÓDULOS | 🟡 Preservado | O painel OLED da área MÓDULOS não foi removido nem alterado; os dois locais permanecem disponíveis. |
+| Preservar controles e motor de áudio/MIDI | 🟡 Preservado no caminho de UI | A alteração substitui somente o cabeçalho visual e reutiliza os callbacks de seleção existentes; knobs, MUTE, SOLO, MASTER, Oboe/TinySoundFont e MIDI não foram alterados. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Teste físico | ⬜ Pendente | Conferir os oito OLEDs na tela inicial, legibilidade em retrato/paisagem e seleção/troca de timbre por canal. |
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
