@@ -2961,16 +2961,51 @@ fun TMTeclasStageScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 4.dp)
                         ) {
+                            val bankProgramLabel = if (layer.presetBank >= 0 && layer.presetProgram >= 0) "B${layer.presetBank} • P${layer.presetProgram}" else "BANCO -- • PROG --"
+                            // OLED compacto na tela inicial do PALCO: mostra o timbre ativo e abre o seletor deste canal.
                             Column(
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    onSelectSlot(layer.index)
-                                    oledTonePickerSlot = layer.index
-                                },
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0xFF06151B))
+                                    .border(1.dp, if (isSelected) Color(0xFF22D3EE) else Color(0xFF24505A), RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        onSelectSlot(layer.index)
+                                        oledTonePickerSlot = layer.index
+                                    }
+                                    .padding(horizontal = 2.dp, vertical = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text("CH ${layer.index + 1}", color = if (isSelected) palette.accentPrimary else Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                                Text(shortName.ifBlank { "SEM TIMBRE" }, color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Text("OLED • CH ${layer.index + 1}", color = Color(0xFF22D3EE), fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                                    Spacer(Modifier.width(2.dp))
+                                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (layer.isEnabled) Color(0xFF22C55E) else Color(0xFF64748B)))
+                                }
+                                Text(toneArtworkGlyph(layer.soundName), fontSize = 17.sp, maxLines = 1)
+                                Text(
+                                    shortName.ifBlank { "SEM TIMBRE" },
+                                    color = if (layer.isEnabled) Color(0xFFE6FBFF) else Color(0xFF82909D),
+                                    fontSize = 6.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 7.sp
+                                )
+                                Text(bankProgramLabel, color = Color(0xFF7FA8B2), fontSize = 4.sp, maxLines = 1, softWrap = false)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    repeat(5) { n ->
+                                        Box(
+                                            Modifier.weight(1f).height(2.dp).clip(RoundedCornerShape(2.dp))
+                                                .background(if (layer.isEnabled && n < (layer.volume * 5f).toInt().coerceAtLeast(1)) Color(0xFF22D3EE) else Color(0xFF19313A))
+                                        )
+                                    }
+                                    Text(if (layer.isEnabled) "ON" else "M", color = if (layer.isEnabled) Color(0xFF22C55E) else Color(0xFFF59E0B), fontSize = 4.sp, fontWeight = FontWeight.ExtraBold)
+                                }
                             }
                             ChannelLoadingIndicator(toneLoadingStates.getOrNull(layer.index), palette)
 
