@@ -532,7 +532,6 @@ class MainActivity : ComponentActivity() {
                         activeKeyboardNoteSlots.toMap().forEach { (note, slotsForNote) ->
                             if (slotIndex in slotsForNote) {
                                 safeAudio { AudioBridge.nativeNoteOff(slotIndex, note) }
-                                midiManager.sendNoteOff(note, slotIndex)
                                 val remaining = slotsForNote.filterNot { it == slotIndex }
                                 if (remaining.isEmpty()) activeKeyboardNoteSlots.remove(note)
                                 else activeKeyboardNoteSlots[note] = remaining
@@ -542,7 +541,6 @@ class MainActivity : ComponentActivity() {
                             if (slotIndex in slotsForNote) {
                                 val note = channelAndNote.second
                                 safeAudio { AudioBridge.nativeNoteOff(slotIndex, note) }
-                                midiManager.sendNoteOff(note, slotIndex)
                                 val remaining = slotsForNote.filterNot { it == slotIndex }
                                 if (remaining.isEmpty()) activeMidiNoteSlots.remove(channelAndNote)
                                 else activeMidiNoteSlots[channelAndNote] = remaining
