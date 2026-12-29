@@ -2021,3 +2021,21 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Correção de compilação (28/12/2026):** o Actions #1017 (run ID `52412250619`, commit `7fc7fcb7d3f1d5e54983b73152f9d88a3628b4a0`) falhou em Kotlin porque o relatório de auditoria foi inserido em `TmTimbresConfigSheet` sem receber os estados `lastMidiEvent`, `midiPortDiagnostics`, `masterVolume`, `layers` e `soloedSlot`. A chamada e a assinatura foram corrigidas para encaminhar esses dados do `TMTeclasStageScreen` sem criar valores artificiais. Commit corretivo: `e505c2a00b101665777262d7c034e8ad1c0ae8b8`. O Actions #1019 (run ID `52412674666`, commit `97ddcf0aedf0248d3a0a85111441bd960adfa66c`) concluiu com sucesso: Build Debug APK, publicação da atualização e upload do artefato passaram. A correção está compilada; a validação de áudio continua pendente.
 
 **Arquivos previstos:** `SoundFontLoader.h/.cpp`, `OboeAudioStream.h/.cpp`, `jni_bridge.cpp`, `MainActivity.kt`, `LiveStageUi.kt` e este `PEDIDOS.md`.
+
+
+## Pedido 066 — Layout vertical embutido do Módulo de Som (28/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Remover a janela modal PALCO OLED e embutir o Módulo de Som na tela | 🟡 Implementado no código; aguardando build | A raiz de ModulesAndFadersScreen foi convertida de Dialog fullscreen para Box embutido, mantendo safeDrawingPadding e a ação HOME para sair do módulo. |
+| Cabeçalho, BPM/TAP, HOME/CONFIG e SCENE 1–8 | 🟡 Implementado no código | Incluído título TM TECLAS • TECLAS AO SENHOR no cabeçalho PERFORMANCE/BANK; Launchkey MK4, BPM, TAP, HOME e CONFIG permanecem; faixa SCENE e SEGURE P/ SALVAR preservadas. |
+| SUPER KNOB e MASTER MIX | 🟡 Implementado no código | Mantido anel/knob SUPER KNOB com persistência local e callback conectado ao mesmo onChangeMasterVolume do MASTER MIX. |
+| CH 1–CH 8 em faixa horizontal com controles verticais | 🟡 Implementado no código | Cada faixa tem CH, gatilho circular único com ícone MusicNote para selecionar canal e abrir sua biblioteca, nome curto, Bank/Program/status, knob de volume, PAN, MUTE/SOLO/FX e ON/OFF. Removido botão TIMBRE duplicado. Rolagem horizontal preserva a coluna MASTER à direita. |
+| Compartilhamento do estado do motor e preservação de MIDI/áudio | 🟡 Preservado no caminho de UI | Reutilizados callbacks já existentes do TMTeclasStageScreen para volume, pan, mute, solo, seleção de timbre e FX; nenhuma nova instância Oboe/TinySoundFont foi criada. CC64, PANIC e mapeamento Launchkey não foram alterados nesta mudança. |
+| Build Android verde | ⬜ Aguardando GitHub Actions | O commit de UI/documentação dispara o workflow Build Teclas ao Senhor APK pelo evento push na branch melhorias/audio-midi-completo. |
+| Teste físico | ⬜ Pendente | Verificar orientação retrato/paisagem, safe area, rolagem até CH8 e MASTER, toque no ícone de cada biblioteca, knobs/pan, MUTE/SOLO/FX, CC64, PANIC e Launchkey MK4. |
+
+**Limite de validação:** o SUPER KNOB continua conectado ao estado MASTER MIX já existente; esta alteração não cria uma matriz de modulação independente para múltiplos destinos. Build verde não substitui teste de toque, áudio e MIDI no aparelho.
+
+**Arquivo de interface alterado:** app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt.
+
