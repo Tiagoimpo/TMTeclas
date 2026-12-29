@@ -74,7 +74,7 @@ bool OboeAudioStream::openStreamLocked() {
         // Prepara buffers do reverb antes de iniciar o callback de tempo real.
         reverb_.setSampleRate(static_cast<float>(sr));
         const int32_t burst = stream_->getFramesPerBurst();
-        if (burst > 0) stream_->setBufferSizeInFrames(burst * 2);
+        if (burst > 0) stream_->setBufferSizeInFrames(burst * requestedBufferBursts_.load(std::memory_order_acquire));
         const int32_t configuredFrames = stream_->getBufferSizeInFrames();
         actualBufferSizeInFrames_.store(std::max<int32_t>(0, configuredFrames), std::memory_order_release);
         const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
@@ -180,6 +180,21 @@ int OboeAudioStream::getActualBufferSizeInFrames() const {
 
 int OboeAudioStream::getActualSharingMode() const {
     return actualSharingMode_.load(std::memory_order_acquire);
+}
+
+void OboeAudioStream::setBufferBursts(int bursts) {
+    const int safeBursts = std::clamp(bursts, 1, 8);
+    std::lock_guard<std::mutex> lock(streamMutex_);
+    requestedBufferBursts_.store(safeBursts, std::memory_order_release);
+    if (stream_ != nullptr && running_.load()) {
+        const int32_t burst = stream_->getFramesPerBurst();
+        if (burst > 0) {
+            const auto result = stream_->setBufferSizeInFrames(burst * safeBursts);
+            if (result == oboe::Result::OK) {
+                actualBufferSizeInFrames_.store(stream_->getBufferSizeInFrames(), std::memory_order_release);
+            }
+        }
+    }
 }
 
 void OboeAudioStream::setMasterVolume(float volume) {
