@@ -2143,7 +2143,7 @@ private fun HomeMenuDialog(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val context = LocalContext.current
-    val hiddenTabIds = remember(context) { AppTabRegistry.loadHidden(context) }
+    val hiddenTabIds = AppTabRegistry.loadHidden(context)
     val menuItems = listOf(
         "MÓDULOS", "PALCO", "TIMBRES",
         "MIDI", "FADERS", "2º TECLADO",
@@ -3394,7 +3394,7 @@ fun TMTeclasStageScreen(
         )
     }
 
-    if (showModulesAndFaders && !tmTimbresExpanded) {
+    if (showModulesAndFaders && !tmTimbresExpanded && "menu_modules" !in AppTabRegistry.loadHidden(context)) {
         ModulesAndFadersScreen(
             palette = palette,
             midiStatus = midiStatus,
