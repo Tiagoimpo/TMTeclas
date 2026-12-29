@@ -176,115 +176,22 @@ private fun toneArtworkGlyph(name: String): String {
 @Composable
 private fun ChannelToneOledPicker(
     slot: Int,
-    currentToneName: String,
+    currentTone: LayerUiState?,
     toneLibrary: List<ImportedToneItem>,
-    palette: StageThemePalette,
+    onImportSingleFile: () -> Unit,
+    onImportFolder: () -> Unit,
     onDismiss: () -> Unit,
     onSelectTone: (ImportedToneItem) -> Unit
 ) {
-    val presets = toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) }
-    val currentGlyph = toneArtworkGlyph(currentToneName)
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
-    ) {
-        Card(
-            Modifier.fillMaxWidth(0.96f).widthIn(max = 560.dp).heightIn(max = 720.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF08131E)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2B6076))
-        ) {
-            Column(
-                Modifier.fillMaxWidth().padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("TM SOUND  •  OLED", color = Color(0xFF43D9F5), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
-                        Text("SELEÇÃO DE TIMBRE  •  CH ${slot + 1}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Fechar seletor de timbre", tint = Color(0xFFB7D0DF))
-                    }
-                }
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF12364A), Color(0xFF102536), Color(0xFF111827))))
-                        .border(1.dp, Color(0xFF28627B), RoundedCornerShape(17.dp))
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        Modifier.size(88.dp).clip(RoundedCornerShape(16.dp))
-                            .background(Brush.radialGradient(listOf(Color(0xFF287C98), Color(0xFF10283A), Color(0xFF09131E))))
-                            .border(1.dp, Color(0xFF4BC8E8).copy(alpha = 0.55f), RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(currentGlyph, fontSize = 43.sp)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("TIMBRE ATUAL", color = Color(0xFF75CDE3), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text(currentToneName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("Escolha um som para este canal", color = Color(0xFF9DB4C3), fontSize = 10.sp)
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("BIBLIOTECA DE SONS", color = Color(0xFF55D5EF), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.weight(1f))
-                    Text("${presets.size} PRESETS", color = Color(0xFF8FA8B8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
-                if (presets.isEmpty()) {
-                    Box(
-                        Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF101E2A)).border(1.dp, Color(0xFF263B4C), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("🎹", fontSize = 34.sp)
-                            Text("NENHUM PRESET DISPONÍVEL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("Importe arquivos SF2 na biblioteca TIMBRES.", color = Color(0xFF9DB4C3), fontSize = 10.sp)
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 390.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(presets, key = { it.id }) { tone ->
-                            val selected = tone.displayName.equals(currentToneName.substringBefore(" (").trim(), ignoreCase = true)
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) Color(0xFF123B49) else Color(0xFF101D29))
-                                    .border(1.dp, if (selected) Color(0xFF35D4E8) else Color(0xFF263B4C), RoundedCornerShape(12.dp))
-                                    .clickable { onSelectTone(tone) }
-                                    .padding(horizontal = 10.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Box(
-                                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
-                                        .background(Brush.linearGradient(listOf(Color(0xFF1B5267), Color(0xFF172536)))),
-                                    contentAlignment = Alignment.Center
-                                ) { Text(toneArtworkGlyph(tone.displayName), fontSize = 23.sp) }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(tone.displayName, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Text(tone.format, color = Color(0xFF8FA8B8), fontSize = 9.sp, maxLines = 1)
-                                }
-                                Text(if (selected) "ATUAL" else "USAR", color = if (selected) Color(0xFF4DE0B1) else Color(0xFF53D7F2), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                    }
-                }
-                Button(
-                    onClick = onDismiss,
-                    Modifier.fillMaxWidth().height(42.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15364A), contentColor = Color.White),
-                    shape = RoundedCornerShape(11.dp)
-                ) { Text("FECHAR OLED", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold) }
-            }
-        }
-    }
+    OledToneGallery(
+        slot = slot,
+        toneLibrary = toneLibrary,
+        currentTone = currentTone,
+        onImportSingleFile = onImportSingleFile,
+        onImportFolder = onImportFolder,
+        onDismiss = onDismiss,
+        onAssign = onSelectTone
+    )
 }
 
 private enum class SoundModuleFocus { NORMAL, KEYBOARD, CHANNELS }
@@ -2840,7 +2747,17 @@ fun TMTeclasStageScreen(
             .background(palette.background),
         verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
     ) {
-        if (tmTimbresExpanded) {
+        if (tmTimbresExpanded && activeConfigSection == ConfigSection.TIMBRES) {
+            OledToneGallery(
+                slot = selectedSlotIndex,
+                toneLibrary = toneLibrary,
+                currentTone = activeSlot,
+                onImportSingleFile = onImportSingleFile,
+                onImportFolder = onImportFolder,
+                onDismiss = { tmTimbresExpanded = false },
+                onAssign = { tone -> onSelectToneForSlot(selectedSlotIndex, tone) }
+            )
+        } else if (tmTimbresExpanded) {
             TmTimbresConfigSheet(
                 palette = palette,
                 activeSection = activeConfigSection,
@@ -3194,9 +3111,10 @@ fun TMTeclasStageScreen(
         val slot = oledTonePickerSlot!!
         ChannelToneOledPicker(
             slot = slot,
-            currentToneName = layers.firstOrNull { it.index == slot }?.soundName.orEmpty(),
+            currentTone = layers.firstOrNull { it.index == slot },
             toneLibrary = toneLibrary,
-            palette = palette,
+            onImportSingleFile = onImportSingleFile,
+            onImportFolder = onImportFolder,
             onDismiss = { oledTonePickerSlot = null },
             onSelectTone = { tone -> onSelectToneForSlot(slot, tone); oledTonePickerSlot = null }
         )
