@@ -51,7 +51,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
@@ -2542,7 +2541,7 @@ private fun ModulesAndFadersScreen(
                 }
                 Text("SEGURE P/ SALVAR", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised)
-                    .clickable { visibleLayers.lastOrNull()?.let { hideChannel(it.index) } }
+                    .clickable(enabled = visibleLayers.isNotEmpty()) { pendingRemoveSlot = visibleLayers.lastOrNull() }
                     .padding(horizontal = 7.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
                     Text("−", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                 }
@@ -2709,7 +2708,7 @@ private fun ModulesAndFadersScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("CONFIRMAR REMOÇÃO", color = Color(0xFF22D3EE), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Remover CH ${layer.index + 1} ($toneName)?", color = Color.White, fontSize = 14.sp)
+                    Text("Apagar CH ${layer.index + 1} ($toneName) da grade? O timbre, volume e PAN serão preservados.", color = Color.White, fontSize = 14.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { pendingRemoveSlot = null },
@@ -3304,18 +3303,67 @@ fun TMTeclasStageScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                 ) {
-                    Text("MASTER", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                    // Ordem física da coluna MASTER: HOME, 2º teclado, camadas, modo,
+                    // PANIC e, na base, o volume geral.
                     Box(
-                        modifier = Modifier.fillMaxWidth()
-                            .height(if (isLandscape) 20.dp else 22.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                        modifier = Modifier.width(42.dp).height(28.dp).clip(RoundedCornerShape(11.dp))
+                            .background(if (showMenuBar) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
+                            .border(1.dp, if (showMenuBar) palette.accentPrimary else palette.border, RoundedCornerShape(11.dp))
+                            .clickable { showMenuBar = !showMenuBar },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Home, contentDescription = "Abrir menu Home",
+                            tint = if (showMenuBar) palette.accentPrimary else palette.textPrimary, modifier = Modifier.size(17.dp))
+                    }
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(11.dp))
+                            .background(palette.surface)
+                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.8f), RoundedCornerShape(11.dp))
+                            .clickable { showSecondKeyboard = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("🎹", fontSize = 13.sp)
+                            Text("2º", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 20.dp else 22.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (layerModeEnabled) palette.accentActive.copy(alpha = 0.24f) else palette.surface)
+                            .border(1.dp, if (layerModeEnabled) palette.accentActive else palette.border, RoundedCornerShape(11.dp))
+                            .clickable(onClick = onToggleLayerMode),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("CAMADAS", color = if (layerModeEnabled) palette.accentActive else palette.textSecondary,
+                            fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                    }
+                    OledModeCycleButton(
+                        label = "MODO • $stageFocusMode",
+                        accent = palette.accentPrimary,
+                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 22.dp else 24.dp)
+                            .clip(RoundedCornerShape(11.dp)),
+                        onClick = {
+                            stageFocusMode = when (stageFocusMode) {
+                                "NORMAL" -> "PIANO"
+                                "PIANO" -> "CANAIS"
+                                else -> "NORMAL"
+                            }
+                        }
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(5.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 22.dp else 24.dp)
+                            .clip(RoundedCornerShape(11.dp))
                             .background(palette.danger.copy(alpha = 0.18f))
-                            .border(1.dp, palette.danger, RoundedCornerShape(6.dp))
+                            .border(1.dp, palette.danger, RoundedCornerShape(11.dp))
                             .clickable(onClick = onPanic),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("PANIC", color = palette.danger, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1)
                     }
+                    Spacer(Modifier.height(3.dp))
                     ConsoleKnob(
                         label = "GERAL",
                         value = masterVolume,
@@ -3326,57 +3374,6 @@ fun TMTeclasStageScreen(
                         valueText = "${(masterVolume * 100).roundToInt()}%",
                         onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
                     )
-                    OledModeCycleButton(
-                        label = "MODO • $stageFocusMode",
-                        accent = palette.accentPrimary,
-                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 20.dp else 22.dp),
-                        onClick = {
-                            stageFocusMode = when (stageFocusMode) {
-                                "NORMAL" -> "PIANO"
-                                "PIANO" -> "CANAIS"
-                                else -> "NORMAL"
-                            }
-                        }
-                    )
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 18.dp else 21.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (layerModeEnabled) palette.accentActive.copy(alpha = 0.24f) else palette.surface)
-                            .border(1.dp, if (layerModeEnabled) palette.accentActive else palette.border, RoundedCornerShape(6.dp))
-                            .clickable(onClick = onToggleLayerMode),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "CAMADAS",
-                            color = if (layerModeEnabled) palette.accentActive else palette.textSecondary,
-                            fontSize = 7.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                    Box(
-                        modifier = Modifier.width(40.dp).height(24.dp).clip(RoundedCornerShape(6.dp))
-                            .background(if (showMenuBar) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
-                            .border(1.dp, if (showMenuBar) palette.accentPrimary else palette.border, RoundedCornerShape(6.dp))
-                            .clickable { showMenuBar = !showMenuBar },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Home, contentDescription = "Abrir menu Home",
-                            tint = if (showMenuBar) palette.accentPrimary else palette.textPrimary, modifier = Modifier.size(16.dp))
-                    }
-                    Box(
-                        modifier = Modifier.width(40.dp).height(28.dp).clip(RoundedCornerShape(6.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
-                            .clickable { showSecondKeyboard = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Icon(Icons.Default.MusicNote, contentDescription = "Abrir Segundo Teclado", tint = palette.accentPrimary, modifier = Modifier.size(12.dp))
-                            Text("2º", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
                 }
             }
             }
