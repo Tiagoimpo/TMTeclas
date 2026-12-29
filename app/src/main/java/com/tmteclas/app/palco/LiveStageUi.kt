@@ -196,6 +196,46 @@ private fun ChannelToneOledPicker(
 
 private enum class SoundModuleFocus { NORMAL, KEYBOARD, CHANNELS }
 
+@Composable
+private fun OledModeCycleButton(
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFF102A35), Color(0xFF07131B), Color(0xFF101827))
+                )
+            )
+            .border(1.dp, accent.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                Modifier.size(5.dp).clip(CircleShape).background(accent)
+            )
+            Text(
+                label,
+                color = accent,
+                fontSize = 7.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                softWrap = false
+            )
+            Text("↻", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
 private enum class KeyFormat(val label: String) {
     CLASSIC("CLÁSSICO"),
     ROUNDED("ARREDONDADO"),
@@ -2345,13 +2385,22 @@ private fun ModulesAndFadersScreen(
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onTapTempo).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("TAP", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onDismiss).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("HOME", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable(onClick = onOpenFx).padding(horizontal = 7.dp, vertical = 7.dp)) { Text("CONFIG", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    listOf(SoundModuleFocus.NORMAL to "NORMAL", SoundModuleFocus.KEYBOARD to "TECLADO", SoundModuleFocus.CHANNELS to "CANAIS").forEach { (mode, label) ->
-                        Box(Modifier.clip(RoundedCornerShape(4.dp)).background(if (focusMode == mode) accent else raised).clickable { focusMode = mode }.padding(horizontal = 5.dp, vertical = 7.dp)) {
-                            Text(label, color = if (focusMode == mode) Color.Black else Color.White, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                val focusLabel = when (focusMode) {
+                    SoundModuleFocus.NORMAL -> "NORMAL"
+                    SoundModuleFocus.KEYBOARD -> "PIANO"
+                    SoundModuleFocus.CHANNELS -> "CANAIS"
+                }
+                OledModeCycleButton(
+                    label = "MODO • $focusLabel",
+                    accent = accent,
+                    onClick = {
+                        focusMode = when (focusMode) {
+                            SoundModuleFocus.NORMAL -> SoundModuleFocus.KEYBOARD
+                            SoundModuleFocus.KEYBOARD -> SoundModuleFocus.CHANNELS
+                            SoundModuleFocus.CHANNELS -> SoundModuleFocus.NORMAL
                         }
                     }
-                }
+                )
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(panel).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("SCENE", color = muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
@@ -3029,26 +3078,18 @@ fun TMTeclasStageScreen(
                         valueText = "${(masterVolume * 100).roundToInt()}%",
                         onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
                     )
-                    listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
-                        val selected = stageFocusMode == mode
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(if (isLandscape) 17.dp else 20.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (selected) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
-                                .border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(6.dp))
-                                .clickable { stageFocusMode = mode },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                mode,
-                                color = if (selected) palette.accentPrimary else palette.textSecondary,
-                                fontSize = 7.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                    OledModeCycleButton(
+                        label = "MODO • $stageFocusMode",
+                        accent = palette.accentPrimary,
+                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 20.dp else 22.dp),
+                        onClick = {
+                            stageFocusMode = when (stageFocusMode) {
+                                "NORMAL" -> "PIANO"
+                                "PIANO" -> "CANAIS"
+                                else -> "NORMAL"
+                            }
                         }
-                    }
+                    )
                     Box(
                         modifier = Modifier.fillMaxWidth().height(if (isLandscape) 18.dp else 21.dp)
                             .clip(RoundedCornerShape(6.dp))
