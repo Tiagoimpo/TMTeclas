@@ -59,7 +59,7 @@ object AppTabRegistry {
         AppTabRecord("home_keyboard", "TECLADO PRINCIPAL", "Teclado musical principal", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
         AppTabRecord("home_second_keyboard", "SEGUNDO TECLADO", "Acesso e execução do segundo teclado / canal 09", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
         AppTabRecord("home_arranger", "ARRANJADOR PRINCIPAL", "ArrangerStudioDialog", "app/src/main/java/com/tmteclas/app/arranger/ArrangerStudio.kt", kind = "TELA INICIAL"),
-        AppTabRecord("menu_modules", "MÓDULOS", "ModulesAndFadersScreen", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
+        AppTabRecord("menu_modules", "MÓDULO DE SOM • MÓDULOS", "ModulesAndFadersScreen (ocultação visual; funções preservadas no PALCO)", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", removable = true, core = false),
         AppTabRecord("menu_stage", "PALCO", "TMTeclasStageScreen / tela principal", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
         AppTabRecord("menu_tones", "TIMBRES", "TM CONFIG → TIMBRES / OledToneGallery", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
         AppTabRecord("menu_midi", "MIDI", "TM CONFIG → MIDI", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
@@ -103,19 +103,21 @@ object AppTabRegistry {
 
     fun loadHidden(context: Context): Set<String> {
         val file = File(context.filesDir, CONFIG_FILE)
-        if (!file.isFile) return emptySet()
+        val allowed = entries.filter { it.removable && !it.core }.map { it.id }.toSet()
+        if (!file.isFile) return setOf("menu_modules")
         return runCatching {
             val json = JSONObject(file.readText(Charsets.UTF_8))
             val array = json.optJSONArray("hidden") ?: JSONArray()
-            buildSet { for (i in 0 until array.length()) add(array.optString(i)) }
-                .intersect(entries.filter { it.removable && !it.core }.map { it.id }.toSet())
-        }.getOrDefault(emptySet())
+            val stored = buildSet { for (i in 0 until array.length()) add(array.optString(i)) }
+            // Migração única: instalações com configuração v1 passam a ocultar MÓDULOS.
+            (if (json.optInt("version", 1) < 2) stored + "menu_modules" else stored).intersect(allowed)
+        }.getOrDefault(setOf("menu_modules"))
     }
 
     fun saveHidden(context: Context, hidden: Set<String>) {
         val allowed = entries.filter { it.removable && !it.core }.map { it.id }.toSet()
         val safeHidden = hidden.intersect(allowed)
-        val json = JSONObject().put("version", 1).put("hidden", JSONArray(safeHidden.sorted()))
+        val json = JSONObject().put("version", 2).put("hidden", JSONArray(safeHidden.sorted()))
         val target = File(context.filesDir, CONFIG_FILE)
         val atomic = AtomicFile(target)
         var stream: java.io.FileOutputStream? = null
@@ -131,7 +133,8 @@ object AppTabRegistry {
     }
 
     fun restoreDefaults(context: Context) {
-        AtomicFile(File(context.filesDir, CONFIG_FILE)).delete()
+        // v2 + lista vazia significa reativação explícita de todos os atalhos.
+        saveHidden(context, emptySet())
     }
 
     fun report(context: Context): String {
