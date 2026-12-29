@@ -152,7 +152,8 @@ private enum class ConfigSection(val label: String) {
     TIMBRES("TIMBRES"),
     AUDIO("ÁUDIO"),
     MIDI("MIDI"),
-    GERAL("GERAL")
+    GERAL("GERAL"),
+    ABAS("ABAS")
 }
 
 
@@ -2094,6 +2095,9 @@ private fun TmTimbresConfigSheet(
                         }
                     }
                 }
+                ConfigSection.ABAS -> {
+                    TabsManagerPanel(palette = palette)
+                }
             }
         }
     }
@@ -2138,12 +2142,14 @@ private fun HomeMenuDialog(
     var showThemeOptions by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val context = LocalContext.current
+    val hiddenTabIds = remember(context) { AppTabRegistry.loadHidden(context) }
     val menuItems = listOf(
         "MÓDULOS", "PALCO", "TIMBRES",
         "MIDI", "FADERS", "2º TECLADO",
         "VS", "CIFRAS", "ARRANJADOR",
         "PANIC", "AJUSTES", "ATUALIZAR APP"
-    )
+    ).filter { label -> AppTabRegistry.menuEntryId(label)?.let { it !in hiddenTabIds } ?: true }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)

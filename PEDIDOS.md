@@ -2308,3 +2308,19 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - A ação de apagar deve limpar somente o timbre do canal escolhido, com confirmação antes de apagar; não excluir arquivos compartilhados nem afetar outros canais que usam o mesmo SoundFont.
 - Preservar áudio/MIDI, índices fixos dos canais, segundo teclado (canal 09), cenas, favoritos, recentes e demais metadados da biblioteca.
 - Estado: pedido registrado; implementação e build ainda não validados. Teste físico pendente.
+
+## Pedido 083 — Inventário e gerenciador seguro de abas/rotas (29/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Registro de menus e seções TM CONFIG | 🟡 Implementado no código | Registro central com nome, ID, destino, arquivo de origem, tipo, visibilidade e proteção. |
+| Inventário de funções principais | 🟡 Protegidas | Oboe/TinySoundFont, MIDI/Launchkey MK4, CC64, PANIC, VS, Galeria OLED e TM CONFIG aparecem como funções fixas; gravação/vídeo permanece intocada. |
+| Ocultar atalhos extras com confirmação | 🟡 Implementado no código | Somente FADERS e CIFRAS são ocultáveis do menu; serviços, callbacks e módulos não são apagados. |
+| Persistência e restauração | 🟡 Implementado no código | `filesDir/tabs_config.json`, AtomicFile, filtro de IDs permitidos e restauração dos padrões. |
+| Relatório técnico | 🟡 Implementado no código | Copia inventário, origem, destino, status e proteção para a área de transferência. |
+| Build Android / GitHub Actions | ⬜ Aguardando | Validar workflow do commit final e registrar run_id. |
+| Teste físico | ⬜ Pendente | Testar ocultar/restaurar atalhos, abrir rotas antigas, copiar relatório e confirmar que áudio, MIDI, CC64, PANIC, VS, gravação/vídeo e galeria continuam acessíveis. |
+
+**Arquivos previstos:** `app/src/main/java/com/tmteclas/app/TabRegistry.kt`, `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `PEDIDOS.md`.
+
+**Limite seguro:** a configuração altera somente a exibição dos atalhos de menu. Nenhuma classe de motor, serviço, callback ou módulo funcional é excluída.
