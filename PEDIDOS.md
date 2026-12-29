@@ -2074,3 +2074,19 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `PEDIDOS.md`.
 
 **Observação:** o acesso ao timbre continua pelo fluxo de biblioteca já existente; a tela OLED expandida não deve mais abrir ao tocar no cartão do canal. O menu geral FADERS permanece separado por ser uma ferramenta distinta, não o OLED do canal.
+
+## Pedido 069 — Seletor OLED visual de timbres em todos os canais (28/12/2026)
+
+| Item | Status | Evidência / critério |
+|---|---|---|
+| Abrir seletor OLED ao tocar no nome/timbre de cada CH 1–CH 8 no palco | 🟡 Implementação enviada | O toque seleciona o canal e abre o seletor OLED dedicado, sem encaminhar para a tela geral TIMBRES. |
+| Criar apresentação visual de instrumento e timbre atual | 🟡 Implementação enviada | Painel OLED com cabeçalho TM SOUND, identificação do canal, ilustração por família de instrumento, nome do timbre atual e biblioteca em cartões visuais. A arte usa glifos/ilustrações locais; não depende de rede. |
+| Permitir escolher preset para o canal aberto | 🟡 Implementação enviada | Cada item da biblioteca mantém o callback existente `onSelectToneForSlot(slot, tone)`; a escolha fecha o seletor e atualiza somente o canal correspondente. |
+| Aplicar o mesmo seletor na tela MÓDULOS | 🟡 Implementação enviada | O seletor simples anterior foi substituído pelo mesmo componente OLED, mantendo a seleção individual por PART. |
+| Preservar motor de áudio, estado e MIDI | 🟡 Preservado no caminho de UI | A mudança altera apenas apresentação e ponto de entrada do seletor; usa o callback existente. Confirmar troca de preset e áudio real no aparelho. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Teste físico | ⬜ Pendente | Testar abertura e seleção nos oito canais, conferir artwork, rolagem da biblioteca, retorno ao palco e áudio após trocar timbres. |
+
+**Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e este `PEDIDOS.md`.
+
+**Limite conhecido:** as imagens são ilustrações locais por família de instrumento (sem download de fotos individuais). O seletor mantém o filtro SF2 que já existia no fluxo de escolha dos MÓDULOS; não amplia formatos nem altera suporte do motor.
