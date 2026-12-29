@@ -2161,3 +2161,25 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 
 **Registro de validação (29/12/2026):** a execução #1054 falhou durante `Build Debug APK`. O log apontou uma abertura duplicada de bloco (`) {{`) na grade `LazyVerticalGrid` em `LiveStageUi.kt:1615`, gerando erros de parser em cascata e referências não resolvidas. Correção enviada no commit `2ff53efb72e20a9b95f2f746340ed158bd1a40ba` (substituição por `) {`). Aguardar nova execução do GitHub Actions; não marcar build como concluído até resultado verde. Teste físico continua pendente.
+
+
+## Pedido 075 — Galeria única de timbres OLED em todo o app (29/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Componente compartilhado de galeria OLED | 🟡 Implementado no código | Novo componente `OledToneGallery.kt`; grade adaptável e cards OLED com SF2/WAV, favorito, glifo, nome, BANK/PRESET, categoria, arquivo/pacote e ação Atribuir. |
+| TM CONFIG → TIMBRES e seleção nos OLEDs CH 1–CH 8 | 🟡 Encaminhados à galeria única | TM CONFIG abre a galeria em tela cheia; seletor dos canais reutiliza o mesmo componente e mantém o índice do canal de origem. |
+| Módulo de Som e Segundo Teclado | 🟡 Encaminhados à galeria única | Removida a lista SF2 própria do Segundo Teclado; seletor de timbres do Módulo reutiliza o seletor comum. |
+| Arranjador | 🟡 Encaminhado à galeria única | A escolha de SF2 da pista abre a galeria comum e devolve o preset à pista solicitante. |
+| Barra superior compacta, chips, busca e grade sem rodapé | 🟡 Implementado no componente | Cabeçalho compacto, abas TODOS/CATEGORIAS, importação SF2/WAV e pasta, busca, chips horizontais e grade sem painel inferior de diagnóstico. |
+| Auto-classificação e override manual por preset | 🟡 Implementado parcialmente | Classificação considera nome, banco e programa; B0/P4 vai para FX e B0/P6 para Pads. Toque no rótulo de categoria percorre categorias e salva override/favoritos/recentes no registro de metadados de `filesDir/soundfont_library.json`. Revisar a taxonomia com bancos reais. |
+| Troca real de preset TinySoundFont sem fallback silencioso | 🟡 Fluxo existente preservado | O callback `applyToneToSlot` carrega o arquivo e envia bank/program reais ao Oboe/TinySoundFont; exige confirmação de estado do motor e mantém o timbre anterior se falhar. |
+| Não duplicar SF2/WAV no disco | 🟡 Preservado | Importador existente mantém deduplicação por SHA-256; classificação e favoritos operam sobre metadados por preset, sem copiar arquivos de áudio. |
+| Build Android no GitHub Actions | ⬜ Aguardando | Aguardar conclusão do workflow acionado pelos commits desta alteração; registrar run_id e validar todos os jobs. |
+| Teste físico | ⬜ Pendente | Conferir a galeria nos quatro caminhos, orientação retrato/paisagem, favoritos/recentes/overrides e troca real de presets em canais e pista do Arranjador. |
+
+**Arquivos alterados:**
+- `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt` (novo)
+- `app/src/main/java/com/tmteclas/app/timbres/SoundBankLoader.kt`
+- `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`
+- `PEDIDOS.md`
