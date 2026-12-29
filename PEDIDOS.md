@@ -2200,3 +2200,20 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Arquivos alterados neste pedido:**
 - `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`
 - `PEDIDOS.md`
+
+
+
+## Pedido 077 — PAN por botão compacto de três posições (29/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Substituir o knob/slider de PAN no mixer | 🟡 Implementado no código | Controle substituído por botão compacto que alterna CENTRO → ESQUERDA → DIREITA → CENTRO. |
+| Substituir o knob de PAN nos canais do PALCO | 🟡 Implementado no código | Cada canal mostra ● CENTRO, ◀ ESQ ou DIR ▶; um toque avança para a próxima posição. |
+| Manter volume e demais controles | 🟡 Preservado | Knobs de VOL, MUTE, SOLO, FX e demais funções não foram alterados. |
+| Posição padrão | 🟡 Validar | O botão representa valores centralizados como CENTRO; confirmar no aparelho que os canais iniciam em 0 (centro) e que a posição salva é respeitada. |
+| Build Android / GitHub Actions | ⬜ Aguardando | Validar a compilação do commit deste pedido. |
+| Teste físico | ⬜ Pendente | Testar os três estados em cada canal e no mixer, inclusive toque repetido e persistência da posição. |
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+**Ciclo do botão:** CENTRO → ESQUERDA → DIREITA → CENTRO.
