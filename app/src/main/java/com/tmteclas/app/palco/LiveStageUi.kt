@@ -3033,9 +3033,9 @@ fun TMTeclasStageScreen(
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.surfaceElevated)
                         .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(10.dp))
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                        .padding(vertical = 4.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                 ) {
                     Text("MASTER", color = palette.accentPrimary, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                     ConsoleKnob(
@@ -3044,14 +3044,14 @@ fun TMTeclasStageScreen(
                         onValueChange = onChangeMasterVolume,
                         accentColor = palette.accentPrimary,
                         palette = palette,
-                        size = if (isLandscape) 48.dp else 42.dp,
+                        size = if (isLandscape) 38.dp else 36.dp,
                         valueText = "${(masterVolume * 100).roundToInt()}%",
                         onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
                     )
                     listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
                         val selected = stageFocusMode == mode
                         Box(
-                            modifier = Modifier.fillMaxWidth().height(20.dp)
+                            modifier = Modifier.fillMaxWidth().height(if (isLandscape) 17.dp else 20.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (selected) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
                                 .border(1.dp, if (selected) palette.accentPrimary else palette.border, RoundedCornerShape(6.dp))
@@ -3069,7 +3069,7 @@ fun TMTeclasStageScreen(
                         }
                     }
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(21.dp)
+                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 18.dp else 21.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(if (layerModeEnabled) palette.accentActive.copy(alpha = 0.24f) else palette.surface)
                             .border(1.dp, if (layerModeEnabled) palette.accentActive else palette.border, RoundedCornerShape(6.dp))
@@ -3086,7 +3086,7 @@ fun TMTeclasStageScreen(
                         )
                     }
                     Box(
-                        modifier = Modifier.width(40.dp).height(28.dp).clip(RoundedCornerShape(6.dp))
+                        modifier = Modifier.width(40.dp).height(24.dp).clip(RoundedCornerShape(6.dp))
                             .background(if (showMenuBar) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
                             .border(1.dp, if (showMenuBar) palette.accentPrimary else palette.border, RoundedCornerShape(6.dp))
                             .clickable { showMenuBar = !showMenuBar },
