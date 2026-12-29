@@ -106,6 +106,10 @@ object AudioBridge {
     external fun nativeGetMainPartsSoundFontActiveVoiceCount(): Int
     external fun nativeSetMasterVolume(volume: Float)
     external fun nativeSetOutputDevice(deviceId: Int): Boolean
+    external fun nativeSetBufferBursts(bursts: Int)
+    external fun nativeGetBufferBursts(): Int
+    external fun nativeSetMaxVoices(voices: Int)
+    external fun nativeGetMaxVoices(): Int
     external fun nativeGetSampleRate(): Int
     external fun nativeGetBufferSizeInFrames(): Int
     external fun nativeGetSharingMode(): Int
@@ -198,19 +202,61 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(audioOutputPrefs.getString("selected_output_key", "system-default") ?: "system-default")
                 }
                 var audioRouteStatus by remember { mutableStateOf("Preparando saída de áudio...") }
+                var audioRouteApplying by remember { mutableStateOf(false) }
+                var audioBufferBursts by remember(audioOutputPrefs) {
+                    mutableIntStateOf(audioOutputPrefs.getInt("buffer_bursts", 2).coerceIn(1, 8))
+                }
+                var audioMaxVoices by remember(audioOutputPrefs) {
+                    mutableIntStateOf(audioOutputPrefs.getInt("max_voices", 64).coerceIn(8, 64))
+                }
 
                 fun applyAudioOutput(option: AudioOutputOption) {
-                    val applied = runCatching { AudioBridge.nativeSetOutputDevice(option.id) }.getOrDefault(false)
-                    if (applied) {
-                        selectedAudioOutputKey = option.stableKey
-                        audioOutputPrefs.edit().putString("selected_output_key", option.stableKey).apply()
-                        audioRouteStatus = "Saída ativa: ${option.label}"
-                    } else {
-                        val fallback = AudioOutputOption(-1, "system-default", "Padrão do Android", 0)
-                        runCatching { AudioBridge.nativeSetOutputDevice(-1) }
-                        selectedAudioOutputKey = fallback.stableKey
-                        audioOutputPrefs.edit().putString("selected_output_key", fallback.stableKey).apply()
-                        audioRouteStatus = "Não foi possível abrir ${option.label}; usando a saída padrão."
+                    if (audioRouteApplying) return
+                    audioRouteApplying = true
+                    audioRouteStatus = "Conectando: ${option.label}..."
+                    scope.launch {
+                        val applied = withContext(Dispatchers.IO) {
+                            runCatching { AudioBridge.nativeSetOutputDevice(option.id) }.getOrDefault(false)
+                        }
+                        if (applied) {
+                            selectedAudioOutputKey = option.stableKey
+                            audioOutputPrefs.edit().putString("selected_output_key", option.stableKey).apply()
+                            audioRouteStatus = "Saída ativa: ${option.label}"
+                        } else {
+                            val fallback = AudioOutputOption(-1, "system-default", "Padrão do Android", 0)
+                            val fallbackApplied = withContext(Dispatchers.IO) {
+                                runCatching { AudioBridge.nativeSetOutputDevice(-1) }.getOrDefault(false)
+                            }
+                            selectedAudioOutputKey = if (fallbackApplied) fallback.stableKey else ""
+                            if (fallbackApplied) audioOutputPrefs.edit().putString("selected_output_key", fallback.stableKey).apply()
+                            audioRouteStatus = if (fallbackApplied)
+                                "Não foi possível abrir ${option.label}; usando a saída padrão."
+                            else "Falha ao abrir a saída de áudio. Verifique a conexão."
+                        }
+                        audioRouteApplying = false
+                    }
+                }
+
+                fun updateAudioBufferBursts(value: Int) {
+                    val safe = value.coerceIn(1, 8)
+                    audioBufferBursts = safe
+                    audioOutputPrefs.edit().putInt("buffer_bursts", safe).apply()
+                    scope.launch(Dispatchers.IO) { runCatching { AudioBridge.nativeSetBufferBursts(safe) } }
+                }
+
+                fun updateAudioMaxVoices(value: Int) {
+                    val safe = value.coerceIn(8, 64)
+                    audioMaxVoices = safe
+                    audioOutputPrefs.edit().putInt("max_voices", safe).apply()
+                    scope.launch(Dispatchers.IO) { runCatching { AudioBridge.nativeSetMaxVoices(safe) } }
+                }
+
+                LaunchedEffect(Unit) {
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            AudioBridge.nativeSetBufferBursts(audioBufferBursts)
+                            AudioBridge.nativeSetMaxVoices(audioMaxVoices)
+                        }
                     }
                 }
 
