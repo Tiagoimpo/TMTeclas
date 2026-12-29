@@ -152,19 +152,19 @@ fun OledToneGallery(
                     Box(Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0xFF3B2862)).clickable(onClick = onImportFolder).padding(horizontal = 7.dp, vertical = 6.dp)) {
                         Text("+PASTA", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
+                    Row(Modifier.weight(1.15f).clip(RoundedCornerShape(5.dp)).background(Color(0xFF101A25)).padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("⌕", color = Color(0xFF67E8F9), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(3.dp))
+                        BasicTextField(value = query, onValueChange = { query = it }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 8.sp),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
+                            decorationBox = { inner -> Box { if (query.isBlank()) Text("BUSCAR", color = Color(0xFF64798A), fontSize = 8.sp); inner() } },
+                            modifier = Modifier.weight(1f))
+                        if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 13.sp)
+                    }
                     Box(Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0xFF263442)).clickable(onClick = onDismiss).padding(horizontal = 7.dp, vertical = 6.dp)) {
                         Text("FECHAR", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                     }
-                }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF101A25)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("⌕", color = Color(0xFF67E8F9), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(5.dp))
-                    BasicTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
-                        decorationBox = { inner -> Box { if (query.isBlank()) Text("BUSCAR TIMBRE, BANCO, PRESET OU ARQUIVO", color = Color(0xFF64798A), fontSize = 9.sp); inner() } },
-                        modifier = Modifier.weight(1f))
-                    if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 15.sp)
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (listOf("Todos") + galleryCategories).forEach { label ->
