@@ -1003,7 +1003,7 @@ private fun SecondIndependentKeyboardModal(
                         )
                     )
                     .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
-                    .then(if (isLandscape) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                    .verticalScroll(rememberScrollState())
                     .padding(if (isLandscape) 6.dp else 10.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 7.dp)
             ) {
@@ -2512,9 +2512,10 @@ private fun ModulesAndFadersScreen(
                                             .background(Color(0xFF18313A))
                                             .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(4.dp))
                                             .clickable {
+                                                // Ciclo fixo de três posições: CENTRO → ESQUERDA → DIREITA → CENTRO.
                                                 val nextPan = when {
-                                                    layer.pan > 0.5f -> 0f
-                                                    layer.pan < -0.5f -> 1f
+                                                    layer.pan <= -0.5f -> 1f
+                                                    layer.pan >= 0.5f -> 0f
                                                     else -> -1f
                                                 }
                                                 onChangeSlotPan(layer.index, nextPan)
