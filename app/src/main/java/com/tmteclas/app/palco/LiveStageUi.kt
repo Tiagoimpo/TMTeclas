@@ -1023,41 +1023,25 @@ private fun SecondIndependentKeyboardModal(
                         Text("$selectedToneName [$selectedToneFormat]", color = palette.textPrimary,
                             fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(8.dp))
-                        .background(palette.accentPrimary)
-                        .clickable { showTonePicker = !showTonePicker }
-                        .padding(horizontal = 11.dp, vertical = 9.dp)) {
-                        Text(if (showTonePicker) "Fechar Timbre" else "Abrir Timbre",
-                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1)
+                    Box(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF123746), Color(0xFF07131C))))
+                            .border(1.dp, Color(0xFF22D3EE), RoundedCornerShape(8.dp))
+                            .clickable { showTonePicker = true }
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF22D3EE)))
+                            Text("BIBLIOTECA OLED", color = Color(0xFF67E8F9),
+                                fontWeight = FontWeight.Black, fontSize = 9.sp, maxLines = 1, softWrap = false)
+                        }
                     }
                     IconButton(modifier = Modifier.size(34.dp).expandOnPress(), onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "Fechar Segundo Teclado", tint = palette.textPrimary)
                     }
                 }
 
-                if (showTonePicker) {
-                    OledToneGallery(
-                        slot = 8,
-                        toneLibrary = toneLibrary,
-                        currentTone = null,
-                        onImportSingleFile = onImportSingleFile,
-                        onImportFolder = onImportFolder,
-                        onDismiss = { showTonePicker = false },
-                        onAssign = { tone ->
-                            selectedToneName = tone.displayName
-                            selectedToneFormat = tone.format
-                            secondKeyboardPrefs.edit()
-                                .putString("tone_path", tone.internalPath)
-                                .putString("tone_name", tone.displayName)
-                                .putString("tone_format", tone.format)
-                                .putInt("tone_bank", tone.bank)
-                                .putInt("tone_program", tone.program)
-                                .apply()
-                            onSelectIndependentTone(tone)
-                            showTonePicker = false
-                        }
-                    )
-                }
+
 
                 Card(
                     colors = CardDefaults.cardColors(containerColor = palette.surface.copy(alpha = 0.94f)),
@@ -1234,7 +1218,33 @@ private fun SecondIndependentKeyboardModal(
                 }
             }
         }
+   
+    // A galeria é um Dialog independente, irmão do modal do Segundo Teclado.
+    // Evita empilhar Dialogs e conflitos de janela/medidas ao abrir a biblioteca.
+    if (showTonePicker) {
+        OledToneGallery(
+            slot = 8,
+            toneLibrary = toneLibrary,
+            currentTone = null,
+            onImportSingleFile = onImportSingleFile,
+            onImportFolder = onImportFolder,
+            onDismiss = { showTonePicker = false },
+            onAssign = { tone ->
+                selectedToneName = tone.displayName
+                selectedToneFormat = tone.format
+                secondKeyboardPrefs.edit()
+                    .putString("tone_path", tone.internalPath)
+                    .putString("tone_name", tone.displayName)
+                    .putString("tone_format", tone.format)
+                    .putInt("tone_bank", tone.bank)
+                    .putInt("tone_program", tone.program)
+                    .apply()
+                onSelectIndependentTone(tone)
+                showTonePicker = false
+            }
+        )
     }
+ }
 }
 
 @Composable
