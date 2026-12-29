@@ -7,6 +7,7 @@ import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.os.Build
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -2348,6 +2349,8 @@ private fun ModulesAndFadersScreen(
                 val compact = maxWidth < 720.dp
                 val focusKeyboard = focusMode == SoundModuleFocus.KEYBOARD
                 val focusColumns = focusMode == SoundModuleFocus.CHANNELS
+                val targetKeyboardHeight = when { focusKeyboard -> (maxHeight * 0.62f).coerceAtLeast(120.dp); focusColumns -> 34.dp; else -> if (isLandscape) 92.dp else 112.dp }
+                val keyboardHeight by animateDpAsState(targetValue = targetKeyboardHeight, label = "sound-module-focus-keyboard")
                 Row(Modifier.fillMaxSize().animateContentSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.width(if (focusKeyboard) 42.dp else if (focusColumns) 52.dp else if (compact) 62.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         if (!focusKeyboard) Text("SUPER KNOB", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
@@ -2357,7 +2360,7 @@ private fun ModulesAndFadersScreen(
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CustomizablePianoKeyboard(
                             onNoteOn = onTriggerQuickPad, onNoteOff = onReleaseQuickPad,
-                            height = when { focusKeyboard -> (maxHeight * 0.62f).coerceAtLeast(120.dp); focusColumns -> 34.dp; else -> if (isLandscape) 92.dp else 112.dp }, startNote = 48, whiteKeyCount = if (focusKeyboard) 24 else 14,
+                            height = keyboardHeight, startNote = 48, whiteKeyCount = if (focusKeyboard) 24 else 14,
                             keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
                         )
                         Row(Modifier.fillMaxWidth().then(if (focusKeyboard) Modifier.height(76.dp) else Modifier.weight(1f)).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
