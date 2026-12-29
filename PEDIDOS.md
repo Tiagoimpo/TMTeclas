@@ -2331,3 +2331,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 
 
 **Atualização de 29/12/2026 — fluxo de desativação antes de exclusão:** o usuário confirmou que deseja testar as duplicidades ocultadas temporariamente antes de decidir qualquer remoção definitiva. A exclusão está bloqueada até autorização expressa após o teste físico. Foram adicionados registros fixos para tela inicial, canais CH1–CH8, teclado principal, segundo teclado e Arranjador.
+
+
+## Auditoria de continuidade — 29/12/2026 (run 1116)
+
+- Branch: `melhorias/audio-midi-completo`.
+- HEAD auditado: `0f309e92cbdc982d37197250dbf0e4013c37dafb` — “Torna a limpeza de abas temporária e reversível”.
+- GitHub Actions: run **52542322812** (#1116), conclusão **success**. Job `build` e etapas de compilação, publicação e upload do APK concluídas com sucesso.
+- Pedido 083: inventário/gerenciador de abas e ocultação temporária compilados. Somente FADERS e CIFRAS são candidatos à ocultação; registros de tela inicial, CH1–CH8, teclado principal, segundo teclado, Arranjador, Oboe/TinySoundFont, MIDI/CC64, PANIC, VS, Galeria OLED e TM CONFIG permanecem protegidos.
+- Persistência de abas usa `filesDir/tabs_config.json`, gravação atômica e whitelist de IDs removíveis. A interface aplica a alteração após confirmação e oferece restauração dos padrões.
+- Nenhuma exclusão permanente foi realizada. O teste físico de ocultar/reativar FADERS/CIFRAS e conferir todos os fluxos protegidos permanece pendente do usuário.
+- Pedidos 081 e 082 também estão presentes no código que compôs o run 1116; o build comprova compilação, não o comportamento físico nem a experiência visual.
+- Pedido 025 (volume zero = OFF; acima de zero = ON) permanece sujeito à validação física de cada destino, mesmo com builds posteriores verdes.
+
+**Próxima etapa dependente do aparelho:** testar o gerenciador com FADERS/CIFRAS ocultados e restaurados; confirmar acesso à tela inicial, CH1–CH8, teclado principal, segundo teclado, Arranjador, áudio, MIDI, sustain/CC64, PANIC, VS, gravação/vídeo e Galeria OLED. Só após esse teste e autorização expressa considerar qualquer exclusão definitiva.
