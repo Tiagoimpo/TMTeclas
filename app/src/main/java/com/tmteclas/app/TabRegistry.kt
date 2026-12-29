@@ -65,7 +65,7 @@ object AppTabRegistry {
         AppTabRecord("menu_midi", "MIDI", "TM CONFIG → MIDI", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
         AppTabRecord("menu_faders", "FADERS", "MirroredFadersFullScreenModal", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", removable = true, core = false),
         AppTabRecord("menu_second_keyboard", "2º TECLADO", "SecondIndependentKeyboardModal • canal de áudio 09", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
-        AppTabRecord("menu_vs", "VS", "ExclusiveVsFullScreenModal", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt"),
+        AppTabRecord("menu_vs", "VS", "ExclusiveVsFullScreenModal (atalho ocultável; função preservada)", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", removable = true, core = false),
         AppTabRecord("menu_chords", "CIFRAS", "ChordSheetOverlay", "app/src/main/java/com/tmteclas/app/cifras/ChordSheetOverlay.kt", removable = true, core = false),
         AppTabRecord("menu_arranger", "ARRANJADOR", "ArrangerStudioDialog", "app/src/main/java/com/tmteclas/app/arranger/ArrangerStudio.kt"),
         AppTabRecord("menu_panic", "PANIC", "onPanic → liberação de notas", "app/src/main/java/com/tmteclas/app/MainActivity.kt"),
@@ -104,20 +104,22 @@ object AppTabRegistry {
     fun loadHidden(context: Context): Set<String> {
         val file = File(context.filesDir, CONFIG_FILE)
         val allowed = entries.filter { it.removable && !it.core }.map { it.id }.toSet()
-        if (!file.isFile) return setOf("menu_modules")
+        if (!file.isFile) return setOf("menu_modules", "menu_vs", "menu_chords")
         return runCatching {
             val json = JSONObject(file.readText(Charsets.UTF_8))
             val array = json.optJSONArray("hidden") ?: JSONArray()
             val stored = buildSet { for (i in 0 until array.length()) add(array.optString(i)) }
-            // Migração única: instalações com configuração v1 passam a ocultar MÓDULOS.
-            (if (json.optInt("version", 1) < 2) stored + "menu_modules" else stored).intersect(allowed)
+            // Migração: v1 oculta MÓDULOS; v2/v1 passam também a ocultar VS e CIFRAS.
+            val version = json.optInt("version", 1)
+            val migrated = if (version < 2) stored + "menu_modules" else stored
+            (if (version < 3) migrated + setOf("menu_vs", "menu_chords") else migrated).intersect(allowed)
         }.getOrDefault(setOf("menu_modules"))
     }
 
     fun saveHidden(context: Context, hidden: Set<String>) {
         val allowed = entries.filter { it.removable && !it.core }.map { it.id }.toSet()
         val safeHidden = hidden.intersect(allowed)
-        val json = JSONObject().put("version", 2).put("hidden", JSONArray(safeHidden.sorted()))
+        val json = JSONObject().put("version", 3).put("hidden", JSONArray(safeHidden.sorted()))
         val target = File(context.filesDir, CONFIG_FILE)
         val atomic = AtomicFile(target)
         var stream: java.io.FileOutputStream? = null
