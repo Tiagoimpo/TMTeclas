@@ -17,6 +17,7 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 014 | 27/12/2026 | Refatorar o modal PALCO OLED • CANAL X para hub radial com núcleo de instrumento central clicável, knobs Montage de VOLUME/PAN e ações compactas na base. | Em implementação — UI enviada; aguardando build verde e validação física. |
 | 023 | 27/12/2026 | Corrigir importação, validação, exibição e carregamento dos timbres SF2, impedindo sucesso falso quando o motor nativo rejeitar o arquivo. | Implementação enviada; build #842 verde para a versão anterior; novas correções do pedido 024 aguardam build e teste físico. |
 | 024 | 27/12/2026 | Fazer todos os caminhos de acesso à biblioteca de timbres funcionarem de forma consistente: biblioteca principal, seletor dos SLOTs, 2º teclado e pistas do Arranjador; impedir seleção de WAV/arquivos SF2 sem presets e validar restauração dos timbres salvos. | Correções enviadas; aguardando build verde desta revisão e validação física no Android. |
+| 025 | 29/12/2026 | Padronizar o liga/desliga automático em todos os controles de volume: volume zero desativa o canal e qualquer valor acima de zero reativa imediatamente, incluindo SLOTs, MIDI learn, 2º teclado e pistas do Arranjador. | Em implementação — regra aplicada nos callbacks de volume dos SLOTs e MIDI learn, no volume do 2º teclado e no slider/CC de volume do Arranjador; build e validação física pendentes. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -2252,3 +2253,14 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Ordem inicial de execução:** Biblioteca de Timbres → PALCO/Mixer → Módulos → Arranjador/Bateria → MIDI/Áudio → Efeitos/Gravação → Configurações e ferramentas.
 
 **Regra de validação:** cada etapa será registrada separadamente; só marcar build concluído após GitHub Actions verde e manter teste físico pendente até confirmação no aparelho.
+
+
+## Pedido 025 — ON/OFF automático pelo volume — 29/12/2026
+
+- Regra global: volume em zero (limiar técnico <= 0,001) significa OFF; qualquer volume acima desse limiar significa ON.
+- SLOTs 01–08: o ajuste de volume atualiza também `isEnabled` e chama `nativeSetLayerEnabled` antes de aplicar o ganho; vale também para mapeamento MIDI Learn de SLOT_VOL.
+- Segundo teclado: volume zero desativa o canal de áudio 09; volume acima de zero ativa e aplica o ganho.
+- Arranjador: slider de volume e CC7/CC11 recebidos atualizam volume e estado enabled juntos; CC80 continua sendo comando MIDI explícito de liga/desliga.
+- MASTER: volume zero mantém o master em silêncio e qualquer valor acima de zero restaura o nível normalmente; não existe estado enabled separado no motor master.
+- MUTE e SOLO permanecem controles independentes e preservados.
+- Estado: implementação enviada para revisão; build do GitHub Actions ainda não consultado nesta alteração. Não declarar concluído até build verde e teste físico.
