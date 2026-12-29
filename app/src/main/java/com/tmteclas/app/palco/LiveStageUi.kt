@@ -2878,7 +2878,11 @@ fun TMTeclasStageScreen(
                             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 4.dp)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().clickable { onSelectSlot(layer.index) },
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    onSelectSlot(layer.index)
+                                    activeConfigSection = ConfigSection.TIMBRES
+                                    tmTimbresExpanded = true
+                                },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
