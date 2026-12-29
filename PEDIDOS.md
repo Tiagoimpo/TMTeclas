@@ -2279,3 +2279,6 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 **Arquivos alterados:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`, `app/src/main/java/com/tmteclas/app/MainActivity.kt` e `PEDIDOS.md`.
 
 **Nota:** “remover canal” limpa o timbre atribuído ao canal, mantendo o slot/canal e seus controles; não renumera nem remove a estrutura fixa dos oito canais.
+
+
+**Correção de build (29/12/2026):** o primeiro build #1104 falhou por referência inexistente a `midiManager` dentro de `applyToneToSlot`. Removidas essas duas chamadas; a liberação específica continua sendo feita por `AudioBridge.nativeNoteOff(slotIndex, note)`, sem All Notes Off global e sem alteração de CC64. Commit corretivo: `da0b2c10a36cdbebd5b466110b1a39e603b95bfb`. Novo build acionado pelo push; aguardar resultado.
