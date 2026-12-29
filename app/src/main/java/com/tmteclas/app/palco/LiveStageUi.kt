@@ -944,6 +944,9 @@ private fun SecondIndependentKeyboardModal(
         }
     }
 
+    // Ao abrir a biblioteca, removemos temporariamente a janela do teclado.
+    // Assim nunca existem dois Dialogs competindo pela janela/foco do Android.
+    if (!showTonePicker) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1013,15 +1016,27 @@ private fun SecondIndependentKeyboardModal(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Box(Modifier.clip(RoundedCornerShape(5.dp))
-                            .background(palette.accentActive.copy(alpha = 0.18f))
-                            .padding(horizontal = 6.dp, vertical = 3.dp)) {
-                            Text("INDEPENDENTE (SEM MIDI)", color = palette.accentActive,
-                                fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1, softWrap = false)
+                    // Mini display OLED do timbre atualmente carregado.
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF07131C), Color(0xFF03070B))))
+                            .border(1.dp, Color(0xFF22D3EE).copy(alpha = 0.72f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(toneArtworkGlyph(selectedToneName), fontSize = 21.sp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFF22C55E)))
+                                Text("SEGUNDO TECLADO • SEM MIDI", color = Color(0xFF67E8F9),
+                                    fontWeight = FontWeight.Black, fontSize = 7.sp, maxLines = 1, softWrap = false)
+                            }
+                            Text(selectedToneName, color = Color.White, fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (selectedToneFormat == "INT") "TIMBRE INTERNO" else selectedToneFormat,
+                                color = Color(0xFF94A3B8), fontSize = 7.sp, maxLines = 1)
                         }
-                        Text("$selectedToneName [$selectedToneFormat]", color = palette.textPrimary,
-                            fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Box(
                         Modifier.clip(RoundedCornerShape(8.dp))
@@ -1056,7 +1071,7 @@ private fun SecondIndependentKeyboardModal(
                         Column(Modifier.weight(0.82f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             ConsoleKnob(label = "VOL", value = vol, accentColor = palette.accentPrimary,
-                                palette = palette, size = if (isLandscape) 28.dp else 34.dp, valueText = "${(vol * 100).roundToInt()}%",
+                                palette = palette, size = if (isLandscape) 34.dp else 42.dp, valueText = "${(vol * 100).roundToInt()}%",
                                 onValueChange = { vol = it },
                                 onLongPress = { onRequestMidiLearn("SECOND_KEYBOARD_VOL", 8) })
                         }
@@ -1220,7 +1235,11 @@ private fun SecondIndependentKeyboardModal(
         }
    
  }
-    // A galeria é um Dialog independente, irmão do modal do Segundo Teclado.
+    }
+
+    // A biblioteca ocupa a janela enquanto o teclado fica temporariamente oculto.
+    // Fechar ou selecionar um preset encerra a galeria e restaura o Segundo Teclado.
+    // A galeria é o mesmo componente oficial usado nos demais módulos.
     // Evita empilhar Dialogs e conflitos de janela/medidas ao abrir a biblioteca.
     if (showTonePicker) {
         OledToneGallery(
