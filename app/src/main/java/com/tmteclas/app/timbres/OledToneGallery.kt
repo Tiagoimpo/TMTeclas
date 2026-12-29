@@ -41,7 +41,7 @@ private fun galleryPresetKey(item: ImportedToneItem): String =
 
 private fun autoToneCategory(item: ImportedToneItem): String {
     val name = (item.displayName + " " + item.sourceName).lowercase()
-    if (item.bank == 128 || listOf("fx", "effect", "sfx", "noise", "sweep", "whoosh").any(name::contains)) return "FX"
+    if ((item.bank == 0 && item.program == 4) || item.bank == 128 || listOf("fx", "effect", "sfx", "noise", "sweep", "whoosh").any(name::contains)) return "FX"
     if (listOf("electric piano", "ep ", "rhodes", "wurli", "clav").any(name::contains) || (item.bank == 0 && item.program in 4..5)) return "EP"
     if (listOf("pad", "ambient", "atmosphere", "warmth", "soft layer").any(name::contains) || (item.bank == 0 && item.program == 6)) return "Pads"
     if (listOf("string", "violin", "cello", "orchestra", "ensemble").any(name::contains) || item.program in 40..51) return "Strings"
@@ -195,6 +195,13 @@ fun OledToneGallery(
                             Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(9.dp))
                                 .background(if (active) Color(0xFF102B35) else Color(0xFF0B141E))
                                 .border(if (active) 1.5.dp else 1.dp, if (active) Color(0xFF22D3EE) else Color(0xFF263E4D), RoundedCornerShape(9.dp))
+                                .clickable(enabled = supported && !active) {
+                                    onAssign(item)
+                                    recentIds.remove(key)
+                                    recentIds.add(0, key)
+                                    while (recentIds.size > 40) recentIds.removeAt(recentIds.lastIndex)
+                                    persist()
+                                }
                                 .padding(6.dp),
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
@@ -211,7 +218,16 @@ fun OledToneGallery(
                             }
                             Text(item.displayName, color = Color(0xFFF1F8FC), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 10.sp)
                             Text("BANK ${item.bank} • PRESET ${item.program}", color = Color(0xFF7DD3E8), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(cat.uppercase(), color = Color(0xFFB9A2F4), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(
+                                cat.uppercase(),
+                                Modifier.clickable {
+                                    val categories = galleryCategories.take(9)
+                                    val next = (categories.indexOf(cat).coerceAtLeast(-1) + 1) % categories.size
+                                    categoryOverrides[key] = categories[next]
+                                    persist()
+                                },
+                                color = Color(0xFFB9A2F4), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                            )
                             Text(item.sourceName.ifBlank { File(item.internalPath).name }, color = Color(0xFF8395A4), fontSize = 6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
                                 .background(if (active) Color(0xFF14523C) else if (supported) Color(0xFF12465B) else Color(0xFF3B2A20))
