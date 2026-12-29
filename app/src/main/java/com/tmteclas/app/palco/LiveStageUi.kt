@@ -991,8 +991,7 @@ private fun SecondIndependentKeyboardModal(
 
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.98f)
-                    .fillMaxHeight(0.96f)
+                    .fillMaxSize()
                     .align(Alignment.Center)
                     .clip(RoundedCornerShape(18.dp))
                     .background(
@@ -1003,8 +1002,8 @@ private fun SecondIndependentKeyboardModal(
                         )
                     )
                     .border(1.dp, palette.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
-                    .verticalScroll(rememberScrollState())
-                    .padding(if (isLandscape) 6.dp else 10.dp),
+                    .then(if (isLandscape) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                    .padding(if (isLandscape) 5.dp else 10.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 7.dp)
             ) {
                 Row(
@@ -1020,6 +1019,7 @@ private fun SecondIndependentKeyboardModal(
                     Row(
                         Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(Color(0xFF07131C), Color(0xFF03070B))))
+                            .clickable { showTonePicker = true }
                             .border(1.dp, Color(0xFF22D3EE).copy(alpha = 0.72f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1036,19 +1036,6 @@ private fun SecondIndependentKeyboardModal(
                                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(if (selectedToneFormat == "INT") "TIMBRE INTERNO" else selectedToneFormat,
                                 color = Color(0xFF94A3B8), fontSize = 7.sp, maxLines = 1)
-                        }
-                    }
-                    Box(
-                        Modifier.clip(RoundedCornerShape(8.dp))
-                            .background(Brush.linearGradient(listOf(Color(0xFF123746), Color(0xFF07131C))))
-                            .border(1.dp, Color(0xFF22D3EE), RoundedCornerShape(8.dp))
-                            .clickable { showTonePicker = true }
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF22D3EE)))
-                            Text("BIBLIOTECA OLED", color = Color(0xFF67E8F9),
-                                fontWeight = FontWeight.Black, fontSize = 9.sp, maxLines = 1, softWrap = false)
                         }
                     }
                     IconButton(modifier = Modifier.size(34.dp).expandOnPress(), onClick = onDismiss) {
@@ -1182,8 +1169,7 @@ private fun SecondIndependentKeyboardModal(
                                         }
                                     }
                                 }
-                                .fillMaxWidth(0.90f)
-                                .offset(x = keyboardOffsetX.dp, y = if (isLandscape) 0.dp else keyboardOffsetY.dp)
+                                .fillMaxWidth()
                         )
                     }
                 }
