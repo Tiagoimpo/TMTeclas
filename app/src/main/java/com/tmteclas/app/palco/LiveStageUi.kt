@@ -2859,7 +2859,7 @@ fun TMTeclasStageScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
         ) {
-            // Foco e modo de camadas foram movidos para o painel MASTER.
+            // Foco e modo de camadas ficam no painel MASTER; a faixa superior permanece livre.
             // Controles individuais de SLOT ficam nos próprios módulos.
             // Piano permanece montado nos três modos; somente altura e destaque mudam.
             Column(
