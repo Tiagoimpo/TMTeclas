@@ -2378,3 +2378,16 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Preservar os módulos, telas, rotas internas, funções e estado de áudio; esta alteração reorganiza somente os atalhos do HOME.
 - Arquivos alterados: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e `app/src/main/java/com/tmteclas/app/TabRegistry.kt`.
 - Estado: commits enviados; build Android e validação no aparelho pendentes.
+
+
+## Pedido 087 — HOME enxuto e botão único de rotação da tela (29/12/2026)
+
+- Remover do menu HOME os atalhos repetidos de 2º TECLADO e ARRANJADOR, pois já estão acessíveis diretamente na tela inicial.
+- Manter no HOME somente ações sem duplicidade: PANIC, TM CONFIG e ATUALIZAR APP; MÓDULOS continua sujeito à ocultação reversível já configurada.
+- Substituir os quatro seletores separados de orientação por um único botão cíclico “GIRAR TELA”.
+- Cada toque avança e aplica a orientação fixa: VERTICAL → HORIZONTAL DIREITA → HORIZONTAL ESQUERDA → VERTICAL.
+- Persistir a orientação escolhida em `tmteclas_display/screen_orientation`, preservando a restauração já existente ao abrir o aplicativo.
+- Não usar AUTO no ciclo manual; a configuração AUTO antiga é tratada como ponto inicial e o primeiro toque seleciona VERTICAL.
+- Preservar as rotas e funções de segundo teclado, Arranjador, áudio, MIDI e demais componentes; a alteração é somente de navegação e controle de orientação.
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+- Estado: código enviado; build Android/GitHub Actions e teste físico pendentes. Confirmar no aparelho o ciclo nos dois sentidos e a persistência após fechar/reabrir o app.
