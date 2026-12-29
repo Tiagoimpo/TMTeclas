@@ -2117,3 +2117,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Teste físico | ⬜ Pendente | Conferir retrato/paisagem, espaço ganho e legibilidade dos cartões CH 1–8. |
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+
+## Pedido 072 — OLED individual integrado aos canais do mixer (28/12/2026)
+
+| Item | Status | Evidência / critério |
+|---|---|---|
+| Mostrar uma mini tela OLED dentro de cada canal CH 1–CH 8 | 🟡 Implementação enviada | Painel OLED integrado ao cartão de cada canal, sem abrir a galeria para visualizar o timbre atual. |
+| Exibir instrumento atualmente atribuído ao canal | 🟡 Implementação enviada | Nome do timbre, glifo por família de instrumento, banco/programa e estado ON/MUTE são derivados de `LayerUiState`. |
+| Atualizar OLED ao trocar o timbre do canal | 🟡 Implementação enviada | O painel lê `layer.soundName`, `presetBank`, `presetProgram` e `isEnabled`; seleção abre o seletor existente daquele canal. |
+| Preservar controles do mixer | 🟡 Aguardando build | VOL, PAN, MUTE, SOLO e FX permanecem com seus callbacks originais. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Teste físico | ⬜ Pendente | Verificar leitura dos nomes, visual OLED e operação dos oito canais em retrato/paisagem. |
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
