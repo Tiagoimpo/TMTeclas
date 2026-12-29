@@ -2369,16 +2369,17 @@ private fun ModulesAndFadersScreen(
                                         Icon(Icons.Default.MusicNote, contentDescription = "Abrir biblioteca do CH ${layer.index + 1}", tint = if (selected) accent else Color.White, modifier = Modifier.size(20.dp))
                                     }
                                     Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFCFD8E0) else muted, fontSize = 7.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                                    Text("B${layer.presetBank.coerceAtLeast(0)} P${layer.presetProgram.coerceAtLeast(0)} • ${if (layer.isEnabled) "ON" else "OFF"}", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                                    val bankProgramLabel = if (layer.presetBank >= 0 && layer.presetProgram >= 0) "B${layer.presetBank} P${layer.presetProgram}" else "B-- P--"
+                                    Text(bankProgramLabel + " • " + if (layer.isEnabled) "ON" else "OFF", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
                                     Text("VOLUME", color = muted, fontSize = 6.sp)
                                     ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
                                     Text("PAN  " + if (layer.pan < -0.08f) "L" else if (layer.pan > 0.08f) "R" else "C", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
                                     Slider(value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) }, modifier = Modifier.fillMaxWidth().height(20.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = muted))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        listOf("M", "S", "F").forEach { action ->
-                                            val active = when (action) { "M" -> !layer.isEnabled; "S" -> soloedSlot == layer.index; else -> false }
+                                        listOf("MUTE", "SOLO", "FX").forEach { action ->
+                                            val active = when (action) { "MUTE" -> !layer.isEnabled; "SOLO" -> soloedSlot == layer.index; else -> false }
                                             Box(Modifier.weight(1f).clip(RoundedCornerShape(3.dp)).background(if (active) Color(0xFF73551D) else raised).clickable {
-                                                when (action) { "M" -> onToggleSlot(layer.index); "S" -> onSoloSlot(layer.index); else -> { onSelectSlot(layer.index); onOpenFx() } }
+                                                when (action) { "MUTE" -> onToggleSlot(layer.index); "SOLO" -> onSoloSlot(layer.index); else -> { onSelectSlot(layer.index); onOpenFx() } }
                                             }.padding(vertical = 5.dp), contentAlignment = Alignment.Center) {
                                                 Text(action, color = if (active) Color(0xFFFFD166) else Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                                             }
