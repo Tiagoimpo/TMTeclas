@@ -2298,7 +2298,7 @@ private fun ModulesAndFadersScreen(
         selectedScene = scene
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF080D12))) {
         Column(
             Modifier.fillMaxSize().background(Color(0xFF080D12)).safeDrawingPadding().padding(7.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -2308,6 +2308,7 @@ private fun ModulesAndFadersScreen(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Column(Modifier.weight(1f)) {
+                    Text("TM TECLAS  •  TECLAS AO SENHOR", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     Text("PERFORMANCE  /  BANK", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(Modifier.size(6.dp).clip(CircleShape).background(if (midiStatus.contains("desconect", true) || midiStatus.contains("aguard", true)) muted else Color(0xFF22C55E)))
@@ -2346,28 +2347,33 @@ private fun ModulesAndFadersScreen(
                             height = if (isLandscape) 92.dp else 112.dp, startNote = 48, whiteKeyCount = 14,
                             keyFormat = KeyFormat.STAGE_LED, accentColor = accent, palette = palette
                         )
-                        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             orderedLayers.forEach { layer ->
                                 val selected = layer.index == selectedSlotIndex
                                 val enabled = layer.isEnabled && layer.volume > 0.001f
                                 Column(
-                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(5.dp))
+                                    Modifier.width(if (compact) 88.dp else 104.dp).fillMaxHeight().clip(RoundedCornerShape(5.dp))
                                         .background(if (selected) Color(0xFF1C3040) else panel)
                                         .border(1.dp, if (selected) accent else Color(0xFF2B3A46), RoundedCornerShape(5.dp))
                                         .clickable { onSelectSlot(layer.index) }.padding(horizontal = 2.dp, vertical = 3.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Text("PART ${layer.index + 1}", color = if (selected) accent else Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                                    Text("CH ${layer.index + 1}", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
-                                    Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFCFD8E0) else muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
-                                    Text("VOL", color = muted, fontSize = 6.sp)
-                                    ConsoleKnob(" ", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (compact) 30.dp else 36.dp, valueText = (layer.volume * 100).roundToInt().toString())
-                                    Column(Modifier.width(7.dp).height(if (compact) 28.dp else 36.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF263440), RoundedCornerShape(3.dp)), verticalArrangement = Arrangement.Bottom) {
-                                        Box(Modifier.fillMaxWidth().fillMaxHeight(layer.volume.coerceIn(0.02f, 1f)).background(if (enabled) Color(0xFF22C55E) else muted))
+                                    Text("CH ${layer.index + 1}", color = if (selected) accent else Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                    Box(
+                                        Modifier.size(if (compact) 38.dp else 44.dp).clip(CircleShape)
+                                            .background(raised).border(1.5.dp, if (selected) accent else Color(0xFF405260), CircleShape)
+                                            .clickable { onSelectSlot(layer.index); pickerSlot = layer.index },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.MusicNote, contentDescription = "Abrir biblioteca do CH ${layer.index + 1}", tint = if (selected) accent else Color.White, modifier = Modifier.size(20.dp))
                                     }
-                                    Text(if (layer.pan < -0.08f) "L" else if (layer.pan > 0.08f) "R" else "C", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                                    Slider(value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) }, modifier = Modifier.fillMaxWidth().height(18.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = muted))
+                                    Text(layer.soundName.ifBlank { "SEM TIMBRE" }, color = if (enabled) Color(0xFFCFD8E0) else muted, fontSize = 7.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                    Text("B${layer.presetBank.coerceAtLeast(0)} P${layer.presetProgram.coerceAtLeast(0)} • ${if (layer.isEnabled) "ON" else "OFF"}", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                                    Text("VOLUME", color = muted, fontSize = 6.sp)
+                                    ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
+                                    Text("PAN  " + if (layer.pan < -0.08f) "L" else if (layer.pan > 0.08f) "R" else "C", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                    Slider(value = ((layer.pan + 1f) / 2f).coerceIn(0f, 1f), onValueChange = { onChangeSlotPan(layer.index, it * 2f - 1f) }, modifier = Modifier.fillMaxWidth().height(20.dp), colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = muted))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                                         listOf("M", "S", "F").forEach { action ->
                                             val active = when (action) { "M" -> !layer.isEnabled; "S" -> soloedSlot == layer.index; else -> false }
@@ -2378,8 +2384,7 @@ private fun ModulesAndFadersScreen(
                                             }
                                         }
                                     }
-                                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(raised).clickable { pickerSlot = layer.index }.padding(vertical = 5.dp), contentAlignment = Alignment.Center) { Text("TIMBRE", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(if (enabled) Color(0xFF155A42) else Color(0xFF26313A)).clickable { if (!layer.isEnabled) onToggleSlot(layer.index) }.padding(vertical = 5.dp), contentAlignment = Alignment.Center) { Text(if (layer.isEnabled) "ON" else "OFF", color = if (enabled) Color.White else muted, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold) }
+                                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(if (enabled) Color(0xFF155A42) else Color(0xFF26313A)).clickable { if (!layer.isEnabled) onToggleSlot(layer.index) }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) { Text(if (layer.isEnabled) "ON" else "OFF", color = if (enabled) Color.White else muted, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold) }
                                 }
                             }
                         }
