@@ -2183,3 +2183,20 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - `app/src/main/java/com/tmteclas/app/timbres/SoundBankLoader.kt`
 - `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`
 - `PEDIDOS.md`
+
+
+## Pedido 076 — Biblioteca oficial única com cabeçalho compacto (29/12/2026)
+
+| Item | Status | Evidência / pendência |
+|---|---|---|
+| Usar a biblioteca oficial de pastas e arquivos em todos os seletores | 🟡 Implementado no componente compartilhado | A tela compartilhada foi ajustada para exibir a organização por arquivo SF2/pasta e abrir a pasta para listar seus presets; continua sendo usada pelo TM CONFIG, canais, Módulos, Segundo Teclado e Arranjador. |
+| Preservar a organização da biblioteca oficial | 🟡 Implementado no código | Pastas SF2 agrupam presets pelo caminho original, sem duplicar arquivos; a navegação oferece cartão de retorno e lista os presets da pasta. WAV permanece listado como arquivado, sem afirmar que o motor o reproduz. |
+| Compactar os nomes e controles do topo | 🟡 Implementado no código | Cabeçalho em uma única faixa: BIBLIOTECA, atalhos simbólicos de visualização, +SF2, +DIR, busca e fechar; chips de categoria em uma linha horizontal com fonte e espaçamento menores. |
+| Dar mais espaço vertical à grade | 🟡 Implementado no código | Cards compactados de 124 dp e sem rodapé de relatório/diagnóstico; grade adaptável em retrato e paisagem. |
+| Manter atribuição real, favoritos, recentes e categorias | 🟡 Fluxo preservado | Presets SF2 continuam chamando o callback de atribuição do canal/módulo que abriu a biblioteca; favoritos, recentes e overrides continuam em `soundfont_library.json`. |
+| Build Android / GitHub Actions | ⬜ Aguardando | Compilar o commit desta correção e verificar o resultado completo do workflow. |
+| Teste físico | ⬜ Pendente | Confirmar que a primeira tela de timbres é a biblioteca com pastas, que todos os atalhos abrem o mesmo layout e que os nomes compactos liberam espaço sem prejudicar leitura. |
+
+**Arquivos alterados neste pedido:**
+- `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`
+- `PEDIDOS.md`
