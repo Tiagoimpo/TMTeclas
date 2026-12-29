@@ -118,6 +118,7 @@ object SoundBankLoader {
                 val arr = JSONArray(indexFile.readText(Charsets.UTF_8))
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
+                    if (obj.optString("id", "") == "__gallery_metadata__") continue
                     if (isLegacyInternalBaseEntry(obj)) {
                         removedLegacyEntry = true
                         continue
@@ -227,12 +228,67 @@ object SoundBankLoader {
                 }
             )
         }
+        // Preserva os metadados da galeria sem misturá-los aos arquivos SF2/WAV.
+        runCatching {
+            val existing = File(context.filesDir, INDEX_FILE_NAME)
+            if (existing.exists()) {
+                val oldArray = JSONArray(existing.readText(Charsets.UTF_8))
+                for (i in 0 until oldArray.length()) {
+                    val entry = oldArray.optJSONObject(i) ?: continue
+                    if (entry.optString("id", "") == "__gallery_metadata__") {
+                        arr.put(entry)
+                        break
+                    }
+                }
+            }
+        }
         val destination = File(context.filesDir, INDEX_FILE_NAME)
         val atomic = AtomicFile(destination)
         var stream: java.io.FileOutputStream? = null
         try {
             stream = atomic.startWrite()
             stream.write(arr.toString(2).toByteArray(Charsets.UTF_8))
+            stream.fd.sync()
+            atomic.finishWrite(stream)
+        } catch (error: Exception) {
+            if (stream != null) atomic.failWrite(stream)
+            throw error
+        }
+    }
+
+
+    /** Metadados por preset (categoria manual, favoritos e recentes), sem duplicar arquivos de áudio. */
+    fun loadGalleryMetadata(context: Context): JSONObject {
+        val file = File(context.filesDir, INDEX_FILE_NAME)
+        if (!file.exists()) return JSONObject()
+        return runCatching {
+            val array = JSONArray(file.readText(Charsets.UTF_8))
+            (0 until array.length()).asSequence()
+                .mapNotNull { array.optJSONObject(it) }
+                .firstOrNull { it.optString("id", "") == "__gallery_metadata__" }
+                ?: JSONObject()
+        }.getOrDefault(JSONObject())
+    }
+
+    fun saveGalleryMetadata(context: Context, metadata: JSONObject) {
+        val file = File(context.filesDir, INDEX_FILE_NAME)
+        val entries = JSONArray()
+        if (file.exists()) runCatching {
+            val old = JSONArray(file.readText(Charsets.UTF_8))
+            for (i in 0 until old.length()) {
+                val item = old.optJSONObject(i) ?: continue
+                if (item.optString("id", "") != "__gallery_metadata__") entries.put(item)
+            }
+        }
+        entries.put(JSONObject(metadata.toString()).apply {
+            put("id", "__gallery_metadata__")
+            put("recordType", "gallery_metadata")
+        })
+        val atomic = AtomicFile(file)
+        var stream: FileOutputStream? = null
+        try {
+            stream = atomic.startWrite()
+            stream.write(entries.toString(2).toByteArray(Charsets.UTF_8))
             stream.fd.sync()
             atomic.finishWrite(stream)
         } catch (error: Exception) {
