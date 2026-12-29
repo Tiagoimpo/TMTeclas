@@ -96,7 +96,7 @@ object AppTabRegistry {
         "CIFRAS" -> "menu_chords"
         "ARRANJADOR" -> "menu_arranger"
         "PANIC" -> "menu_panic"
-        "AJUSTES" -> "menu_settings"
+        "AJUSTES", "TM CONFIG" -> "menu_settings"
         "ATUALIZAR APP" -> "menu_update"
         else -> null
     }
