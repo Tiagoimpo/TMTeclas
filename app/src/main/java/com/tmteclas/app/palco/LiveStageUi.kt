@@ -2144,11 +2144,11 @@ private fun HomeMenuDialog(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val context = LocalContext.current
     val hiddenTabIds = AppTabRegistry.loadHidden(context)
+    // O botão HOME fica enxuto: PALCO, FADERS e TIMBRES já estão na tela inicial.
+    // MIDI é acessado dentro de TM CONFIG, não como atalho duplicado no HOME.
     val menuItems = listOf(
-        "MÓDULOS", "PALCO", "TIMBRES",
-        "MIDI", "FADERS", "2º TECLADO",
-        "VS", "CIFRAS", "ARRANJADOR",
-        "PANIC", "AJUSTES", "ATUALIZAR APP"
+        "MÓDULOS", "2º TECLADO", "ARRANJADOR",
+        "PANIC", "TM CONFIG", "ATUALIZAR APP"
     ).filter { label -> AppTabRegistry.menuEntryId(label)?.let { it !in hiddenTabIds } ?: true }
     Dialog(
         onDismissRequest = onDismiss,
@@ -3472,7 +3472,7 @@ fun TMTeclasStageScreen(
                     "VS" -> showVsExclusive = true
                     "CIFRAS" -> showChordSheet = true
                     "PANIC" -> onPanic()
-                    "AJUSTES" -> {
+                    "TM CONFIG" -> {
                         showModulesAndFaders = false
                         showSecondKeyboard = false
                         showFadersFullScreen = false
