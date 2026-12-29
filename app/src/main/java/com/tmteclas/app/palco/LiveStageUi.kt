@@ -2520,7 +2520,7 @@ private fun ModulesAndFadersScreen(
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Text("TM OLED  •  CH ${layer.index + 1}", color = Color(0xFF22D3EE), fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                            Text("TM OLED  •  CH ${layer.index + 1}", color = Color(0xFF22D3EE), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                                             Box(Modifier.size(5.dp).clip(CircleShape).background(if (enabled) Color(0xFF22C55E) else Color(0xFF64748B)))
                                         }
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
