@@ -29,6 +29,8 @@ public:
     void allNotesOff() noexcept;
     void deactivate(SynthVoice& voice) noexcept;
     int activeVoiceCount() const noexcept;
+    void setVoiceLimit(int limit) noexcept { voiceLimit_.store(limit < 1 ? 1 : (limit > kMaxVoices ? kMaxVoices : limit), std::memory_order_release); }
+    int voiceLimit() const noexcept { return voiceLimit_.load(std::memory_order_acquire); }
 
     template <typename Fn>
     void forEachActiveVoice(Fn&& fn) noexcept {
@@ -43,6 +45,7 @@ private:
     SynthVoice voices_[kMaxVoices]{};
     uint64_t counter_ = 0;
     std::atomic<int> activeCount_{0};
+    std::atomic<int> voiceLimit_{kMaxVoices};
 };
 
 } // namespace tmt::voices
