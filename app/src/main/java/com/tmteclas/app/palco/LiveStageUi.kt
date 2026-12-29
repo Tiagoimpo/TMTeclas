@@ -2400,6 +2400,7 @@ private fun ModulesAndFadersScreen(
                         }
                         Text("TRANS", color = muted, fontSize = 6.sp)
                         Text((orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0).toString(), color = accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("HOME", Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(raised).clickable(onClick = onDismiss).padding(vertical = 6.dp), color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(5.dp))
                         Text("MASTER", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                         ConsoleKnob("VOL", masterVolume, onChangeMasterVolume, accent, palette, size = 34.dp, valueText = (masterVolume * 100).roundToInt().toString() + "%")
