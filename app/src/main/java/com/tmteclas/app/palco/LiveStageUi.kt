@@ -2572,6 +2572,7 @@ fun TMTeclasStageScreen(
     LaunchedEffect(showModulesAndFaders) { uiSessionPrefs.edit().putBoolean("show_modules_and_faders", showModulesAndFaders).apply() }
     var tmTimbresExpanded by remember { mutableStateOf(false) }
     var oledTonePickerSlot by remember { mutableStateOf<Int?>(null) }
+    var arrangerGalleryTrack by remember { mutableStateOf<ArrangerTrack?>(null) }
     var wasMidiLearnArmed by remember { mutableStateOf(false) }
     var activeConfigSection by remember { mutableStateOf(ConfigSection.TIMBRES) }
 
@@ -3069,7 +3070,16 @@ fun TMTeclasStageScreen(
             onImportSingleFile = onImportSingleFile,
             onImportFolder = onImportFolder,
             onDismiss = { oledTonePickerSlot = null },
-            onSelectTone = { tone -> onSelectToneForSlot(slot, tone); oledTonePickerSlot = null }
+            onSelectTone = { tone ->
+                val arrangerTarget = arrangerGalleryTrack
+                if (arrangerTarget != null) {
+                    onArrangerAssignTone(arrangerTarget, tone)
+                    arrangerGalleryTrack = null
+                } else {
+                    onSelectToneForSlot(slot, tone)
+                }
+                oledTonePickerSlot = null
+            }
         )
     }
 
@@ -3184,7 +3194,11 @@ fun TMTeclasStageScreen(
             onDuplicate = onArrangerDuplicateStyle,
             onRename = onArrangerRenameStyle,
             onExport = onArrangerExportStyle,
-            onImport = onArrangerImportStyle
+            onImport = onArrangerImportStyle,
+            onOpenToneGallery = { track ->
+                arrangerGalleryTrack = track
+                oledTonePickerSlot = track.layer
+            }
         )
     }
 
@@ -3215,10 +3229,10 @@ private fun ArrangerStudioDialog(
     onDuplicate: () -> Unit,
     onRename: () -> Unit,
     onExport: () -> Unit,
-    onImport: () -> Unit
+    onImport: () -> Unit,
+    onOpenToneGallery: (ArrangerTrack) -> Unit
 ) {
     var toneMenu by remember { mutableStateOf<ArrangerTrack?>(null) }
-    val sf2ToneOptions = remember(toneLibrary) { toneLibrary.filter { it.format.startsWith("SF2", ignoreCase = true) } }
     var editorSection by remember(state.section) { mutableStateOf(state.section) }
     val editor = sectionSettings[editorSection] ?: ArrangerSectionSettings()
     val inactiveButtonColors = ButtonDefaults.buttonColors(
@@ -3348,17 +3362,10 @@ private fun ArrangerStudioDialog(
                                 )
                                 Text("${(setting.volume * 100).toInt()}%", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 CompactButton(if (setting.enabled) "ON" else "MUTE", active = setting.enabled, onClick = { onTrackChange(track, setting.copy(enabled = !setting.enabled)) })
-                                Box {
-                                    CompactButton(if (setting.soundFontPath.isBlank()) "SF2 +" else "SF2", onClick = { toneMenu = track; expanded = true })
-                                    DropdownMenu(expanded = expanded && toneMenu == track, onDismissRequest = { expanded = false; toneMenu = null }) {
-                                        sf2ToneOptions.forEach { tone ->
-                                            DropdownMenuItem(
-                                                text = { Text("${tone.displayName} • ${tone.sourceName.ifBlank { tone.displayName }} • B${tone.bank}/P${tone.program}") },
-                                                onClick = { onAssignTone(track, tone); expanded = false; toneMenu = null }
-                                            )
-                                        }
-                                    }
-                                }
+                                CompactButton(
+                                    if (setting.soundFontPath.isBlank()) "SF2 +" else "SF2",
+                                    onClick = { onOpenToneGallery(track) }
+                                )
                             }
                         }
                     }
