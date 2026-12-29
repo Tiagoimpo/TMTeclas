@@ -1387,6 +1387,10 @@ class MainActivity : ComponentActivity() {
                                 selectedAudioOutputKey = selectedAudioOutputKey,
                                 audioRouteStatus = audioRouteStatus,
                                 onSelectAudioOutput = { option -> applyAudioOutput(option) },
+                                audioBufferBursts = audioBufferBursts,
+                                audioMaxVoices = audioMaxVoices,
+                                onAudioBufferBursts = { value -> updateAudioBufferBursts(value) },
+                                onAudioMaxVoices = { value -> updateAudioMaxVoices(value) },
                                 arrangerUi = ArrangerUiState(
                                     playing = arrangerPlaying,
                                     bpm = arrangerBpm,
