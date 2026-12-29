@@ -178,6 +178,26 @@ Java_com_tmteclas_app_AudioBridge_nativeSetOutputDevice(
     return gAudio.setOutputDevice(static_cast<int32_t>(deviceId)) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetBufferBursts(JNIEnv* /*env*/, jobject /*thiz*/, jint bursts) {
+    gAudio.setBufferBursts(static_cast<int>(bursts));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeGetBufferBursts(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return static_cast<jint>(gAudio.getBufferBursts());
+}
+
+JNIEXPORT void JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeSetMaxVoices(JNIEnv* /*env*/, jobject /*thiz*/, jint voices) {
+    gAudio.setMaxVoices(static_cast<int>(voices));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeGetMaxVoices(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return static_cast<jint>(gAudio.getMaxVoices());
+}
+
 JNIEXPORT jint JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeGetSampleRate(JNIEnv* /*env*/, jobject /*thiz*/) {
     return static_cast<jint>(gAudio.getActualSampleRate());
