@@ -2103,3 +2103,17 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Teste físico | ⬜ Pendente | Conferir espaço no MASTER, legibilidade dos quatro botões e alternância CAMADAS ligada/desligada no aparelho. |
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt` e este `PEDIDOS.md`.
+
+
+## Pedido 071 — Remover títulos externos e liberar espaço no palco (28/12/2026)
+
+| Item | Status | Evidência / critério |
+|---|---|---|
+| Remover títulos externos do foco PIANO | 🟡 Implementação enviada | Removidos “PIANO • FOCO” e “TECLADO PRINCIPAL”; o teclado permanece como elemento visual principal. |
+| Remover títulos externos do foco CANAIS | 🟡 Implementação enviada | Removidos “MIXER • 8 CANAIS” e a linha “VOLUME • PAN • MUTE • SOLO”; controles e identificação de cada CH permanecem nos próprios cartões. |
+| Reduzir espaços vazios dos painéis | 🟡 Implementação enviada | Padding e espaçamento internos dos dois painéis reduzidos para aproveitar a área liberada. |
+| Preservar controles, áudio e MIDI | 🟡 Aguardando build | Alteração somente de apresentação; nenhum callback, estado de canal ou motor foi alterado. |
+| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Teste físico | ⬜ Pendente | Conferir retrato/paisagem, espaço ganho e legibilidade dos cartões CH 1–8. |
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
