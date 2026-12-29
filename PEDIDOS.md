@@ -2428,3 +2428,11 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Categorias incluem Pianos, EP, Pads, Strings, Synth, Órgãos, Guitarra, Baixo, FX, Favoritos e Recentes.
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`.
 - Estado: código enviado; build Android/GitHub Actions e teste físico pendentes.
+
+## Pedido 091 — Ajustar ocupação lateral da Biblioteca de Timbres OLED (29/12/2026)
+
+- Remover o padding externo horizontal e vertical da coluna raiz da biblioteca para que cabeçalho, filtros e grade aproveitem toda a área do diálogo edge-to-edge.
+- Manter a grade adaptativa, espaçamento interno entre cards, rolagem, seleção, favoritos e demais interações.
+- Não alterar o motor de áudio, formatos suportados, importação nem metadados.
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`.
+- Estado: ajuste enviado ao branch; build Android/GitHub Actions e conferência visual no aparelho pendentes.
