@@ -2569,6 +2569,8 @@ fun TMTeclasStageScreen(
     var showVsExclusive by remember { mutableStateOf(false) }
 
     var showMenuBar by remember { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     var stageFocusMode by remember(uiSessionPrefs) {
         mutableStateOf(uiSessionPrefs.getString("stage_focus_mode", "NORMAL") ?: "NORMAL")
     }
@@ -2579,7 +2581,7 @@ fun TMTeclasStageScreen(
         targetValue = when (stageFocusMode) {
             "PIANO" -> maxOf(keyboardHeightDp, 224).dp
             "CANAIS" -> 76.dp
-            else -> maxOf(keyboardHeightDp, 168).dp
+            else -> maxOf(keyboardHeightDp, if (isLandscape) 184 else 200).dp
         },
         label = "stage-keyboard-focus"
     )
@@ -2591,8 +2593,6 @@ fun TMTeclasStageScreen(
         },
         label = "stage-channels-focus"
     )
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val prefs = remember(context) { context.getSharedPreferences("tmteclas_stage_theme", Context.MODE_PRIVATE) }
     var selectedTheme by remember {
