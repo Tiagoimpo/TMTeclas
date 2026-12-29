@@ -2155,7 +2155,7 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Exibir cada timbre como mini tela | 🟡 Implementação enviada | Cartões OLED com família/ícone, nome em até duas linhas, formato SF2/WAV, banco/programa e destaque do timbre ativo. |
 | Agrupar arquivos SF2 com vários presets em pastas | 🟡 Implementação enviada | Pastas diferenciadas visualmente exibem quantidade de timbres e abrem a lista interna ao tocar; retorno continua pelo cartão de voltar já existente. |
 | Preservar seleção e reprodução | 🟡 Preservado no caminho de UI | A seleção SF2 continua usando o mesmo callback e a confirmação por toque duplo para fechar; WAV continua identificado como arquivado, sem prometer reprodução. |
-| Build Android verde | ⬜ Pendente | Aguardar GitHub Actions do commit final. |
+| Build Android verde | ✅ Concluído | GitHub Actions #1056 (`52427207375`) compilou o APK, preparou a atualização pública, publicou a release e enviou o artefato com sucesso. |
 | Teste físico | ⬜ Pendente | Conferir quantidade de colunas, legibilidade dos nomes, navegação nas pastas e seleção em retrato/paisagem. |
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
