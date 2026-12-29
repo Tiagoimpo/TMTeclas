@@ -2159,3 +2159,5 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 | Teste físico | ⬜ Pendente | Conferir quantidade de colunas, legibilidade dos nomes, navegação nas pastas e seleção em retrato/paisagem. |
 
 **Arquivo alterado:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+
+**Registro de validação (29/12/2026):** a execução #1054 falhou durante `Build Debug APK`. O log apontou uma abertura duplicada de bloco (`) {{`) na grade `LazyVerticalGrid` em `LiveStageUi.kt:1615`, gerando erros de parser em cascata e referências não resolvidas. Correção enviada no commit `2ff53efb72e20a9b95f2f746340ed158bd1a40ba` (substituição por `) {`). Aguardar nova execução do GitHub Actions; não marcar build como concluído até resultado verde. Teste físico continua pendente.
