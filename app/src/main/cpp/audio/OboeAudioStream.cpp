@@ -189,10 +189,8 @@ void OboeAudioStream::setBufferBursts(int bursts) {
     if (stream_ != nullptr && running_.load()) {
         const int32_t burst = stream_->getFramesPerBurst();
         if (burst > 0) {
-            const auto result = stream_->setBufferSizeInFrames(burst * safeBursts);
-            if (result == oboe::Result::OK) {
-                actualBufferSizeInFrames_.store(stream_->getBufferSizeInFrames(), std::memory_order_release);
-            }
+            stream_->setBufferSizeInFrames(burst * safeBursts);
+            actualBufferSizeInFrames_.store(stream_->getBufferSizeInFrames(), std::memory_order_release);
         }
     }
 }
