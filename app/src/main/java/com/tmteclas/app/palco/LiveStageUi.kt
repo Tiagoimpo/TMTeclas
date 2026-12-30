@@ -1993,6 +1993,15 @@ private fun TmTimbresConfigSheet(
                                             val mode = AudioBridge.nativeGetSharingMode()
                                             val running = AudioBridge.nativeIsRunning()
                                             val voices = AudioBridge.nativeGetMainPartsSoundFontActiveVoiceCount()
+                                            val voiceStatsByPart = (0..7).map { slot ->
+                                                runCatching {
+                                                    AudioBridge.nativeGetLayerSoundFontVoiceStats(slot).split('|')
+                                                        .map { it.toLongOrNull() ?: 0L }
+                                                }.getOrDefault(listOf(0L, 0L, 0L, 0L))
+                                            }
+                                            val totalVoicePool = voiceStatsByPart.sumOf { it.getOrElse(0) { 0L } }
+                                            val totalSteals = voiceStatsByPart.sumOf { it.getOrElse(2) { 0L } }
+                                            val totalDrops = voiceStatsByPart.sumOf { it.getOrElse(3) { 0L } }
                                             val latency = if (rate > 0 && frames > 0) frames * 1000.0 / rate else Double.NaN
                                             buildString {
                                                 appendLine("TM TECLAS AO SENHOR — AUDITORIA TÉCNICA")
@@ -2012,8 +2021,18 @@ private fun TmTimbresConfigSheet(
                                                 appendLine("Sample rate: " + rate + " Hz")
                                                 appendLine("Buffer Oboe: " + frames + " frames")
                                                 appendLine("Latência estimada do buffer: " + if (latency.isNaN()) "N/D" else String.format(java.util.Locale.US, "%.2f ms", latency))
-                                                appendLine("Burst, xruns, vozes roubadas e teto global: ainda não publicados pelo motor")
+                                                appendLine("Burst e xruns: ainda não publicados pelo motor")
                                                 appendLine("Vozes TSF ativas nas PARTS principais: " + voices)
+                                                appendLine("Pool SF2 pré-alocado somado (não é teto global): " + totalVoicePool)
+                                                appendLine("Vozes roubadas em release: " + totalSteals)
+                                                appendLine("Regiões de voz descartadas por pool cheio: " + totalDrops)
+                                                voiceStatsByPart.forEachIndexed { slot, stats ->
+                                                    appendLine("   PART " + (slot + 1) +
+                                                        ": pool=" + stats.getOrElse(0) { 0L } +
+                                                        " • ativas=" + stats.getOrElse(1) { 0L } +
+                                                        " • roubadas=" + stats.getOrElse(2) { 0L } +
+                                                        " • descartadas=" + stats.getOrElse(3) { 0L })
+                                                }
                                                 appendLine("Cache LRU global (bancos/tamanho/hits/misses): ainda não publicado pelo motor")
                                                 appendLine("Backend SoundFont: TinySoundFont; FluidLiteBridge não localizado nesta branch")
                                                 appendLine()
