@@ -165,6 +165,9 @@ TSFDEF void tsf_set_volume(tsf* f, float global_gain);
 //   max_voices: maximum number to pre-allocate and set the limit to
 //   (tsf_set_max_voices returns 0 if allocation failed, otherwise 1)
 TSFDEF int tsf_set_max_voices(tsf* f, int max_voices);
+TSFDEF int tsf_get_max_voices(const tsf* f);
+TSFDEF unsigned long long tsf_get_voice_steal_count(const tsf* f);
+TSFDEF unsigned long long tsf_get_voice_drop_count(const tsf* f);
 
 // Start playing a note
 //   preset_index: preset index >= 0 and < tsf_get_presetcount()
@@ -342,6 +345,8 @@ struct tsf
 	int voiceNum;
 	int maxVoiceNum;
 	unsigned int voicePlayIndex;
+	unsigned long long voiceStealCount;
+	unsigned long long voiceDropCount;
 
 	enum TSFOutputMode outputmode;
 	float outSampleRate;
@@ -1505,6 +1510,8 @@ TSFDEF void tsf_reset(tsf* f)
 		if (v->playingPreset != -1 && (v->ampenv.segment < TSF_SEGMENT_RELEASE || v->ampenv.parameters.release))
 			tsf_voice_endquick(f, v);
 	if (f->channels) { TSF_FREE(f->channels); f->channels = TSF_NULL; }
+	f->voiceStealCount = 0;
+	f->voiceDropCount = 0;
 }
 
 TSFDEF int tsf_get_presetindex(const tsf* f, int bank, int preset_number)
@@ -1567,6 +1574,10 @@ TSFDEF int tsf_set_max_voices(tsf* f, int max_voices)
 	return 1;
 }
 
+TSFDEF int tsf_get_max_voices(const tsf* f) { return f ? f->maxVoiceNum : 0; }
+TSFDEF unsigned long long tsf_get_voice_steal_count(const tsf* f) { return f ? f->voiceStealCount : 0; }
+TSFDEF unsigned long long tsf_get_voice_drop_count(const tsf* f) { return f ? f->voiceDropCount : 0; }
+
 TSFDEF int tsf_note_on(tsf* f, int preset_index, int key, float vel)
 {
 	short midiVelocity = (short)(vel * 127);
@@ -1611,18 +1622,19 @@ TSFDEF int tsf_note_on(tsf* f, int preset_index, int key, float vel)
 						}
 					}
 				}
-				if (!voice)
-					continue;
+				if (!voice) { ++f->voiceDropCount; continue; }
 				tsf_voice_kill(voice);
+				++f->voiceStealCount;
 			}
 			else
 			{
 				// Allocate more voices so we don't need to kill one off.
 				struct tsf_voice* newVoices;
-				f->voiceNum += 4;
-				newVoices = (struct tsf_voice*)TSF_REALLOC(f->voices, f->voiceNum * sizeof(struct tsf_voice));
-				if (!newVoices) return 0;
+				const int newVoiceNum = f->voiceNum + 4;
+				newVoices = (struct tsf_voice*)TSF_REALLOC(f->voices, newVoiceNum * sizeof(struct tsf_voice));
+				if (!newVoices) { ++f->voiceDropCount; return 0; }
 				f->voices = newVoices;
+				f->voiceNum = newVoiceNum;
 				voice = &f->voices[f->voiceNum - 4];
 				voice[1].playingPreset = voice[2].playingPreset = voice[3].playingPreset = -1;
 			}
