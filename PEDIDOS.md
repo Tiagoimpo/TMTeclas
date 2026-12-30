@@ -2679,3 +2679,24 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - Exibir **CANCELAR** sem alterar configurações.
 - Não apagar mapeamentos de outros canais/controles e não alterar o processamento de áudio, MIDI geral, sustain ou roteamento.
 
+## Pedido 105 — Consolidar MASTER, PANIC e atalhos no primeiro canal (30/12/2026)
+
+### Organização do palco
+- Mover o knob MASTER para junto do controle VOL do primeiro canal visível, em tamanho compacto e discreto.
+- Colocar o botão PANIC ao lado do MASTER, mantendo acesso imediato a All Notes Off.
+- Retirar a coluna lateral dedicada a HOME, CAMADAS, MODO, PANIC e MASTER, liberando largura para o mixer.
+- Concentrar HOME, alternância CAMADAS e ciclo NORMAL/PIANO/CANAIS no menu de três pontos ao lado de VOL do primeiro canal.
+- Preservar no mesmo menu as ações existentes de quantidade de canais, zoom automático, exportação e importação de cena.
+- Preservar o MIDI Learn do MASTER por pressão longa no knob e manter o controle de volume geral funcional.
+- Não alterar motor de áudio, roteamento MIDI, canais, timbres, PAN, sustain ou Arranjador.
+
+### Validação
+- [ ] Build Android/GitHub Actions verde.
+- [ ] Confirmar MASTER compacto ao lado do VOL do primeiro canal visível e ajuste de volume sem saltos.
+- [ ] Confirmar PANIC no novo local e testar All Notes Off com notas sustentadas.
+- [ ] Abrir menu ⋯ e testar HOME, CAMADAS, modos, canais, zoom, exportar e importar cena.
+- [ ] Confirmar layout em retrato/paisagem e com 1–8 canais.
+- [ ] Testar MIDI Learn do MASTER por pressão longa.
+
+**Estado:** reorganização enviada para compilação; validação visual e funcional no aparelho pendente.
+
