@@ -3319,6 +3319,7 @@ fun TMTeclasStageScreen(
                                     Text("OLED • CH ${layer.index + 1}", color = Color(0xFF22D3EE), fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                                     Spacer(Modifier.width(2.dp))
                                     Box(Modifier.size(4.dp).clip(CircleShape).background(if (layer.isEnabled) Color(0xFF22C55E) else Color(0xFF64748B)))
+                                    Text("×", Modifier.clickable { pendingStageRemove = layer }.padding(start = 3.dp), color = Color(0xFFFF7777), fontSize = 9.sp, fontWeight = FontWeight.Black)
                                 }
                                 Text(toneArtworkGlyph(layer.soundName), fontSize = 17.sp, maxLines = 1)
                                 Text(
