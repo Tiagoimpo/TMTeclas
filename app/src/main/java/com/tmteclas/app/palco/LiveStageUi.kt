@@ -3083,6 +3083,13 @@ fun TMTeclasStageScreen(
             previousStageVolumes = currentStageVolumes.toMap()
         }
     }
+    LaunchedEffect(stageFocusedVolumeSlot, stageZoomStyle, stageAutoChannelZoom) {
+        val focused = stageFocusedVolumeSlot
+        if (stageAutoChannelZoom && stageZoomStyle == "FOCUS" && focused >= 0) {
+            delay(2000)
+            if (stageFocusedVolumeSlot == focused) stageFocusedVolumeSlot = -1
+        }
+    }
     LaunchedEffect(stageZoomTrigger, stageZoomStyle, stageZoomSlot, stageAutoChannelZoom) {
         if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
             val trigger = stageZoomTrigger
