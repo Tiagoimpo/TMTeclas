@@ -2516,7 +2516,7 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [x] Publicar snapshots atômicos de limite, vozes ativas, roubos e descartes por PART, sem consultar ponteiros TSF pela interface.
 - [x] Corrigir o crescimento dinâmico para atualizar `voiceNum` somente depois de realloc bem-sucedido.
 - [x] Reiniciar contadores ao resetar o banco e ao descarregar a instância.
-- [ ] Exibir as métricas no painel de diagnóstico e agregar o total das PARTS.
+- [x] Exibir pool, vozes ativas, roubadas e descartadas por PART no relatório de auditoria técnica, com somatórios identificados como soma (não teto global).
 - [ ] Validar em hardware com acordes, camadas, sustain e SF2 de diferentes tamanhos.
 
 **Estado:** instrumentação nativa enviada; build e teste físico pendentes.
