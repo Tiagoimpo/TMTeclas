@@ -2976,6 +2976,37 @@ fun TMTeclasStageScreen(
     LaunchedEffect(stageFocusMode) {
         uiSessionPrefs.edit().putString("stage_focus_mode", stageFocusMode).apply()
     }
+    var stageAutoChannelZoom by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("stage_auto_channel_zoom", true)) }
+    var stageFocusedVolumeSlot by remember { mutableIntStateOf(-1) }
+    var pendingStageRemove by remember { mutableStateOf<LayerUiState?>(null) }
+    val stageVisibleChannels = remember(uiSessionPrefs) {
+        androidx.compose.runtime.mutableStateListOf<Int>().apply {
+            val saved = uiSessionPrefs.getString("stage_visible_channels", null)
+            if (saved == null) addAll(0..7) else addAll(saved.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..7 }.distinct().sorted())
+            if (isEmpty()) add(0)
+        }
+    }
+    var previousStageVolumes by remember { mutableStateOf(layers.associate { it.index to it.volume }) }
+    val currentStageVolumes = layers.map { it.index to it.volume }
+    LaunchedEffect(currentStageVolumes, stageAutoChannelZoom) {
+        if (stageAutoChannelZoom) {
+            val changed = currentStageVolumes.firstOrNull { (slot, value) ->
+                previousStageVolumes[slot]?.let { kotlin.math.abs(value - it) > 0.0001f } == true
+            }?.first
+            previousStageVolumes = currentStageVolumes.toMap()
+            if (changed != null) {
+                stageFocusedVolumeSlot = changed
+                delay(2000)
+                if (stageFocusedVolumeSlot == changed) stageFocusedVolumeSlot = -1
+            }
+        } else {
+            stageFocusedVolumeSlot = -1
+            previousStageVolumes = currentStageVolumes.toMap()
+        }
+    }
+    fun persistStageChannels() {
+        uiSessionPrefs.edit().putString("stage_visible_channels", stageVisibleChannels.sorted().joinToString(",")).apply()
+    }
     val keyboardFocusHeight by animateDpAsState(
         targetValue = when (stageFocusMode) {
             "PIANO" -> maxOf(keyboardHeightDp, 224).dp
@@ -3201,6 +3232,27 @@ fun TMTeclasStageScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
             Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("CANAIS ${stageVisibleChannels.size}/8", color = palette.accentPrimary, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                Text("−", Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable(enabled = stageVisibleChannels.size > 1) {
+                    pendingStageRemove = layers.firstOrNull { it.index == stageVisibleChannels.last() }
+                }.padding(horizontal = 10.dp, vertical = 3.dp), color = if (stageVisibleChannels.size > 1) palette.textPrimary else palette.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                Text("+", Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable(enabled = stageVisibleChannels.size < 8) {
+                    val next = (0..7).firstOrNull { it !in stageVisibleChannels }
+                    if (next != null) { stageVisibleChannels.add(next); stageVisibleChannels.sort(); persistStageChannels() }
+                }.padding(horizontal = 10.dp, vertical = 3.dp), color = if (stageVisibleChannels.size < 8) palette.accentActive else palette.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                Spacer(Modifier.weight(1f))
+                Text(if (stageAutoChannelZoom) "ZOOM AUTO • ON" else "ZOOM AUTO • OFF", Modifier.clip(RoundedCornerShape(5.dp))
+                    .background(if (stageAutoChannelZoom) Color(0xFF123B35) else palette.surfaceElevated)
+                    .clickable {
+                        stageAutoChannelZoom = !stageAutoChannelZoom
+                        uiSessionPrefs.edit().putBoolean("stage_auto_channel_zoom", stageAutoChannelZoom).apply()
+                    }.padding(horizontal = 8.dp, vertical = 5.dp), color = if (stageAutoChannelZoom) Color(0xFF86EFAC) else palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(channelsFocusHeight),
@@ -3213,7 +3265,12 @@ fun TMTeclasStageScreen(
                         
                     horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 1.dp)
                 ) {
-                    layers.forEach { layer ->
+                    layers.filter { it.index in stageVisibleChannels }.forEach { layer ->
+                        val isStageVolumeFocused = stageAutoChannelZoom && stageFocusedVolumeSlot == layer.index
+                        val stageFocusScale by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (isStageVolumeFocused) 1.10f else 1f,
+                            label = "stage-channel-volume-zoom"
+                        )
                         val isSelected = layer.index == selectedSlotIndex
                         val channelColor = if (layer.isEnabled) palette.accentActive else palette.textSecondary
                         val borderColor = if (isSelected) palette.accentPrimary else palette.border
@@ -3226,6 +3283,12 @@ fun TMTeclasStageScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .graphicsLayer {
+                                    scaleX = stageFocusScale
+                                    scaleY = stageFocusScale
+                                    translationY = if (isStageVolumeFocused) -5.dp.toPx() else 0f
+                                }
+                                .zIndex(if (isStageVolumeFocused) 2f else 0f)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) palette.surfaceElevated else palette.surface)
                                 .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
@@ -3291,7 +3354,10 @@ fun TMTeclasStageScreen(
                                     WorkstationChannelKnob(
                                         value = layer.volume,
                                         enabled = layer.isEnabled && layer.volume > 0.001f,
-                                        onValueChange = { onChangeSlotVolume(layer.index, it) },
+                                        onValueChange = {
+                                            if (stageAutoChannelZoom) stageFocusedVolumeSlot = layer.index
+                                            onChangeSlotVolume(layer.index, it)
+                                        },
                                         dialSize = maxWidth.coerceAtMost(if (isLandscape) 58.dp else 42.dp).coerceAtLeast(34.dp),
                                         onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) }
                                     )
@@ -3503,6 +3569,29 @@ fun TMTeclasStageScreen(
             onPanic = onPanic,
             onDismiss = { showModulesAndFaders = false }
         )
+    }
+
+    pendingStageRemove?.let { layer ->
+        Dialog(onDismissRequest = { pendingStageRemove = null }) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF080D12)), shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().border(1.5.dp, Color(0xFF22D3EE), RoundedCornerShape(12.dp))) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("CONFIRMAR REMOÇÃO", color = Color(0xFF22D3EE), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Remover CH ${layer.index + 1} • ${layer.soundName.substringBefore(" (").ifBlank { "sem timbre" }} da tela do mixer? Timbre, volume e PAN serão preservados.", color = Color.White, fontSize = 14.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { pendingStageRemove = null }, modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26313A), contentColor = Color.White)) { Text("CANCELAR") }
+                        Button(enabled = stageVisibleChannels.size > 1, onClick = {
+                            stageVisibleChannels.remove(layer.index)
+                            onReleaseChannel(layer.index)
+                            persistStageChannels()
+                            pendingStageRemove = null
+                        }, modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B252D), contentColor = Color.White)) { Text("EXCLUIR") }
+                    }
+                }
+            }
+        }
     }
 
     if (showMenuBar) {
