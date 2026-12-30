@@ -1460,29 +1460,29 @@ class MainActivity : ComponentActivity() {
                                 onTriggerQuickPad = { note, vel ->
                                     val selected = selectedSlot.coerceIn(0, 7)
                                     chordDetector.noteOn(note, selected, vel)
+                                    // Volume zero é OFF real: o teclado não pode reativar o SLOT
+                                    // nem restaurar volume automaticamente ao receber uma nota.
                                     val targetSlots = if (layerModeEnabled) {
-                                        layers.filter { it.isEnabled && it.volume > 0.005f }.map { it.index }
-                                    } else listOf(selected)
-                                    activeNoteSlot = selected
+                                        layers.filter { it.isEnabled && it.volume > 0.001f }.map { it.index }
+                                    } else {
+                                        layers.getOrNull(selected)
+                                            ?.takeIf { it.isEnabled && it.volume > 0.001f }
+                                            ?.let { listOf(it.index) }
+                                            ?: emptyList()
+                                    }
+                                    activeNoteSlot = if (targetSlots.isNotEmpty()) selected else -1
                                     activeKeyboardNoteSlots[note] = targetSlots
-                                    safeAudio { AudioBridge.nativeStartEngine() }
-                                    targetSlots.forEach { noteSlot ->
-                                        val targetLayer = layers[noteSlot]
-                                        if (!layerModeEnabled && !targetLayer.isEnabled) {
-                                            layers[noteSlot] = targetLayer.copy(isEnabled = true)
-                                            safeAudio { AudioBridge.nativeSetLayerEnabled(noteSlot, true) }
+                                    if (targetSlots.isNotEmpty()) {
+                                        safeAudio { AudioBridge.nativeStartEngine() }
+                                        targetSlots.forEach { noteSlot ->
+                                            midiManager.sendNoteOn(note, vel, noteSlot)
+                                            safeAudio { AudioBridge.nativeNoteOn(noteSlot, note, vel) }
                                         }
-                                        if (!layerModeEnabled && targetLayer.volume < 0.1f) {
-                                            layers[noteSlot] = layers[noteSlot].copy(volume = 0.9f)
-                                            safeAudio { AudioBridge.nativeSetLayerVolume(noteSlot, 0.9f) }
-                                        }
-                                        midiManager.sendNoteOn(note, vel, noteSlot)
-                                        safeAudio { AudioBridge.nativeNoteOn(noteSlot, note, vel) }
                                     }
                                 },
                                 onReleaseQuickPad = { note ->
                                     chordDetector.noteOff(note, selectedSlot.coerceIn(0, 7))
-                                    val noteSlots = activeKeyboardNoteSlots.remove(note) ?: listOf(selectedSlot.coerceIn(0, 7))
+                                    val noteSlots = activeKeyboardNoteSlots.remove(note).orEmpty()
                                     activeNoteSlot = -1
                                     noteSlots.forEach { noteSlot ->
                                         midiManager.sendNoteOff(note, noteSlot)
