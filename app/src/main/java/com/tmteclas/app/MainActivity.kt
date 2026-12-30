@@ -1446,6 +1446,8 @@ class MainActivity : ComponentActivity() {
                                     showMidiLearnConfirm = true
                                 },
                                 onCheckForUpdates = checkForUpdates,
+                                onExportScene = { showSceneExportDialog = true },
+                                onImportScene = { sceneImportLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream")) },
                                 onPanic = {
                                     activeKeyboardNoteSlots.clear()
                                     activeMidiNoteSlots.clear()
@@ -1608,18 +1610,6 @@ class MainActivity : ComponentActivity() {
                                 onArrangerExportStyle = { arrangerExportLauncher.launch("${arrangerStyleName.replace(Regex("[^A-Za-z0-9_-]"), "_")}.tmarranger.json") },
                                 onArrangerImportStyle = { arrangerImportLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream")) }
                         )
-                        androidx.compose.foundation.layout.Column(
-                            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
-                            horizontalAlignment = Alignment.End
-                        ) {
-                            androidx.compose.material3.TextButton(
-                                onClick = { showSceneExportDialog = true }
-                            ) { Text("EXPORTAR CENA") }
-                            androidx.compose.material3.TextButton(
-                                onClick = { sceneImportLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream")) }
-                            ) { Text("IMPORTAR CENA") }
-                        }
                     }
                 }
             }
