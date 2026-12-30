@@ -69,7 +69,7 @@ private:
     std::atomic<tsf*> finishedTransitionTsf_{nullptr};
     std::atomic<int> transitionFramesRemaining_{0};
     std::atomic<int> transitionTotalFrames_{0};
-    std::array<float, 8192> transitionScratch_{};
+    std::array<float, 16384> transitionScratch_{}; // até 8192 frames estéreo
     std::atomic<uint32_t> renderReaders_{0};
     std::atomic<bool> loaded_{false};
     std::atomic<int> activeVoiceCount_{0};
