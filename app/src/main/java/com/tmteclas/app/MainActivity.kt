@@ -1240,6 +1240,67 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                var sceneExportName by remember { mutableStateOf("Minha cena") }
+                var showSceneExportDialog by remember { mutableStateOf(false) }
+                val sceneExportLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/json")
+                ) { uri ->
+                    if (uri != null) runCatching {
+                        val payload = SceneBackup.export(context, sceneExportName)
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(payload) }
+                            ?: error("Não foi possível gravar o arquivo escolhido.")
+                        android.widget.Toast.makeText(context, "Cena exportada com sucesso.", android.widget.Toast.LENGTH_LONG).show()
+                    }.onFailure {
+                        android.util.Log.e("TMTECLAS_SCENE", "Falha ao exportar cena", it)
+                        android.widget.Toast.makeText(context, "Falha ao exportar: ${it.localizedMessage}", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+                val sceneImportLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) runCatching {
+                        val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                            ?: error("Não foi possível ler o arquivo da cena.")
+                        val restoredName = SceneBackup.restore(context, raw)
+                        android.widget.Toast.makeText(context, "Cena '$restoredName' importada. Reabrindo o palco...", android.widget.Toast.LENGTH_LONG).show()
+                        recreate()
+                    }.onFailure {
+                        android.util.Log.e("TMTECLAS_SCENE", "Falha ao importar cena", it)
+                        android.widget.Toast.makeText(context, "Falha ao importar: ${it.localizedMessage}", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+
+                if (showSceneExportDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showSceneExportDialog = false },
+                        title = { Text("Exportar cena completa") },
+                        text = {
+                            androidx.compose.foundation.layout.Column {
+                                Text("Salva canais, timbres/presets, volumes, PAN, estados, cenas Montage, Segundo Teclado e Arranjador.")
+                                OutlinedTextField(
+                                    value = sceneExportName,
+                                    onValueChange = { sceneExportName = it.take(48) },
+                                    label = { Text("Nome da cena") },
+                                    singleLine = true
+                                )
+                                Text("Os arquivos SF2 não são duplicados no pacote: eles continuam na Biblioteca local e são referenciados pela cena.")
+                            }
+                        },
+                        confirmButton = {
+                            Button(onClick = {
+                                showSceneExportDialog = false
+                                val safeName = sceneExportName.trim().ifBlank { "Minha cena" }
+                                    .replace(Regex("[^A-Za-z0-9 _-]"), "_")
+                                sceneExportName = safeName
+                                sceneExportLauncher.launch("$safeName.tmteclas-scene.json")
+                            }) { Text("EXPORTAR") }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { showSceneExportDialog = false }) { Text("CANCELAR") }
+                        }
+                    )
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = OledPalette.Background
@@ -1533,6 +1594,18 @@ class MainActivity : ComponentActivity() {
                                 onArrangerExportStyle = { arrangerExportLauncher.launch("${arrangerStyleName.replace(Regex("[^A-Za-z0-9_-]"), "_")}.tmarranger.json") },
                                 onArrangerImportStyle = { arrangerImportLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream")) }
                         )
+                        androidx.compose.foundation.layout.Column(
+                            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            androidx.compose.material3.TextButton(
+                                onClick = { showSceneExportDialog = true }
+                            ) { Text("EXPORTAR CENA") }
+                            androidx.compose.material3.TextButton(
+                                onClick = { sceneImportLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream")) }
+                            ) { Text("IMPORTAR CENA") }
+                        }
                     }
                 }
             }
