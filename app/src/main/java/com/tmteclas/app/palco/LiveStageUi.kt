@@ -2426,12 +2426,6 @@ private fun ModulesAndFadersScreen(
     val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
     var autoChannelZoom by remember(scenePrefs) { mutableStateOf(scenePrefs.getBoolean("auto_channel_zoom", true)) }
     var focusedVolumeSlot by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(focusedVolumeSlot, autoChannelZoom) {
-        if (autoChannelZoom && focusedVolumeSlot >= 0) {
-            delay(2000)
-            if (focusedVolumeSlot >= 0) focusedVolumeSlot = -1
-        }
-    }
     var selectedScene by remember(scenePrefs) { mutableIntStateOf(scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)) }
     val visibleChannelIndices = remember(scenePrefs) {
         androidx.compose.runtime.mutableStateListOf<Int>().apply {
@@ -2455,9 +2449,18 @@ private fun ModulesAndFadersScreen(
             val changedSlot = currentVolumeSnapshot.firstOrNull { (slot, volume) ->
                 previousVolumeSnapshot[slot]?.let { kotlin.math.abs(volume - it) > 0.0001f } == true
             }?.first
-            if (changedSlot != null) focusedVolumeSlot = changedSlot
+            if (changedSlot != null) {
+                focusedVolumeSlot = changedSlot
+                previousVolumeSnapshot = currentVolumeSnapshot.toMap()
+                delay(2000)
+                if (focusedVolumeSlot == changedSlot) focusedVolumeSlot = -1
+            } else {
+                previousVolumeSnapshot = currentVolumeSnapshot.toMap()
+            }
+        } else {
+            focusedVolumeSlot = -1
+            previousVolumeSnapshot = currentVolumeSnapshot.toMap()
         }
-        previousVolumeSnapshot = currentVolumeSnapshot.toMap()
     }
     fun persistVisibleChannels(scene: Int = selectedScene) {
         scenePrefs.edit()
