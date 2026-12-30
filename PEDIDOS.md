@@ -2526,3 +2526,14 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [ ] Validar em hardware com acordes, camadas, sustain e SF2 de diferentes tamanhos; conferir se descartes/roubos permanecem coerentes durante a execução.
 
 **Estado:** instrumentação compilada e publicada no build 1168; validação acústica e de polifonia real no aparelho permanece pendente.
+
+## Pedido 097 — Mixer com mínimo seguro e foco automático de volume (30/12/2026)
+
+- Adicionar/retomar canais no mixer por +1, respeitando o limite físico de oito slots e preservando os índices fixos CH1–CH8.
+- A remoção individual continua exigindo confirmação explícita, identificando CH e timbre; cancelar não altera o mixer. A remoção visual libera as notas rastreadas do slot e preserva timbre, volume e PAN armazenados.
+- Impedir que a grade do mixer fique com zero canais: instalações com configuração salva vazia recuperam CH1; remover individualmente exige manter pelo menos um canal; a ação coletiva passa a manter um canal e ocultar os demais.
+- Adicionar alternador persistente ZOOM ON/OFF no mixer. Quando ligado, mudanças de volume identificadas no estado dos canais (incluindo atualizações recebidas via MIDI) focam o canal alterado com escala suave, destaque e pequeno deslocamento; mudanças repetidas reiniciam o temporizador e o foco retorna ao normal após 2 segundos sem alteração.
+- O zoom não altera volume, roteamento MIDI, estado ON/MUTE, timbre, PAN, polifonia nem motor de áudio.
+- Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+- Estado: commits enviados; compilação GitHub Actions e teste visual/funcional no aparelho ainda pendentes. Verificar especialmente ajuste contínuo pelo Launchkey, troca de canal durante ajuste, desligar zoom durante foco e exclusão do último canal.
+
