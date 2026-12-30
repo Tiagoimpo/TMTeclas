@@ -5,9 +5,8 @@ namespace tmt::voices {
 
 int VoiceManager::pickSlot(int midiNote, int layer) noexcept {
     const int limit = voiceLimit();
-    for (int i = 0; i < limit; ++i) {
-        if (voices_[i].active && voices_[i].note == midiNote && voices_[i].layer == layer) return i;
-    }
+    // Cada Note On, inclusive da mesma altura/camada, recebe uma voz própria.
+    // Reutilizar a voz da nota anterior encurta acordes repetidos e perde sobreposição.
     for (int i = 0; i < limit; ++i) {
         if (!voices_[i].active) return i;
     }
@@ -50,16 +49,21 @@ void VoiceManager::noteOn(int midiNote, float velocity, int layer, int soundingN
 }
 
 void VoiceManager::noteOff(int midiNote, bool sustainDown, int layer) noexcept {
+    // Um Note Off libera somente a instância mais antiga ainda pressionada.
+    // Isso mantém corretas duas ou mais execuções simultâneas da mesma tecla.
+    SynthVoice* oldest = nullptr;
     for (auto& voice : voices_) {
-        if (voice.active && voice.note == midiNote && (layer < 0 || voice.layer == layer)) {
-            if (sustainDown) {
-                voice.sustained = true;
-                voice.releasing = false;
-            } else {
-                voice.sustained = false;
-                voice.releasing = true;
-            }
-        }
+        if (!voice.active || voice.note != midiNote || voice.sustained || voice.releasing ||
+            (layer >= 0 && voice.layer != layer)) continue;
+        if (!oldest || voice.age < oldest->age) oldest = &voice;
+    }
+    if (!oldest) return;
+    if (sustainDown) {
+        oldest->sustained = true;
+        oldest->releasing = false;
+    } else {
+        oldest->sustained = false;
+        oldest->releasing = true;
     }
 }
 
