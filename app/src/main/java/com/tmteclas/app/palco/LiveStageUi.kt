@@ -336,13 +336,18 @@ private fun ConsoleKnob(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                val radius = (this.size.minDimension / 2f) - strokeWidth * 1.45f
+                // O Canvas pode ser medido temporariamente com dimensões muito pequenas
+                // durante recomposição/alteração de layout. O raio do shader Android
+                // precisa ser estritamente positivo, assim como o raio do círculo.
+                val radius = ((this.size.minDimension / 2f) - strokeWidth * 1.45f)
+                    .coerceAtLeast(0.5f)
+                val gradientRadius = (radius * 1.4f).coerceAtLeast(0.5f)
                 val center = Offset(this.size.width / 2f, this.size.height / 2f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(palette.surfaceElevated, palette.background),
                         center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
-                        radius = radius * 1.4f
+                        radius = gradientRadius
                     ),
                     radius = radius,
                     center = center
