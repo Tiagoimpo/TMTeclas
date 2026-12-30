@@ -1340,7 +1340,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 confirmButton = {
                                     androidx.compose.foundation.layout.Row(
-                                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.dp(8))
+                                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
                                     ) {
                                         Button(onClick = {
                                             learnTargetAction = pendingLearnAction
