@@ -197,7 +197,8 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         lastLoadDiagnostics_.loadMs = std::chrono::duration<double, std::milli>(Clock::now() - loadStart).count();
         return false;
     }
-    configuredVoiceLimit_.store(configuredVoiceLimit, std::memory_order_release);
+    const int actualVoiceLimit = tsf_get_max_voices(loaded);
+    configuredVoiceLimit_.store(actualVoiceLimit > 0 ? actualVoiceLimit : configuredVoiceLimit, std::memory_order_release);
     voiceStealCount_.store(0, std::memory_order_release);
     voiceDropCount_.store(0, std::memory_order_release);
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED,
