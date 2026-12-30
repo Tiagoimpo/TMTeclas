@@ -2660,3 +2660,12 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Testar em retrato/paisagem e validar áudio em equipamento real.
 
 **Estado:** correção e reorganização enviadas para a branch; build e validação física pendentes. Não considerar concluído até build verde e teste no aparelho.
+
+## Pedido 103 — Ocultar temporariamente o Segundo Teclado (30/12/2026)
+
+- Remover o atalho visual do Segundo Teclado na coluna lateral do PALCO.
+- Retirar a ação de abertura do Segundo Teclado do menu Home.
+- Preservar o componente, código de áudio, preferências e configurações do Segundo Teclado; não excluir o módulo permanentemente.
+- Manter teclado principal, CH1–CH8, MIDI, Arranjador e demais controles sem alteração.
+
+**Estado:** acesso visual removido e módulo preservado. Aguardar build verde e validar que não há atalhos restantes na interface.
