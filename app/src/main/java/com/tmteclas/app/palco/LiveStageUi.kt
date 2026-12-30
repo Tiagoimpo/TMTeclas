@@ -2426,6 +2426,7 @@ private fun ModulesAndFadersScreen(
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
     var pendingRemoveSlot by remember { mutableStateOf<LayerUiState?>(null) }
     var confirmClearAllSlots by remember { mutableStateOf(false) }
+    var showMasterConfig by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(SoundModuleFocus.NORMAL) }
     val context = LocalContext.current
     val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
@@ -2627,7 +2628,19 @@ private fun ModulesAndFadersScreen(
                     Column(Modifier.width(if (focusKeyboard) 42.dp else if (focusColumns) 52.dp else if (compact) 62.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(panel).padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         if (!focusKeyboard) Text("SUPER KNOB", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         ConsoleKnob("MIX", superKnob, { superKnob = it; scenePrefs.edit().putFloat("super_knob", it).apply(); onChangeMasterVolume(it) }, accent, palette, size = if (focusKeyboard) 30.dp else if (focusColumns) 38.dp else if (compact) 48.dp else 58.dp, valueText = (superKnob * 100).roundToInt().toString() + "%", onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) })
-                        if (!focusKeyboard) Text("MASTER MIX", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                        if (!focusKeyboard) {
+                            Text("MASTER MIX", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
+                            Box(
+                                Modifier.clip(RoundedCornerShape(5.dp))
+                                    .background(raised)
+                                    .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(5.dp))
+                                    .clickable { showMasterConfig = true }
+                                    .padding(horizontal = 5.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("＋ CONFIG", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            }
+                        }
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CustomizablePianoKeyboard(
@@ -2760,10 +2773,58 @@ private fun ModulesAndFadersScreen(
                         Text("TRANS", color = muted, fontSize = 6.sp)
                         Text((orderedLayers.firstOrNull { it.index == selectedSlotIndex }?.transposeSemitones ?: 0).toString(), color = accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                         Text("HOME", Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(raised).clickable(onClick = onDismiss).padding(vertical = 6.dp), color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(5.dp))
-                        Text("MASTER", color = accent, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
-                        ConsoleKnob("VOL", masterVolume, onChangeMasterVolume, accent, palette, size = 34.dp, valueText = (masterVolume * 100).roundToInt().toString() + "%")
-                        Text("PANIC", Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Color(0xFF7F2525)).clickable(onClick = onPanic).padding(vertical = 8.dp), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showMasterConfig) {
+        Dialog(onDismissRequest = { showMasterConfig = false }) {
+            Card(
+                modifier = Modifier.fillMaxWidth().border(1.dp, accent, RoundedCornerShape(12.dp)),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF080D12))
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("CONFIGURAÇÕES MASTER", color = accent, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("FECHAR", Modifier.clip(RoundedCornerShape(5.dp)).background(raised).clickable { showMasterConfig = false }.padding(horizontal = 8.dp, vertical = 6.dp), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("VOLUME GERAL", color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    ConsoleKnob(
+                        "MASTER",
+                        masterVolume,
+                        onChangeMasterVolume,
+                        accent,
+                        palette,
+                        size = 64.dp,
+                        valueText = (masterVolume * 100).roundToInt().toString() + "%",
+                        onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
+                    )
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                            .background(raised).clickable {
+                                showMasterConfig = false
+                                onRequestMidiLearn("MASTER_VOL", selectedSlotIndex)
+                            }.padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("APRENDER MASTER VIA MIDI", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                            .background(Color(0xFF7F2525)).clickable {
+                                showMasterConfig = false
+                                onPanic()
+                            }.padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("PANIC • ALL NOTES OFF", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
