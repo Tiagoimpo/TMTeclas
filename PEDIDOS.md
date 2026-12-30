@@ -18,6 +18,7 @@ Registro cumulativo de solicitações do projeto. Não apagar entradas anteriore
 | 023 | 27/12/2026 | Corrigir importação, validação, exibição e carregamento dos timbres SF2, impedindo sucesso falso quando o motor nativo rejeitar o arquivo. | Implementação enviada; build #842 verde para a versão anterior; novas correções do pedido 024 aguardam build e teste físico. |
 | 024 | 27/12/2026 | Fazer todos os caminhos de acesso à biblioteca de timbres funcionarem de forma consistente: biblioteca principal, seletor dos SLOTs, 2º teclado e pistas do Arranjador; impedir seleção de WAV/arquivos SF2 sem presets e validar restauração dos timbres salvos. | Correções enviadas; aguardando build verde desta revisão e validação física no Android. |
 | 025 | 29/12/2026 | Padronizar o liga/desliga automático em todos os controles de volume: volume zero desativa o canal e qualquer valor acima de zero reativa imediatamente, incluindo SLOTs, MIDI learn, 2º teclado e pistas do Arranjador. | Em implementação — regra aplicada nos callbacks de volume dos SLOTs e MIDI learn, no volume do 2º teclado e no slider/CC de volume do Arranjador; build e validação física pendentes. |
+| 099 | 30/12/2026 | Exportar e importar uma cena completa do Teclas ao Senhor, incluindo canais, timbres/presets, parâmetros, cenas Montage, Segundo Teclado e Arranjador, para permitir testes sem perder a configuração atual. | Implementação enviada; build e teste de exportação/importação pendentes. Os arquivos SF2 permanecem na Biblioteca local e o pacote guarda referências, sem duplicar bancos grandes. |
 
 ## Auditoria do checklist MIDI OUT — atualização 26/12/2026
 
@@ -2556,3 +2557,28 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Mantido o desenho e as proporções normais dos knobs; alteração defensiva somente para dimensões degeneradas.
 - Commit da correção visual: `7d30e6a9898d8fb0063d0cd56e938104d8ca12de`.
 - Validação em aparelho e compilação GitHub Actions pendentes nesta etapa.
+
+
+## Pedido 099 — Exportação e importação de cena completa (30/12/2026)
+
+### Objetivo
+Criar uma cópia externa da configuração atual antes de limpar os canais para testar a troca de SoundFonts grandes. A cena exportada deve poder ser importada depois e reconstruir a configuração sem depender de recriar os timbres manualmente.
+
+### Implementação enviada
+- [x] Criar formato versionado `.tmteclas-scene.json` com nome e data da exportação.
+- [x] Exportar as preferências de sessão dos canais CH1–CH8: nome/caminho do SoundFont, banco, preset, ON/OFF, volume, PAN, transposição, canal selecionado, MASTER e modo de camadas.
+- [x] Incluir as oito cenas Montage, a cena ativa e a lista de canais visíveis.
+- [x] Incluir parâmetros do Segundo Teclado: timbre/preset, volume, release, transposição, oitavas, quantidade/formato de teclas, posição e nota fixa.
+- [x] Incluir configurações do Arranjador e suas pistas, além de estado de interface, orientação e tema.
+- [x] Adicionar ações EXPORTAR CENA e IMPORTAR CENA no palco; exportação solicita nome e destino pelo seletor nativo do Android.
+- [x] Validar formato/versão antes da importação, restaurar as preferências e recriar a Activity para reabrir a interface e o motor com a configuração importada.
+- [ ] Compilar no GitHub Actions e corrigir eventuais erros.
+- [ ] Testar no aparelho: exportar a cena atual antes de apagar canais, conferir o arquivo no armazenamento, limpar os canais, importar a cena e confirmar a restauração dos timbres, presets, volumes, PAN, canais visíveis, Segundo Teclado e Arranjador.
+- [ ] Confirmar comportamento quando algum arquivo SF2 referenciado não estiver mais presente na Biblioteca.
+
+### Limite intencional do pacote
+O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplica os arquivos de áudio. Os bancos SF2 permanecem na Biblioteca local do aparelho, evitando criar cópias potencialmente gigantes de arquivos que já ocupam vários GB. Para restaurar no mesmo aparelho, não apagar nem remover da Biblioteca os arquivos SF2 usados pela cena.
+
+**Arquivos alterados:** `app/src/main/java/com/tmteclas/app/SceneBackup.kt`, `app/src/main/java/com/tmteclas/app/MainActivity.kt`.
+
+**Estado:** implementação enviada; build e validação física pendentes.
