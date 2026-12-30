@@ -906,7 +906,8 @@ class MainActivity : ComponentActivity() {
                             if (noteRules.isEmpty()) {
                                 val noteInstances = activeMidiNoteSlots[channel to note]
                                 val slots = if (noteInstances.isNullOrEmpty()) {
-                                    if (!layerModeEnabled && channel in 0..7) listOf(channel) else emptyList()
+                                    // Note Off sem Note On roteado não pode atingir um SLOT por fallback.
+                                    emptyList()
                                 } else {
                                     val firstInstance = noteInstances.removeAt(0)
                                     if (noteInstances.isEmpty()) activeMidiNoteSlots.remove(channel to note)
