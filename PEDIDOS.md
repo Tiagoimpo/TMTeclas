@@ -2477,3 +2477,21 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [ ] Confirmar build Android e testar notas repetidas, acordes longos, sustain, desconexão, CC120/123 e carga de 8 PARTs.
 
 **Estado:** correções de código enviadas; build e teste físico pendentes.
+
+
+## Pedido 095 — Preservar roteamento de notas MIDI repetidas na interface (30/12/2026)
+
+### Falha encontrada
+- O receptor MIDI já contava Note Ons repetidos por canal/nota, mas a tela principal guardava apenas uma lista de SLOTs por combinação. O segundo Note On sobrescrevia o primeiro; no primeiro Note Off, o mapeamento era removido e os Note Offs restantes podiam deixar vozes SF2 presas em CAMADAS.
+- O indicador visual usava um Set sem contagem: o primeiro Note Off apagava a tecla mesmo quando outra execução da mesma nota continuava pressionada.
+- Ao ocultar ou descarregar um SLOT, a limpeza também liberava no máximo uma instância por combinação canal/nota.
+
+### Correções enviadas
+- [x] Manter uma fila de roteamentos, um por Note On recebido, para cada combinação canal/nota.
+- [x] Consumir apenas o roteamento mais antigo em cada Note Off.
+- [x] Ao ocultar/descarregar um SLOT, emitir um Note Off para cada instância ainda roteada a esse SLOT e preservar os demais SLOTs.
+- [x] Contabilizar pressões repetidas no indicador visual e apagar a tecla somente após o último Note Off.
+- [x] Limpar fila e contadores visuais no PANIC.
+- [ ] Compilar e testar notas repetidas em modo individual e CAMADAS, incluindo Note Off, Note On com velocidade zero, CC120/123, desconexão USB, troca/ocultação de timbre e sustain.
+
+**Estado:** correção de roteamento enviada; build e teste físico pendentes.
