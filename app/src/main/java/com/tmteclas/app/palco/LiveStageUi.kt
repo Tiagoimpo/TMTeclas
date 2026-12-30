@@ -1876,9 +1876,9 @@ private fun TmTimbresConfigSheet(
                                 }
                             }
                         }
-                        Text("POLIFONIA • VOZES SIMULTÂNEAS", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("VOZES DO MOTOR AUXILIAR (SEM SF2)", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(8, 16, 32, 48, 64).forEach { voices ->
+                            listOf(64, 128, 256, 384, 512).forEach { voices ->
                                 val active = audioMaxVoices == voices
                                 Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
                                     .background(if (active) palette.accentActive else palette.surfaceElevated)
@@ -1889,7 +1889,7 @@ private fun TmTimbresConfigSheet(
                                 }
                             }
                         }
-                        Text("O limite de vozes é aplicado ao sintetizador interno. SoundFonts podem ter consumo adicional.",
+                        Text("Este controle vale para o gerador auxiliar quando não há SF2 carregado. Cada SoundFont usa pool próprio de até 1024 vozes, conforme memória disponível.",
                             color = palette.textSecondary, fontSize = 8.sp)
                         Text("SAÍDA DE ÁUDIO", color = palette.accentActive, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
