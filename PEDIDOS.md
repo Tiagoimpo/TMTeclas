@@ -2582,3 +2582,32 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 **Arquivos alterados:** `app/src/main/java/com/tmteclas/app/SceneBackup.kt`, `app/src/main/java/com/tmteclas/app/MainActivity.kt`.
 
 **Estado:** implementação enviada; build e validação física pendentes.
+
+## Pedido 100 — Preservar integralmente a cauda de áudio durante troca de SF2 (30/12/2026)
+
+### Regra de áudio
+- Uma troca de timbre não pode cortar notas do banco anterior enquanto ainda houver vozes audíveis.
+- Se o pedal sustain (CC64) estiver pressionado, as notas antigas continuam sendo renderizadas no banco anterior até o pedal ser solto e os envelopes SF2 concluírem o release.
+- Soltar o sustain permite que as notas antigas terminem pelo release natural do preset; não aplicar corte ou PANIC artificial.
+- O crossfade inicial passa a inserir o novo timbre gradualmente sem aplicar fade-out forçado no banco antigo. A cauda do banco anterior permanece em ganho integral até as vozes terminarem.
+- Se uma nova troca for solicitada enquanto ainda existir uma transição com vozes ativas, a solicitação é recusada sem substituir/destruir o banco que ainda está tocando. O usuário pode repetir a seleção após a cauda terminar.
+- Ampliar o scratch de transição para 8192 frames estéreo, sem alocação no callback.
+
+### Preservação de memória
+- Manter o cache LRU atual nesta etapa; não apagar bancos ainda necessários à reprodução.
+- A otimização de armazenamento PCM16 e a política global de memória serão tratadas em etapa separada, com testes de CPU/áudio antes de adoção.
+
+### Arquivos alterados
+- `app/src/main/cpp/soundfont/SoundFontLoader.cpp`
+- `app/src/main/cpp/soundfont/SoundFontLoader.h`
+
+### Validação obrigatória
+- [ ] Build Android/GitHub Actions verde.
+- [ ] Segurar sustain, tocar acorde, trocar SF2 e confirmar que o acorde antigo continua audível.
+- [ ] Soltar sustain e confirmar release natural, sem corte.
+- [ ] Testar troca sem sustain, notas repetidas, CC64, CC120/123, PANIC e desconexão MIDI.
+- [ ] Testar tentativa de segunda troca enquanto a primeira cauda ainda toca; confirmar que a voz antiga não é cortada.
+- [ ] Verificar transições em callback de 192, 1024, 4096 e até 8192 frames, sem underrun/pop.
+- [ ] Repetir testes com 1 e 8 PARTs, incluindo SF2 grande; validar memória, polifonia, CPU e estabilidade no aparelho.
+
+**Estado:** correção de preservação de cauda implementada no código; build e testes físicos pendentes.
