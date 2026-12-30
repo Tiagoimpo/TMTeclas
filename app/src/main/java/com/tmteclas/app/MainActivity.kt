@@ -207,7 +207,9 @@ class MainActivity : ComponentActivity() {
                     mutableIntStateOf(audioOutputPrefs.getInt("buffer_bursts", 2).coerceIn(1, 8))
                 }
                 var audioMaxVoices by remember(audioOutputPrefs) {
-                    mutableIntStateOf(audioOutputPrefs.getInt("max_voices", 64).coerceIn(8, 64))
+                    val savedVoiceLimit = audioOutputPrefs.getInt("max_voices", 512)
+                    // Migra o antigo teto de 64 para a capacidade máxima do motor auxiliar.
+                    mutableIntStateOf(if (savedVoiceLimit <= 64) 512 else savedVoiceLimit.coerceIn(64, 512))
                 }
 
                 fun applyAudioOutput(option: AudioOutputOption) {
@@ -245,7 +247,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 fun updateAudioMaxVoices(value: Int) {
-                    val safe = value.coerceIn(8, 64)
+                    val safe = value.coerceIn(64, 512)
                     audioMaxVoices = safe
                     audioOutputPrefs.edit().putInt("max_voices", safe).apply()
                     scope.launch(Dispatchers.IO) { runCatching { AudioBridge.nativeSetMaxVoices(safe) } }
