@@ -2669,3 +2669,13 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - Manter teclado principal, CH1–CH8, MIDI, Arranjador e demais controles sem alteração.
 
 **Estado:** acesso visual removido e módulo preservado. Aguardar build verde e validar que não há atalhos restantes na interface.
+
+## Pedido 104 — Ações de mapear e remover mapeamento MIDI pela pressão longa (30/12/2026)
+
+- Ao pressionar e segurar os controles de volume MIDI dos canais/SLOTs e o volume MASTER, abrir um menu contextual.
+- Exibir a ação **MAPEAR** para iniciar o MIDI Learn do controle selecionado.
+- Quando já houver associação para aquele controle lógico, exibir também **REMOVER MAPEAMENTO**.
+- A remoção deve apagar somente as regras vinculadas à ação e ao SLOT selecionados, persistindo a alteração na biblioteca de mapeamentos MIDI.
+- Exibir **CANCELAR** sem alterar configurações.
+- Não apagar mapeamentos de outros canais/controles e não alterar o processamento de áudio, MIDI geral, sustain ou roteamento.
+
