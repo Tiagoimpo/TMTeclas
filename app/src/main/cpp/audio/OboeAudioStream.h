@@ -46,6 +46,8 @@ public:
     int getBufferBursts() const noexcept { return requestedBufferBursts_.load(std::memory_order_acquire); }
     void setMaxVoices(int voices) noexcept { voices_.setVoiceLimit(voices); }
     int getMaxVoices() const noexcept { return voices_.voiceLimit(); }
+    uint64_t getCommandOverflowCount() const noexcept { return commandOverflowCount_.load(std::memory_order_acquire); }
+    uint64_t getOversizedCallbackCount() const noexcept { return oversizedCallbackCount_.load(std::memory_order_acquire); }
 
     void setMasterVolume(float volume);
     float getMasterVolume() const;
@@ -92,7 +94,7 @@ private:
         int data = 0;
         float value = 0.0f;
     };
-    static constexpr size_t kCommandCapacity = 512;
+    static constexpr size_t kCommandCapacity = 2048;
     struct CommandCell {
         std::atomic<size_t> sequence{0};
         AudioCommand command{};
@@ -190,6 +192,7 @@ private:
     CommandQueue commandQueue_;
     std::atomic<bool> emergencyPanic_{false};
     std::atomic<uint64_t> commandOverflowCount_{0};
+    std::atomic<uint64_t> oversizedCallbackCount_{0};
 
     std::vector<float> sfScratch_;
     std::vector<float> fxScratch_;
