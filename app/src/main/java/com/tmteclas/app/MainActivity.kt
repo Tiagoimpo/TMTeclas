@@ -124,6 +124,7 @@ private inline fun safeAudio(block: () -> Unit) {
     } catch (t: Throwable) {
         val msg = "${t::class.simpleName}: ${t.message ?: "erro nativo"}"
         AudioBridgeGuard.lastError = msg
+        AppCrashHandler.writeCrashReport(null, "Falha ao executar comando de áudio", t)
         android.util.Log.e("TMTECLAS_AUDIO_ERR", msg, t)
     }
 }
@@ -163,15 +164,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // TMTECLAS_GLOBAL_CRASH_HOOK
-        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            recordAndShowCrash(throwable)
-            previousHandler?.uncaughtException(thread, throwable)
-        }
-
         AppCrashHandler.install(this)
         super.onCreate(savedInstanceState)
+        AppCrashHandler.installMainThreadWatchdog(this)
         // Restaura a orientação escolhida pelo usuário no HOME.
         val orientationPrefs = getSharedPreferences("tmteclas_display", MODE_PRIVATE)
         requestedOrientation = when (orientationPrefs.getString("screen_orientation", "AUTO")) {
@@ -1182,34 +1177,48 @@ class MainActivity : ComponentActivity() {
                 diagText?.let { errMsg ->
                     AlertDialog(
                         onDismissRequest = { diagText = null },
-                        title = { Text("Diagnóstico — Teclas ao Senhor") },
+                        title = { Text("O Teclas ao Senhor encontrou um problema") },
                         text = {
-                            Box(
-                                modifier = Modifier.verticalScroll(rememberScrollState())
-                            ) {
+                            androidx.compose.foundation.layout.Column {
                                 Text(
-                                    text = errMsg,
-                                    style = MaterialTheme.typography.bodySmall
+                                    "O relatório abaixo ajuda a identificar por que o aplicativo fechou ou apresentou uma falha. Copie ou compartilhe e envie aqui para análise.",
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 10.dp)
+                                        .verticalScroll(rememberScrollState())
+                                ) {
+                                    Text(text = errMsg, style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         },
                         confirmButton = {
-                            Button(
-                                modifier = Modifier.expandOnPress(),
-                                onClick = {
-                                    try {
-                                        crashFile.delete()
-                                    } catch (_: Throwable) {
-                                    }
-                                    try {
-                                        AudioBridgeGuard.lastError = null
-                                    } catch (_: Throwable) {
-                                    }
-                                    diagText = null
-                                }
+                            androidx.compose.foundation.layout.Row(
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("Limpar e continuar")
+                                androidx.compose.material3.TextButton(onClick = {
+                                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Diagnóstico Teclas ao Senhor", errMsg))
+                                    android.widget.Toast.makeText(this@MainActivity, "Relatório copiado", android.widget.Toast.LENGTH_SHORT).show()
+                                }) { Text("COPIAR") }
+                                androidx.compose.material3.TextButton(onClick = {
+                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico — Teclas ao Senhor")
+                                        putExtra(Intent.EXTRA_TEXT, errMsg)
+                                    }
+                                    startActivity(Intent.createChooser(send, "Compartilhar diagnóstico"))
+                                }) { Text("COMPARTILHAR") }
+                                Button(onClick = { diagText = null }) { Text("FECHAR") }
                             }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                crashFile.delete()
+                                AudioBridgeGuard.lastError = null
+                                diagText = null
+                            }) { Text("LIMPAR") }
                         }
                     )
                 }
@@ -1586,21 +1595,4 @@ class MainActivity : ComponentActivity() {
         safeAudio { AudioBridge.nativeStopEngine() }
     }
 
-    private fun recordAndShowCrash(throwable: Throwable) {
-        android.util.Log.e("TMTECLAS_CRASH", "Uncaught exception", throwable)
-        val trace = try {
-            android.util.Log.getStackTraceString(throwable)
-        } catch (_: Throwable) {
-            throwable.stackTraceToString()
-        }
-        try {
-            java.io.File(filesDir, "tmteclas_crash.txt").writeText(trace)
-        } catch (_: Throwable) {
-        }
-        try {
-            val dl = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-            java.io.File(dl, "tmteclas_crash.txt").writeText(trace)
-        } catch (_: Throwable) {
-        }
-    }
 }
