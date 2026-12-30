@@ -2468,6 +2468,7 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 ### Correções enviadas
 - [x] Substituir conjunto de notas por contadores por canal/nota, preservando múltiplos Note Ons da mesma altura.
 - [x] No Note Off, CC120/CC123 e desconexão, liberar a quantidade correspondente de instâncias da nota, sem colapsar repetições.
+- [x] Corrigir VoiceManager do fallback para não sobrescrever uma voz ativa ao receber Note On repetido da mesma altura/camada; cada Note Off libera somente a instância pressionada mais antiga.
 - [x] Ampliar a fila lock-free de comandos de 512 para 2048 posições (potência de dois preservada).
 - [x] Reservar buffers de áudio para pelo menos 8192 frames fora do callback e validar explicitamente scratch de síntese, SF2 e FX.
 - [x] Adicionar contadores nativos consultáveis para overflow da fila e callback acima da capacidade reservada.
