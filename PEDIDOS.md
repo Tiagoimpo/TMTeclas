@@ -2445,3 +2445,14 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Preservar controles, timbres, volume, sustain, pitch bend, transpose, oitavas, teclas, posição configurável e roteamento independente do canal 09.
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 - Estado: ajuste enviado; build Android/GitHub Actions e conferência visual em retrato e paisagem pendentes.
+
+
+## Pedido 093 — Priorizar a polifonia máxima real disponível (30/12/2026)
+
+- Elevar a reserva padrão do TinySoundFont para até 1024 vozes por instância SF2, tentando em ordem decrescente e usando o maior pool que a memória conseguir reservar; os valores menores permanecem somente como fallback de alocação.
+- Expandir o pool do VoiceManager interno de 64 para 512 vozes, mantendo o seletor limitado ao máximo realmente alocado.
+- Não confundir reserva de vozes com polifonia efetivamente tocada: a capacidade real depende das regiões SF2 acionadas por cada nota, quantidade de camadas simultâneas e carga de CPU.
+- Preservar Oboe, 48 kHz/192 frames como referência, MIDI, sustain, segundo teclado e Arranjador.
+- Próxima etapa obrigatória: instrumentar o limite efetivamente reservado por SF2, medir vozes ativas e rejeições/roubo de vozes, e executar teste de acordes/camadas sob carga. Não declarar validação física sem teste no aparelho.
+- Arquivos alterados: `app/src/main/cpp/soundfont/SoundFontLoader.cpp`, `app/src/main/cpp/voices/VoiceManager.h`.
+- Estado: alterações enviadas; build Android/GitHub Actions e teste físico pendentes.
