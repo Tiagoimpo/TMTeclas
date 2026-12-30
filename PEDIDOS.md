@@ -2611,3 +2611,25 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Repetir testes com 1 e 8 PARTs, incluindo SF2 grande; validar memória, polifonia, CPU e estabilidade no aparelho.
 
 **Estado:** correção de preservação de cauda implementada no código; build e testes físicos pendentes.
+
+## Pedido 101 — Compactar ações e informações no primeiro knob do palco (30/12/2026)
+
+### Ajuste de layout
+- Remover a faixa intermediária de título/controles "CANAIS" e "ZOOM AUTO" entre teclado e knobs, liberando altura útil para o teclado.
+- Recolocar essas informações e ações em um menu compacto (ícone ⋯) junto ao rótulo VOL do primeiro canal visível, sem alterar a posição do knob.
+- O menu concentra: quantidade de canais, adicionar/remover canal, estado do zoom automático, Exportar cena e Importar cena.
+- Remover completamente os botões flutuantes EXPORTAR CENA / IMPORTAR CENA do topo da tela; eles não podem mais cobrir as teclas.
+- As ações de exportação/importação continuam usando os mesmos launchers e o mesmo formato de backup; nenhuma função é removida.
+
+### Arquivos alterados
+- `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`
+- `app/src/main/java/com/tmteclas/app/MainActivity.kt`
+
+### Validação
+- [ ] Build Android/GitHub Actions verde.
+- [ ] Confirmar visualmente que a altura/posição do knob não mudou.
+- [ ] Confirmar que o teclado não recebe mais sobreposição dos botões de cena.
+- [ ] Abrir o menu do primeiro knob e testar quantidade de canais, zoom, exportação e importação de cena.
+- [ ] Conferir orientação retrato/paisagem e grade com 1–8 canais.
+
+**Estado:** alterações de layout enviadas; build e validação visual no aparelho pendentes.
