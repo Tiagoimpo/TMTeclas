@@ -80,6 +80,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -2420,7 +2422,15 @@ private fun ModulesAndFadersScreen(
     var pendingRemoveSlot by remember { mutableStateOf<LayerUiState?>(null) }
     var confirmClearAllSlots by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(SoundModuleFocus.NORMAL) }
+    var autoChannelZoom by remember(scenePrefs) { mutableStateOf(scenePrefs.getBoolean("auto_channel_zoom", true)) }
+    var focusedVolumeSlot by remember { mutableIntStateOf(-1) }
     val context = LocalContext.current
+    LaunchedEffect(focusedVolumeSlot, autoChannelZoom) {
+        if (autoChannelZoom && focusedVolumeSlot >= 0) {
+            delay(2000)
+            focusedVolumeSlot = -1
+        }
+    }
     val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
     var selectedScene by remember(scenePrefs) { mutableIntStateOf(scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)) }
     val visibleChannelIndices = remember(scenePrefs) {
@@ -2445,7 +2455,7 @@ private fun ModulesAndFadersScreen(
             .apply()
     }
     fun hideChannel(index: Int) {
-        if (visibleChannelIndices.remove(index)) {
+        if (visibleChannelIndices.size > 1 && visibleChannelIndices.remove(index)) {
             onReleaseChannel(index)
             persistVisibleChannels()
         }
@@ -2563,8 +2573,18 @@ private fun ModulesAndFadersScreen(
                     Text("−", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Text("${visibleChannelIndices.size}/8", color = accent, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(if (autoChannelZoom) Color(0xFF123B35) else raised)
+                    .border(1.dp, if (autoChannelZoom) Color(0xFF22C55E) else Color.Transparent, RoundedCornerShape(5.dp))
+                    .clickable {
+                        autoChannelZoom = !autoChannelZoom
+                        if (!autoChannelZoom) focusedVolumeSlot = -1
+                        scenePrefs.edit().putBoolean("auto_channel_zoom", autoChannelZoom).apply()
+                    }
+                    .padding(horizontal = 6.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+                    Text(if (autoChannelZoom) "ZOOM ON" else "ZOOM OFF", color = if (autoChannelZoom) Color(0xFF86EFAC) else muted, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised)
-                    .clickable { addChannel() }
+                    .clickable(enabled = visibleChannelIndices.size < 8) { addChannel() }
                     .padding(horizontal = 7.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
                     Text("+", color = Color(0xFF86EFAC), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                 }
@@ -2606,12 +2626,24 @@ private fun ModulesAndFadersScreen(
                                 }
                             }
                             visibleLayers.forEach { layer ->
+                                val isVolumeFocused = autoChannelZoom && focusedVolumeSlot == layer.index
+                                val focusScale by androidx.compose.animation.core.animateFloatAsState(
+                                    targetValue = if (isVolumeFocused) 1.07f else 1f,
+                                    label = "channel-volume-focus-scale"
+                                )
                                 val selected = layer.index == selectedSlotIndex
                                 val enabled = layer.isEnabled && layer.volume > 0.001f
                                 Column(
-                                    Modifier.width(channelWidth).fillMaxHeight().clip(RoundedCornerShape(5.dp))
-                                        .background(if (selected) Color(0xFF1C3040) else panel)
-                                        .border(1.dp, if (selected) accent else Color(0xFF2B3A46), RoundedCornerShape(5.dp))
+                                    Modifier.width(channelWidth).fillMaxHeight()
+                                        .graphicsLayer {
+                                            scaleX = focusScale
+                                            scaleY = focusScale
+                                            translationY = if (isVolumeFocused) -4.dp.toPx() else 0f
+                                        }
+                                        .zIndex(if (isVolumeFocused) 2f else 0f)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(if (isVolumeFocused) Color(0xFF203D4C) else if (selected) Color(0xFF1C3040) else panel)
+                                        .border(if (isVolumeFocused) 2.dp else 1.dp, if (isVolumeFocused) Color(0xFF22D3EE) else if (selected) accent else Color(0xFF2B3A46), RoundedCornerShape(5.dp))
                                         .clickable { onSelectSlot(layer.index) }.padding(horizontal = 2.dp, vertical = 3.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -2655,7 +2687,10 @@ private fun ModulesAndFadersScreen(
                                     }
                                     if (!focusKeyboard) {
                                     Text("VOLUME", color = muted, fontSize = 6.sp)
-                                    ConsoleKnob("VOL", layer.volume, { onChangeSlotVolume(layer.index, it) }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (focusColumns) 48.dp else if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
+                                    ConsoleKnob("VOL", layer.volume, {
+                                        if (autoChannelZoom) focusedVolumeSlot = layer.index
+                                        onChangeSlotVolume(layer.index, it)
+                                    }, if (enabled) Color(0xFF22C55E) else muted, palette, size = if (focusColumns || isVolumeFocused) 48.dp else if (compact) 34.dp else 40.dp, valueText = (layer.volume * 100).roundToInt().toString() + "%")
                                     Box(
                                         Modifier.fillMaxWidth().height(24.dp).clip(RoundedCornerShape(4.dp))
                                             .background(Color(0xFF18313A))
@@ -2733,6 +2768,7 @@ private fun ModulesAndFadersScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26313A), contentColor = Color.White)
                         ) { Text("CANCELAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         Button(
+                            enabled = visibleChannelIndices.size > 1,
                             onClick = {
                                 hideChannel(layer.index)
                                 pendingRemoveSlot = null
