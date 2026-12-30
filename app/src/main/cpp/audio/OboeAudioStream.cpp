@@ -482,10 +482,20 @@ void OboeAudioStream::applyPanic() noexcept {
 }
 
 void OboeAudioStream::processPendingCommands() noexcept {
-    if (emergencyPanic_.exchange(false, std::memory_order_acq_rel)) applyPanic();
+    // Overflow invalida os comandos pendentes: descarte-os antes do PANIC para
+    // que um Note On antigo não seja reproduzido depois da limpeza.
+    if (emergencyPanic_.exchange(false, std::memory_order_acq_rel)) {
+        AudioCommand staleCommand;
+        while (commandQueue_.pop(staleCommand)) {}
+        applyPanic();
+        return;
+    }
 
+    // Limita o trabalho de controle por callback. Uma fila continuamente
+    // alimentada não pode monopolizar o orçamento de tempo real do áudio.
+    constexpr int kMaxCommandsPerCallback = 128;
     AudioCommand command;
-    while (commandQueue_.pop(command)) {
+    for (int processed = 0; processed < kMaxCommandsPerCallback && commandQueue_.pop(command); ++processed) {
         switch (command.type) {
             case CommandType::NoteOn: {
                 const auto config = core_.getLayerConfig(command.layer);
@@ -547,6 +557,14 @@ void OboeAudioStream::processPendingCommands() noexcept {
                 applyPanic();
                 break;
         }
+    }
+
+    // Se a fila saturar durante o processamento, limpa também o restante da
+    // fila e aplica o PANIC por último, evitando reativar notas antigas.
+    if (emergencyPanic_.exchange(false, std::memory_order_acq_rel)) {
+        AudioCommand staleCommand;
+        while (commandQueue_.pop(staleCommand)) {}
+        applyPanic();
     }
 }
 
