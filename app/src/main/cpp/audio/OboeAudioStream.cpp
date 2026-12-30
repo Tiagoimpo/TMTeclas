@@ -442,6 +442,18 @@ int OboeAudioStream::layerSoundFontActiveVoiceCount(int slotIndex) const noexcep
     if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return 0;
     return sfLoaders_[static_cast<size_t>(slotIndex)].activeVoiceCount();
 }
+int OboeAudioStream::layerSoundFontMaxVoiceCount(int slotIndex) const noexcept {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return 0;
+    return sfLoaders_[static_cast<size_t>(slotIndex)].maxVoiceCount();
+}
+uint64_t OboeAudioStream::layerSoundFontVoiceStealCount(int slotIndex) const noexcept {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return 0;
+    return sfLoaders_[static_cast<size_t>(slotIndex)].voiceStealCount();
+}
+uint64_t OboeAudioStream::layerSoundFontVoiceDropCount(int slotIndex) const noexcept {
+    if (slotIndex < 0 || slotIndex >= tmt::core::kMaxLayers) return 0;
+    return sfLoaders_[static_cast<size_t>(slotIndex)].voiceDropCount();
+}
 
 int OboeAudioStream::mainPartsSoundFontActiveVoiceCount() const noexcept {
     int total = 0;
