@@ -382,6 +382,21 @@ Java_com_tmteclas_app_AudioBridge_nativeGetLayerSoundFontActiveVoiceCount(
     return static_cast<jint>(gAudio.layerSoundFontActiveVoiceCount(static_cast<int>(slot)));
 }
 
+JNIEXPORT jstring JNICALL
+Java_com_tmteclas_app_AudioBridge_nativeGetLayerSoundFontVoiceStats(
+    JNIEnv* env, jobject /*thiz*/, jint slot
+) {
+    if (slot < 0 || slot >= tmt::core::kMaxLayers) return env->NewStringUTF("0|0|0|0");
+    const int index = static_cast<int>(slot);
+    char buffer[128];
+    std::snprintf(buffer, sizeof(buffer), "%d|%d|%llu|%llu",
+        gAudio.layerSoundFontMaxVoiceCount(index),
+        gAudio.layerSoundFontActiveVoiceCount(index),
+        static_cast<unsigned long long>(gAudio.layerSoundFontVoiceStealCount(index)),
+        static_cast<unsigned long long>(gAudio.layerSoundFontVoiceDropCount(index)));
+    return env->NewStringUTF(buffer);
+}
+
 JNIEXPORT jint JNICALL
 Java_com_tmteclas_app_AudioBridge_nativeGetMainPartsSoundFontActiveVoiceCount(
     JNIEnv* /*env*/, jobject /*thiz*/
