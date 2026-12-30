@@ -3649,32 +3649,87 @@ fun TMTeclasStageScreen(
     if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
         val zoomLayer = layers.firstOrNull { it.index == stageZoomSlot }
         if (zoomLayer != null) {
+            val zoomShortName = zoomLayer.soundName
+                .replace("(SF2)", "")
+                .replace("(Pronto)", "")
+                .trim()
+            val zoomBankProgram = if (zoomLayer.presetBank >= 0 && zoomLayer.presetProgram >= 0) {
+                "B${zoomLayer.presetBank} • P${zoomLayer.presetProgram}"
+            } else "BANCO -- • PROG --"
             Dialog(
                 onDismissRequest = { stageZoomSlot = -1 },
                 properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true)
             ) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                     Card(
-                        modifier = Modifier.fillMaxWidth(0.60f).fillMaxHeight(0.60f)
+                        modifier = Modifier.fillMaxWidth(0.88f).fillMaxHeight(0.88f)
                             .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(18.dp)),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF0B121A)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 18.dp)
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxSize().padding(12.dp),
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceEvenly
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("ZOOM • CH ${zoomLayer.index + 1}", color = palette.accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                    Text(zoomLayer.soundName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text("CANAL COMPLETO • CH ${zoomLayer.index + 1}", color = palette.accentPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    Text("TELA DO CANAL • CONTROLES E CONFIGURAÇÃO", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 }
                                 IconButton(onClick = { stageZoomSlot = -1 }) {
                                     Icon(Icons.Default.Close, contentDescription = "Fechar zoom", tint = palette.textPrimary)
                                 }
                             }
+
+                            // Reproduz a tela OLED completa do canal e mantém o seletor de timbres acessível.
+                            Column(
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF06151B))
+                                    .border(1.dp, Color(0xFF22D3EE), RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        oledTonePickerSlot = zoomLayer.index
+                                        stageZoomSlot = -1
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("OLED • CH ${zoomLayer.index + 1}", color = Color(0xFF22D3EE), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(if (zoomLayer.isEnabled) "● ON" else "● MUTE", color = if (zoomLayer.isEnabled) Color(0xFF22C55E) else Color(0xFFF59E0B), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                                Text(toneArtworkGlyph(zoomLayer.soundName), fontSize = 34.sp, maxLines = 1)
+                                Text(
+                                    zoomShortName.ifBlank { "SEM TIMBRE" },
+                                    color = if (zoomLayer.isEnabled) Color(0xFFE6FBFF) else Color(0xFF82909D),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(zoomBankProgram, color = Color(0xFF7FA8B2), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    repeat(5) { n ->
+                                        Box(
+                                            Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(3.dp))
+                                                .background(if (zoomLayer.isEnabled && n < (zoomLayer.volume * 5f).toInt().coerceAtLeast(1)) Color(0xFF22D3EE) else Color(0xFF19313A))
+                                        )
+                                    }
+                                }
+                                Text("TOQUE PARA ESCOLHER OUTRO TIMBRE", color = Color(0xFF22D3EE), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                            ChannelLoadingIndicator(toneLoadingStates.getOrNull(zoomLayer.index), palette)
+
+                            Text("VOLUME DO CANAL", color = palette.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             WorkstationChannelKnob(
                                 value = zoomLayer.volume,
                                 enabled = zoomLayer.isEnabled && zoomLayer.volume > 0.001f,
@@ -3683,17 +3738,88 @@ fun TMTeclasStageScreen(
                                     stageZoomTrigger++
                                     onChangeSlotVolume(zoomLayer.index, it)
                                 },
-                                dialSize = 124.dp,
+                                dialSize = 112.dp,
                                 onLongPress = { onRequestMidiLearn("SLOT_VOL", zoomLayer.index) },
                                 onTap = { stageZoomTrigger++ }
                             )
                             Text("${(zoomLayer.volume * 100).roundToInt()}%", color = palette.accentActive, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (zoomLayer.isEnabled) "ON" else "MUTE", color = if (zoomLayer.isEnabled) palette.accentActive else palette.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                Text("•", color = palette.textSecondary)
-                                Text(when { zoomLayer.pan < -0.5f -> "PAN ESQUERDA"; zoomLayer.pan > 0.5f -> "PAN DIREITA"; else -> "PAN CENTRO" }, color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+
+                            Text("CONFIGURAÇÃO DO CANAL", color = palette.accentPrimary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                                    .background(palette.surface).border(1.dp, palette.border, RoundedCornerShape(9.dp))
+                                    .padding(9.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("PAN", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().height(38.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(Color(0xFF142B34))
+                                        .border(1.dp, palette.accentPrimary, RoundedCornerShape(7.dp))
+                                        .pointerInput(zoomLayer.index, zoomLayer.pan) {
+                                            detectTapGestures(
+                                                onTap = {
+                                                    val nextPan = when {
+                                                        zoomLayer.pan <= -0.5f -> 1f
+                                                        zoomLayer.pan >= 0.5f -> 0f
+                                                        else -> -1f
+                                                    }
+                                                    onChangeSlotPan(zoomLayer.index, nextPan)
+                                                    stageZoomTrigger++
+                                                },
+                                                onLongPress = {
+                                                    onRequestMidiLearn("SLOT_PAN", zoomLayer.index)
+                                                    stageZoomTrigger++
+                                                }
+                                            )
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        when { zoomLayer.pan < -0.5f -> "◀ ESQUERDA"; zoomLayer.pan > 0.5f -> "DIREITA ▶"; else -> "● CENTRO" },
+                                        color = palette.accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { onToggleSlot(zoomLayer.index); stageZoomTrigger++ },
+                                        modifier = Modifier.weight(1f),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (zoomLayer.isEnabled) palette.accentActive.copy(alpha = 0.22f) else palette.surfaceElevated,
+                                            contentColor = if (zoomLayer.isEnabled) palette.accentActive else palette.textSecondary
+                                        )
+                                    ) { Text(if (zoomLayer.isEnabled) "ON" else "MUTE", fontWeight = FontWeight.ExtraBold) }
+                                    Button(
+                                        onClick = { onSoloSlot(zoomLayer.index); stageZoomTrigger++ },
+                                        modifier = Modifier.weight(1f),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (soloedSlot == zoomLayer.index) Color(0xFFFFB547).copy(alpha = 0.20f) else palette.surfaceElevated,
+                                            contentColor = if (soloedSlot == zoomLayer.index) Color(0xFFFFB547) else palette.textSecondary
+                                        )
+                                    ) { Text(if (soloedSlot == zoomLayer.index) "SOLO ATIVO" else "SOLO", fontWeight = FontWeight.ExtraBold) }
+                                }
+                                if (zoomLayer.index == (stageVisibleChannels.firstOrNull() ?: -1)) {
+                                    HorizontalDivider(color = palette.border)
+                                    Text("MASTER", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    ConsoleKnob(
+                                        label = "VOLUME MASTER",
+                                        value = masterVolume,
+                                        onValueChange = onChangeMasterVolume,
+                                        accentColor = palette.accentPrimary,
+                                        palette = palette,
+                                        size = 48.dp,
+                                        valueText = "${(masterVolume * 100).roundToInt()}%",
+                                        onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
+                                    )
+                                    Button(
+                                        onClick = { onPanic(); stageZoomTrigger++ },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = palette.danger.copy(alpha = 0.18f), contentColor = palette.danger)
+                                    ) { Text("PANIC", fontWeight = FontWeight.Black) }
+                                }
                             }
-                            Text("FECHA AUTOMATICAMENTE EM 2 SEGUNDOS", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text("O painel fecha após 2 segundos sem interação.", color = palette.textSecondary, fontSize = 8.sp, textAlign = TextAlign.Center)
                         }
                     }
                 }
