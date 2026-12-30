@@ -1246,6 +1246,20 @@ class MainActivity : ComponentActivity() {
                     ActivityResultContracts.CreateDocument("application/json")
                 ) { uri ->
                     if (uri != null) runCatching {
+                        // Sincroniza a cena Montage ativa com os valores ao vivo antes do backup.
+                        val montagePrefs = context.getSharedPreferences("tmteclas_montage_scenes", android.content.Context.MODE_PRIVATE)
+                        val activeScene = montagePrefs.getInt("active_scene", 0).coerceIn(0, 7)
+                        val liveScene = org.json.JSONArray()
+                        layers.sortedBy { it.index }.forEach { layer ->
+                            liveScene.put(org.json.JSONObject().apply {
+                                put("i", layer.index); put("n", layer.soundName); put("p", layer.soundPath)
+                                put("b", layer.presetBank); put("g", layer.presetProgram); put("e", layer.isEnabled)
+                                put("v", layer.volume.toDouble()); put("a", layer.pan.toDouble()); put("t", layer.transposeSemitones)
+                            })
+                        }
+                        check(montagePrefs.edit().putString("scene_$activeScene", liveScene.toString()).commit()) {
+                            "Não foi possível sincronizar a cena ativa antes da exportação."
+                        }
                         val payload = SceneBackup.export(context, sceneExportName)
                         context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(payload) }
                             ?: error("Não foi possível gravar o arquivo escolhido.")
