@@ -77,7 +77,9 @@ bool OboeAudioStream::openStreamLocked() {
         if (burst > 0) stream_->setBufferSizeInFrames(burst * requestedBufferBursts_.load(std::memory_order_acquire));
         const int32_t configuredFrames = stream_->getBufferSizeInFrames();
         actualBufferSizeInFrames_.store(std::max<int32_t>(0, configuredFrames), std::memory_order_release);
-        const int32_t scratchFrames = std::max({256, burst * 2, configuredFrames, 2048});
+        // Reserva ampla fora do callback para absorver variações de tamanho do Oboe.
+        // 8192 frames representam ~170 ms em 48 kHz e custam pouca RAM (buffers float).
+        const int32_t scratchFrames = std::max({8192, burst * 4, configuredFrames * 2, 2048});
         sfScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
         fxScratch_.resize(static_cast<size_t>(scratchFrames) * 2);
         for (auto& smoother : layerFxSendSmoothers_) { smoother.setSampleRate(static_cast<float>(sr)); smoother.snap(0.25f); }
@@ -577,7 +579,9 @@ oboe::DataCallbackResult OboeAudioStream::onAudioReady(
     // um bloco maior que o reservado em start(), mantemos a saída em silêncio
     // neste bloco em vez de redimensionar vetores no thread de tempo real.
     if (synthScratch_.size() < static_cast<size_t>(frames) ||
-        sfScratch_.size() < static_cast<size_t>(frames) * 2) {
+        sfScratch_.size() < static_cast<size_t>(frames) * 2 ||
+        fxScratch_.size() < static_cast<size_t>(frames) * 2) {
+        oversizedCallbackCount_.fetch_add(1, std::memory_order_relaxed);
         return oboe::DataCallbackResult::Continue;
     }
     std::fill(synthScratch_.begin(), synthScratch_.begin() + frames, 0.0f);
