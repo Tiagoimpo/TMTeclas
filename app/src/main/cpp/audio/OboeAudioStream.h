@@ -73,6 +73,9 @@ public:
     bool loadSoundFontSlot(int slotIndex, const std::string& path);
     tmt::sf::SoundFontLoadDiagnostics soundFontLoadDiagnostics(int slotIndex) const;
     int layerSoundFontActiveVoiceCount(int slotIndex) const noexcept;
+    int layerSoundFontMaxVoiceCount(int slotIndex) const noexcept;
+    uint64_t layerSoundFontVoiceStealCount(int slotIndex) const noexcept;
+    uint64_t layerSoundFontVoiceDropCount(int slotIndex) const noexcept;
     int mainPartsSoundFontActiveVoiceCount() const noexcept;
     bool setPreset(int bank, int preset, int layer = 0);
     tmt::sf::SoundFontPresetDiagnostics layerPresetDiagnostics(int slotIndex) const noexcept;
