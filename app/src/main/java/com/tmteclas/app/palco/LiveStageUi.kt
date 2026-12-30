@@ -2435,6 +2435,7 @@ private fun ModulesAndFadersScreen(
                 val parsed = saved.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..7 }.distinct().sorted()
                 addAll(parsed)
             }
+            if (isEmpty()) add(0)
         }
     }
     var superKnob by remember(scenePrefs) { mutableFloatStateOf(scenePrefs.getFloat("super_knob", masterVolume).coerceIn(0f, 1f)) }
@@ -2582,7 +2583,7 @@ private fun ModulesAndFadersScreen(
                 }
                 Text("SEGURE P/ SALVAR", color = muted, fontSize = 6.sp, maxLines = 1, softWrap = false)
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(raised)
-                    .clickable(enabled = visibleLayers.isNotEmpty()) { pendingRemoveSlot = visibleLayers.lastOrNull() }
+                    .clickable(enabled = visibleLayers.size > 1) { pendingRemoveSlot = visibleLayers.lastOrNull() }
                     .padding(horizontal = 7.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
                     Text("−", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                 }
@@ -2804,7 +2805,7 @@ private fun ModulesAndFadersScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("ZERAR GRADE DE CANAIS", color = Color(0xFF22D3EE), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Ocultar todos os canais visíveis?", color = Color.White, fontSize = 14.sp)
+                    Text("Manter CH ${visibleLayers.firstOrNull()?.index?.plus(1) ?: 1} e ocultar os demais canais visíveis?", color = Color.White, fontSize = 14.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { confirmClearAllSlots = false },
@@ -2813,14 +2814,15 @@ private fun ModulesAndFadersScreen(
                         ) { Text("CANCELAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         Button(
                             onClick = {
-                                visibleLayers.toList().forEach { onReleaseChannel(it.index) }
+                                visibleLayers.drop(1).forEach { onReleaseChannel(it.index) }
                                 visibleChannelIndices.clear()
+                                visibleLayers.firstOrNull()?.let { visibleChannelIndices.add(it.index) } ?: visibleChannelIndices.add(0)
                                 persistVisibleChannels()
                                 confirmClearAllSlots = false
                             },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B252D), contentColor = Color.White)
-                        ) { Text("ZERAR", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text("MANTER 1", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
