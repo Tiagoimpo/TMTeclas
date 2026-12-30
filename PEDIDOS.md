@@ -2700,3 +2700,33 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 
 **Estado:** reorganização enviada para compilação; validação visual e funcional no aparelho pendente.
 
+## Pedido 106 — Zoom central ampliado acionado imediatamente pelo toque (30/12/2026)
+
+### Comportamento
+- Manter o zoom atual de foco no canal como modo selecionável.
+- Adicionar o modo **ZOOM CENTRAL • 60%**, com painel ampliado centralizado sobre o palco, mantendo os demais knobs/canais visíveis ao fundo e escurecidos.
+- O painel central destaca CH, nome do timbre, knob de volume ampliado, percentual, estado ON/MUTE e PAN.
+- O painel ocupa aproximadamente 60% da largura e 60% da altura disponíveis, adaptando-se ao espaço seguro do aparelho.
+- Ao tocar no knob ou na área do controle de volume, abrir o zoom imediatamente, sem exigir arraste.
+- O modo de foco atual também deve destacar o canal imediatamente ao toque.
+- Mudanças de volume recebidas por MIDI também devem abrir/destacar o canal conforme o modo escolhido.
+- Manter o tempo de permanência de aproximadamente 2 segundos após o último toque/ajuste; novos ajustes reiniciam o temporizador.
+- Adicionar no menu ⋯ do primeiro canal a opção persistente **Tipo de zoom**, alternando entre **FOCO NO CANAL** e **CENTRAL • 60%**, além do liga/desliga já existente.
+- Fechar o painel central ao tocar fora ou no botão de fechar.
+
+### Preservação
+- Não alterar valor do volume por abrir o zoom.
+- Não alterar ON/MUTE, timbre, PAN, MIDI Learn, roteamento, sustain, polifonia ou motor de áudio.
+- Preservar o modo de zoom atual como padrão/migração para instalações existentes.
+
+### Validação
+- [ ] Build Android/GitHub Actions verde.
+- [ ] Testar toque simples no knob e na área do volume, sem arraste.
+- [ ] Testar ajuste contínuo por toque/arraste e fechamento após 2 segundos sem interação.
+- [ ] Testar atualização de volume via Launchkey/MIDI nos dois modos.
+- [ ] Testar alternância persistente entre foco e zoom central, além de desligar/ligar zoom.
+- [ ] Conferir painel central com 1–8 canais, em retrato e paisagem, sem cortar controles.
+- [ ] Confirmar que tocar fora/fechar encerra o painel sem modificar o volume.
+
+**Estado:** implementação enviada; aguardando compilação GitHub Actions e validação visual/funcional no aparelho.
+
