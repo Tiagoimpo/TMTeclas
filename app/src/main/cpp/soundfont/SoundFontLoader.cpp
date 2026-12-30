@@ -197,6 +197,9 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         lastLoadDiagnostics_.loadMs = std::chrono::duration<double, std::milli>(Clock::now() - loadStart).count();
         return false;
     }
+    configuredVoiceLimit_.store(configuredVoiceLimit, std::memory_order_release);
+    voiceStealCount_.store(0, std::memory_order_release);
+    voiceDropCount_.store(0, std::memory_order_release);
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED,
         sampleRate > 0.0f ? sampleRate : 48000.0f, 0.0f);
     tsf_set_release_time(loaded, releaseTimeSeconds_.load(std::memory_order_relaxed));
@@ -298,6 +301,9 @@ void SoundFontLoader::unload() {
     transitionTotalFrames_.store(0, std::memory_order_release);
     loaded_.store(false, std::memory_order_release);
     activeVoiceCount_.store(0, std::memory_order_release);
+    configuredVoiceLimit_.store(0, std::memory_order_release);
+    voiceStealCount_.store(0, std::memory_order_release);
+    voiceDropCount_.store(0, std::memory_order_release);
     requestedPresetBank_.store(-1, std::memory_order_release);
     requestedPresetNumber_.store(-1, std::memory_order_release);
     appliedPresetBank_.store(-1, std::memory_order_release);
@@ -329,6 +335,9 @@ bool SoundFontLoader::isLoaded() const {
 int SoundFontLoader::activeVoiceCount() const noexcept {
     return activeVoiceCount_.load(std::memory_order_acquire);
 }
+int SoundFontLoader::maxVoiceCount() const noexcept { return configuredVoiceLimit_.load(std::memory_order_acquire); }
+uint64_t SoundFontLoader::voiceStealCount() const noexcept { return voiceStealCount_.load(std::memory_order_acquire); }
+uint64_t SoundFontLoader::voiceDropCount() const noexcept { return voiceDropCount_.load(std::memory_order_acquire); }
 
 SoundFontPresetDiagnostics SoundFontLoader::presetDiagnostics() const noexcept {
     SoundFontPresetDiagnostics state;
@@ -472,6 +481,14 @@ void SoundFontLoader::renderSamples(float* stereoBuffer, int numFrames) noexcept
         voiceCount += tsf_active_voice_count(transition);
     }
     activeVoiceCount_.store(voiceCount, std::memory_order_release);
+    uint64_t steals = current ? tsf_get_voice_steal_count(current) : 0;
+    uint64_t drops = current ? tsf_get_voice_drop_count(current) : 0;
+    if (transition && transition != current && remaining > 0) {
+        steals += tsf_get_voice_steal_count(transition);
+        drops += tsf_get_voice_drop_count(transition);
+    }
+    voiceStealCount_.store(steals, std::memory_order_release);
+    voiceDropCount_.store(drops, std::memory_order_release);
     renderReaders_.fetch_sub(1, std::memory_order_seq_cst);
 #else
     activeVoiceCount_.store(0, std::memory_order_release);
