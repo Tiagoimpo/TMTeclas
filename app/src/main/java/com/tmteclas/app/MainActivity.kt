@@ -1323,7 +1323,8 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (showMidiLearnConfirm) {
                             val matchingMappings = midiRules.filter {
-                                it.targetAction == pendingLearnAction && it.slotIndex == pendingLearnSlot
+                                it.targetAction == pendingLearnAction &&
+                                    (pendingLearnAction == "MASTER_VOL" || it.slotIndex == pendingLearnSlot)
                             }
                             AlertDialog(
                                 onDismissRequest = { showMidiLearnConfirm = false },
