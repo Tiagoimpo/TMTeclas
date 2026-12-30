@@ -406,7 +406,8 @@ private fun WorkstationChannelKnob(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     dialSize: Dp = 42.dp,
-    onLongPress: () -> Unit = {}
+    onLongPress: () -> Unit = {},
+    onTap: () -> Unit = {}
 ) {
     val clamped = value.coerceIn(0f, 1f)
     var displayedValue by remember { mutableFloatStateOf(clamped) }
@@ -451,8 +452,8 @@ private fun WorkstationChannelKnob(
                     displayedValue = pendingValue
                 }
             }
-            .pointerInput(onLongPress) {
-                detectTapGestures(onLongPress = { onLongPress() })
+            .pointerInput(onLongPress, onTap) {
+                detectTapGestures(onTap = { onTap() }, onLongPress = { onLongPress() })
             },
         contentAlignment = Alignment.Center
     ) {
@@ -3046,7 +3047,10 @@ fun TMTeclasStageScreen(
         uiSessionPrefs.edit().putString("stage_focus_mode", stageFocusMode).apply()
     }
     var stageAutoChannelZoom by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("stage_auto_channel_zoom", true)) }
+    var stageZoomStyle by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getString("stage_zoom_style", "FOCUS") ?: "FOCUS") }
     var stageFocusedVolumeSlot by remember { mutableIntStateOf(-1) }
+    var stageZoomSlot by remember { mutableIntStateOf(-1) }
+    var stageZoomTrigger by remember { mutableIntStateOf(0) }
     var pendingStageRemove by remember { mutableStateOf<LayerUiState?>(null) }
     val stageVisibleChannels = remember(uiSessionPrefs) {
         androidx.compose.runtime.mutableStateListOf<Int>().apply {
@@ -3064,13 +3068,26 @@ fun TMTeclasStageScreen(
             }?.first
             previousStageVolumes = currentStageVolumes.toMap()
             if (changed != null) {
-                stageFocusedVolumeSlot = changed
-                delay(2000)
-                if (stageFocusedVolumeSlot == changed) stageFocusedVolumeSlot = -1
+                if (stageZoomStyle == "CENTER") {
+                    stageZoomSlot = changed
+                    stageZoomTrigger++
+                } else {
+                    stageFocusedVolumeSlot = changed
+                    delay(2000)
+                    if (stageFocusedVolumeSlot == changed) stageFocusedVolumeSlot = -1
+                }
             }
         } else {
             stageFocusedVolumeSlot = -1
+            stageZoomSlot = -1
             previousStageVolumes = currentStageVolumes.toMap()
+        }
+    }
+    LaunchedEffect(stageZoomTrigger, stageZoomStyle, stageZoomSlot, stageAutoChannelZoom) {
+        if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
+            val trigger = stageZoomTrigger
+            delay(2000)
+            if (stageZoomTrigger == trigger) stageZoomSlot = -1
         }
     }
     fun persistStageChannels() {
@@ -3446,6 +3463,17 @@ fun TMTeclasStageScreen(
                                                     onClick = {
                                                         stageAutoChannelZoom = !stageAutoChannelZoom
                                                         uiSessionPrefs.edit().putBoolean("stage_auto_channel_zoom", stageAutoChannelZoom).apply()
+                                                        if (!stageAutoChannelZoom) { stageFocusedVolumeSlot = -1; stageZoomSlot = -1 }
+                                                        showCompactStageMenu = false
+                                                    }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Tipo de zoom: " + if (stageZoomStyle == "CENTER") "CENTRAL • 60%" else "FOCO NO CANAL") },
+                                                    onClick = {
+                                                        stageZoomStyle = if (stageZoomStyle == "CENTER") "FOCUS" else "CENTER"
+                                                        uiSessionPrefs.edit().putString("stage_zoom_style", stageZoomStyle).apply()
+                                                        stageFocusedVolumeSlot = -1
+                                                        stageZoomSlot = -1
                                                         showCompactStageMenu = false
                                                     }
                                                 )
@@ -3487,11 +3515,18 @@ fun TMTeclasStageScreen(
                                         value = layer.volume,
                                         enabled = layer.isEnabled && layer.volume > 0.001f,
                                         onValueChange = {
-                                            if (stageAutoChannelZoom) stageFocusedVolumeSlot = layer.index
+                                            if (stageAutoChannelZoom && stageZoomStyle == "FOCUS") stageFocusedVolumeSlot = layer.index
+                                            if (stageAutoChannelZoom && stageZoomStyle == "CENTER") { stageZoomSlot = layer.index; stageZoomTrigger++ }
                                             onChangeSlotVolume(layer.index, it)
                                         },
                                         dialSize = maxWidth.coerceAtMost(if (isLandscape) 58.dp else 42.dp).coerceAtLeast(34.dp),
-                                        onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) }
+                                        onLongPress = { onRequestMidiLearn("SLOT_VOL", layer.index) },
+                                        onTap = {
+                                            if (stageAutoChannelZoom) {
+                                                if (stageZoomStyle == "CENTER") { stageZoomSlot = layer.index; stageZoomTrigger++ }
+                                                else stageFocusedVolumeSlot = layer.index
+                                            }
+                                        }
                                     )
                                 }
                                 Text("${(layer.volume * 100).roundToInt()}%", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.Bold)
@@ -3594,6 +3629,61 @@ fun TMTeclasStageScreen(
             }
 
         }
+        }
+    }
+
+    if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
+        val zoomLayer = layers.firstOrNull { it.index == stageZoomSlot }
+        if (zoomLayer != null) {
+            Dialog(
+                onDismissRequest = { stageZoomSlot = -1 },
+                properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true)
+            ) {
+                Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(0.60f).fillMaxHeight(0.60f)
+                            .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(18.dp)),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B121A)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 18.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("ZOOM • CH ${zoomLayer.index + 1}", color = palette.accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Text(zoomLayer.soundName.substringBefore(" (").ifBlank { "SEM TIMBRE" }, color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                IconButton(onClick = { stageZoomSlot = -1 }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Fechar zoom", tint = palette.textPrimary)
+                                }
+                            }
+                            WorkstationChannelKnob(
+                                value = zoomLayer.volume,
+                                enabled = zoomLayer.isEnabled && zoomLayer.volume > 0.001f,
+                                onValueChange = {
+                                    stageZoomSlot = zoomLayer.index
+                                    stageZoomTrigger++
+                                    onChangeSlotVolume(zoomLayer.index, it)
+                                },
+                                dialSize = 124.dp,
+                                onLongPress = { onRequestMidiLearn("SLOT_VOL", zoomLayer.index) },
+                                onTap = { stageZoomTrigger++ }
+                            )
+                            Text("${(zoomLayer.volume * 100).roundToInt()}%", color = palette.accentActive, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (zoomLayer.isEnabled) "ON" else "MUTE", color = if (zoomLayer.isEnabled) palette.accentActive else palette.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("•", color = palette.textSecondary)
+                                Text(when { zoomLayer.pan < -0.5f -> "PAN ESQUERDA"; zoomLayer.pan > 0.5f -> "PAN DIREITA"; else -> "PAN CENTRO" }, color = palette.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("FECHA AUTOMATICAMENTE EM 2 SEGUNDOS", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
         }
     }
 
