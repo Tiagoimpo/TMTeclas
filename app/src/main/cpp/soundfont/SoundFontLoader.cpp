@@ -178,7 +178,12 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
     // Aim high, but degrade gracefully if the device cannot reserve the
     // requested voice pool. Apply this to cache hits too, so older cached banks
     // are upgraded instead of silently staying at the previous lower limit.
-    constexpr std::array<int, 5> kSoundFontVoiceLimits{128, 96, 64, 48, 32};
+    // Prioriza a maior reserva real que o aparelho conseguir alocar. O TSF pré-aloca
+    // o pool e o usa para evitar realloc no caminho MIDI/áudio em tempo real.
+    // Os degraus menores são apenas fallback de memória, nunca o alvo padrão.
+    constexpr std::array<int, 11> kSoundFontVoiceLimits{
+        1024, 768, 512, 384, 256, 192, 128, 96, 64, 48, 32
+    };
     int configuredVoiceLimit = 0;
     for (const int candidate : kSoundFontVoiceLimits) {
         if (tsf_set_max_voices(loaded, candidate)) {
