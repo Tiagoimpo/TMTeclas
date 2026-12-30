@@ -1322,26 +1322,43 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (showMidiLearnConfirm) {
+                            val matchingMappings = midiRules.filter {
+                                it.targetAction == pendingLearnAction && it.slotIndex == pendingLearnSlot
+                            }
                             AlertDialog(
                                 onDismissRequest = { showMidiLearnConfirm = false },
-                                title = { Text("Mapear controle MIDI?") },
+                                title = { Text("CONTROLE MIDI") },
                                 text = {
                                     Text(
                                         when (pendingLearnAction) {
-                                            "MASTER_VOL" -> "Deseja mapear o volume MASTER? Depois de confirmar, mova o knob ou fader correspondente no controlador MIDI."
-                                            "SECOND_KEYBOARD_VOL" -> "Deseja mapear o volume do Segundo Teclado? Depois de confirmar, mova o controle correspondente no controlador MIDI."
-                                            else -> "Deseja mapear o volume do SLOT ${pendingLearnSlot + 1}? Depois de confirmar, mova o knob ou fader correspondente no controlador MIDI."
+                                            "MASTER_VOL" -> "Volume MASTER. Escolha mapear um controle físico ou remover o mapeamento atual."
+                                            "SECOND_KEYBOARD_VOL" -> "Volume do Segundo Teclado. Escolha mapear um controle físico ou remover o mapeamento atual."
+                                            else -> "Volume do SLOT ${pendingLearnSlot + 1}. Escolha mapear um controle físico ou remover o mapeamento atual."
                                         }
                                     )
                                 },
                                 confirmButton = {
-                                    Button(onClick = {
-                                        learnTargetAction = pendingLearnAction
-                                        learnTargetSlot = pendingLearnSlot
-                                        midiLearnArmed = true
-                                        showMidiLearnConfirm = false
-                                        lastMidiSummary = "Aguardando controle do segundo teclado..."
-                                    }) { Text("SIM, MAPEAR") }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = {
+                                            learnTargetAction = pendingLearnAction
+                                            learnTargetSlot = pendingLearnSlot
+                                            midiLearnArmed = true
+                                            showMidiLearnConfirm = false
+                                            lastMidiSummary = "Aguardando controle MIDI para ${pendingLearnAction}..."
+                                        }) { Text("MAPEAR") }
+                                        if (matchingMappings.isNotEmpty()) {
+                                            Button(
+                                                onClick = {
+                                                    val removed = matchingMappings.map { it.id }.toSet()
+                                                    midiRules.removeAll { it.id in removed }
+                                                    SoundBankLoader.saveMidiMappings(context, midiRules.toList())
+                                                    showMidiLearnConfirm = false
+                                                    lastMidiSummary = "Mapeamento removido: ${pendingLearnAction}"
+                                                },
+                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B252D))
+                                            ) { Text("REMOVER MAPEAMENTO") }
+                                        }
+                                    }
                                 },
                                 dismissButton = {
                                     Button(onClick = { showMidiLearnConfirm = false }) { Text("CANCELAR") }
