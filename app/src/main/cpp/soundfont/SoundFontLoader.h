@@ -48,6 +48,9 @@ public:
     bool isLoaded() const;
     // Snapshot atualizado no thread de render; leitura segura fora do callback.
     int activeVoiceCount() const noexcept;
+    int maxVoiceCount() const noexcept;
+    uint64_t voiceStealCount() const noexcept;
+    uint64_t voiceDropCount() const noexcept;
     SoundFontPresetDiagnostics presetDiagnostics() const noexcept;
 
     // Após a publicação do SF2, estes métodos são chamados somente pelo thread de áudio.
@@ -70,6 +73,9 @@ private:
     std::atomic<uint32_t> renderReaders_{0};
     std::atomic<bool> loaded_{false};
     std::atomic<int> activeVoiceCount_{0};
+    std::atomic<int> configuredVoiceLimit_{0};
+    std::atomic<uint64_t> voiceStealCount_{0};
+    std::atomic<uint64_t> voiceDropCount_{0};
     std::atomic<int> requestedPresetBank_{-1};
     std::atomic<int> requestedPresetNumber_{-1};
     std::atomic<int> appliedPresetBank_{-1};
