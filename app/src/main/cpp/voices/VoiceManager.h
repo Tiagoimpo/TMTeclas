@@ -5,7 +5,8 @@
 
 namespace tmt::voices {
 
-constexpr int kMaxVoices = 64;
+// Pool ampliado para suportar arranjos/camadas sem teto artificial baixo.
+constexpr int kMaxVoices = 512;
 
 struct SynthVoice {
     bool active = false;
