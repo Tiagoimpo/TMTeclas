@@ -2495,3 +2495,10 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [ ] Compilar e testar notas repetidas em modo individual e CAMADAS, incluindo Note Off, Note On com velocidade zero, CC120/123, desconexão USB, troca/ocultação de timbre e sustain.
 
 **Estado:** correção de roteamento enviada; build e teste físico pendentes.
+
+
+## Complemento do Pedido 095 — Limite de trabalho por callback e PANIC seguro (30/12/2026)
+
+- [x] Limitar a 128 comandos processados por callback para impedir que uma fila continuamente alimentada consuma todo o orçamento de tempo real do Oboe.
+- [x] Quando o overflow é detectado, descartar comandos pendentes antes de aplicar PANIC; assim um Note On antigo que estava atrás na fila não é reproduzido depois da limpeza.
+- [ ] Validar sob rajadas MIDI intensas a latência da fila, ausência de notas presas e ausência de xruns.
