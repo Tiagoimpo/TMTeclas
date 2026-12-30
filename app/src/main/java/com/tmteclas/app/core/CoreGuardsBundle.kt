@@ -83,12 +83,12 @@ object AppCrashHandler {
             if (stalledFor >= 8000L && alreadyReported.compareAndSet(false, true)) {
                 val mainThread = Looper.getMainLooper().thread
                 val mainStack = try {
-                    mainThread.stackTrace.joinToString("\\n") { "    at $it" }
+                    mainThread.stackTrace.joinToString("\n") { "    at $it" }
                 } catch (_: Throwable) { "Stack da thread principal indisponível." }
                 recordDiagnostic(
                     appContext,
                     "Possível travamento/ANR da interface",
-                    "A thread principal ficou sem responder por pelo menos ${stalledFor}ms.\\nThread: ${mainThread.name}\\n--- STACK DA THREAD PRINCIPAL ---\\n$mainStack"
+                    "A thread principal ficou sem responder por pelo menos ${stalledFor}ms.\nThread: ${mainThread.name}\n--- STACK DA THREAD PRINCIPAL ---\n$mainStack"
                 )
             } else if (stalledFor < 3000L) {
                 alreadyReported.set(false)
