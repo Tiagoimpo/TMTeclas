@@ -96,6 +96,46 @@ object AppCrashHandler {
         }, 2L, 2L, TimeUnit.SECONDS)
     }
 
+    fun capturePreviousProcessExit(context: Context) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return
+        try {
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return
+            val exit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 5)
+                .firstOrNull { it.processName == context.packageName } ?: return
+            val prefs = context.getSharedPreferences("tmteclas_crash_reports", Context.MODE_PRIVATE)
+            val lastSeen = prefs.getLong("last_exit_timestamp", 0L)
+            if (exit.timestamp <= lastSeen) return
+            prefs.edit().putLong("last_exit_timestamp", exit.timestamp).apply()
+            val reason = when (exit.reason) {
+                android.app.ApplicationExitInfo.REASON_CRASH -> "Falha fatal Java/Kotlin"
+                android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "Falha fatal no motor nativo C/C++"
+                android.app.ApplicationExitInfo.REASON_ANR -> "Android encerrou o processo após falta de resposta (ANR)"
+                android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "Processo encerrado pelo Android por falta de memória"
+                android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "Processo encerrado por uso excessivo de recursos"
+                else -> return
+            }
+            val trace = try {
+                exit.traceInputStream?.bufferedReader()?.use { it.readText().take(32000) }.orEmpty()
+            } catch (_: Throwable) { "" }
+            val details = buildString {
+                appendLine("Motivo informado pelo Android: $reason")
+                appendLine("Código do motivo: ${exit.reason}")
+                appendLine("Processo: ${exit.processName}")
+                appendLine("Horário do encerramento: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(exit.timestamp))}")
+                appendLine("Status: ${exit.status} • PSS: ${exit.pss} KB • RSS: ${exit.rss} KB")
+                if (!exit.description.isNullOrBlank()) appendLine("Descrição do Android: ${exit.description}")
+                if (trace.isNotBlank()) {
+                    appendLine()
+                    appendLine("--- RASTRO DE SAÍDA DO ANDROID ---")
+                    appendLine(trace)
+                }
+            }
+            recordDiagnostic(context, "Encerramento anterior detectado pelo Android", details)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Não foi possível consultar o motivo do encerramento anterior", t)
+        }
+    }
+
     fun recordDiagnostic(context: Context?, origin: String, message: String, throwable: Throwable? = null) {
         val report = buildReport(context ?: appContext, origin, message, throwable)
         persistReport(context ?: appContext, report)
