@@ -2456,3 +2456,22 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Próxima etapa obrigatória: instrumentar o limite efetivamente reservado por SF2, medir vozes ativas e rejeições/roubo de vozes, e executar teste de acordes/camadas sob carga. Não declarar validação física sem teste no aparelho.
 - Arquivos alterados: `app/src/main/cpp/soundfont/SoundFontLoader.cpp`, `app/src/main/cpp/voices/VoiceManager.h`.
 - Estado: alterações enviadas; build Android/GitHub Actions e teste físico pendentes.
+
+
+## Pedido 094 — Robustez de notas repetidas, fila MIDI e buffers Oboe (30/12/2026)
+
+### Auditoria confirmada
+- O rastreador MIDI mantinha apenas um conjunto de notas por canal. Repetições da mesma altura antes do Note Off eram colapsadas em um único registro; desconexão e CC120/CC123 podiam emitir menos Note Offs do que os Note Ons recebidos, deixando vozes presas.
+- A fila lock-free de comandos tinha 512 posições e qualquer overflow acionava PANIC global. Isso era seguro contra notas presas, mas podia interromper todas as camadas quando a fila saturasse.
+- O callback Oboe retornava o bloco inteiro em silêncio quando o tamanho recebido excedia a capacidade reservada de scratch; o guard também não verificava explicitamente o buffer de FX.
+
+### Correções enviadas
+- [x] Substituir conjunto de notas por contadores por canal/nota, preservando múltiplos Note Ons da mesma altura.
+- [x] No Note Off, CC120/CC123 e desconexão, liberar a quantidade correspondente de instâncias da nota, sem colapsar repetições.
+- [x] Ampliar a fila lock-free de comandos de 512 para 2048 posições (potência de dois preservada).
+- [x] Reservar buffers de áudio para pelo menos 8192 frames fora do callback e validar explicitamente scratch de síntese, SF2 e FX.
+- [x] Adicionar contadores nativos consultáveis para overflow da fila e callback acima da capacidade reservada.
+- [ ] Expor os contadores no painel de diagnóstico da aplicação.
+- [ ] Confirmar build Android e testar notas repetidas, acordes longos, sustain, desconexão, CC120/123 e carga de 8 PARTs.
+
+**Estado:** correções de código enviadas; build e teste físico pendentes.
