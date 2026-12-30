@@ -2422,16 +2422,16 @@ private fun ModulesAndFadersScreen(
     var pendingRemoveSlot by remember { mutableStateOf<LayerUiState?>(null) }
     var confirmClearAllSlots by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(SoundModuleFocus.NORMAL) }
+    val context = LocalContext.current
+    val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
     var autoChannelZoom by remember(scenePrefs) { mutableStateOf(scenePrefs.getBoolean("auto_channel_zoom", true)) }
     var focusedVolumeSlot by remember { mutableIntStateOf(-1) }
-    val context = LocalContext.current
     LaunchedEffect(focusedVolumeSlot, autoChannelZoom) {
         if (autoChannelZoom && focusedVolumeSlot >= 0) {
             delay(2000)
-            focusedVolumeSlot = -1
+            if (focusedVolumeSlot >= 0) focusedVolumeSlot = -1
         }
     }
-    val scenePrefs = remember(context) { context.getSharedPreferences("tmteclas_montage_scenes", Context.MODE_PRIVATE) }
     var selectedScene by remember(scenePrefs) { mutableIntStateOf(scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)) }
     val visibleChannelIndices = remember(scenePrefs) {
         androidx.compose.runtime.mutableStateListOf<Int>().apply {
@@ -2448,6 +2448,17 @@ private fun ModulesAndFadersScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val orderedLayers = layers.sortedBy { it.index }
     val visibleLayers = orderedLayers.filter { it.index in visibleChannelIndices }
+    var previousVolumeSnapshot by remember { mutableStateOf(layers.associate { it.index to it.volume }) }
+    val currentVolumeSnapshot = layers.map { it.index to it.volume }
+    LaunchedEffect(currentVolumeSnapshot, autoChannelZoom) {
+        if (autoChannelZoom) {
+            val changedSlot = currentVolumeSnapshot.firstOrNull { (slot, volume) ->
+                previousVolumeSnapshot[slot]?.let { kotlin.math.abs(volume - it) > 0.0001f } == true
+            }?.first
+            if (changedSlot != null) focusedVolumeSlot = changedSlot
+        }
+        previousVolumeSnapshot = currentVolumeSnapshot.toMap()
+    }
     fun persistVisibleChannels(scene: Int = selectedScene) {
         scenePrefs.edit()
             .putString("scene_${scene}_visible_slots", visibleChannelIndices.sorted().joinToString(","))
