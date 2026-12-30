@@ -150,6 +150,18 @@ bool SoundFontLoader::loadSoundFont(const std::string& filePath, float sampleRat
         }
     }
 
+    // Nunca substitua uma segunda vez enquanto o banco anterior ainda tiver
+    // vozes audíveis. Isso evita cortar notas sustentadas ou a cauda de release.
+    // O chamador pode repetir a seleção assim que o banco antigo terminar.
+    if (transitionTsf_.load(std::memory_order_seq_cst) != nullptr) {
+        TM_SF_LOG("swap recusado: banco anterior ainda possui cauda de áudio; aguardando Note Off/sustain up");
+        lastLoadDiagnostics_.valid = true;
+        lastLoadDiagnostics_.success = false;
+        lastLoadDiagnostics_.loadMs =
+            std::chrono::duration<double, std::milli>(Clock::now() - loadStart).count();
+        return false;
+    }
+
     for (auto it = bankCache_.begin(); it != bankCache_.end(); ++it) {
         if (it->path == filePath && it->bank) {
             loaded = it->bank;
@@ -453,34 +465,46 @@ void SoundFontLoader::renderSamples(float* stereoBuffer, int numFrames) noexcept
     if (current) tsf_render_float(current, stereoBuffer, numFrames, 0);
     else std::fill(stereoBuffer, stereoBuffer + numFrames * 2, 0.0f);
 
-    if (transition && transition != current && remaining > 0 && total > 0 &&
-        numFrames <= static_cast<int>(transitionScratch_.size() / 2)) {
+    const bool hasTransition = transition && transition != current;
+    if (hasTransition && numFrames <= static_cast<int>(transitionScratch_.size() / 2)) {
+        // O banco antigo continua sendo renderizado mesmo depois do crossfade.
+        // Suas vozes sustentadas/release permanecem audíveis até terminarem.
         tsf_render_float(transition, transitionScratch_.data(), numFrames, 0);
         for (int frame = 0; frame < numFrames; ++frame) {
-            const float progress = std::clamp(
-                static_cast<float>(total - remaining + frame + 1) / static_cast<float>(total), 0.0f, 1.0f);
-            const float oldGain = 1.0f - progress;
-            const float newGain = progress;
-            stereoBuffer[frame * 2] = transitionScratch_[frame * 2] * oldGain + stereoBuffer[frame * 2] * newGain;
-            stereoBuffer[frame * 2 + 1] = transitionScratch_[frame * 2 + 1] * oldGain + stereoBuffer[frame * 2 + 1] * newGain;
+            float newGain = 1.0f;
+            if (remaining > 0 && total > 0) {
+                newGain = std::clamp(
+                    static_cast<float>(total - remaining + frame + 1) / static_cast<float>(total),
+                    0.0f, 1.0f);
+            }
+            // O banco antigo não sofre fade-out artificial: somente o novo
+            // banco entra gradualmente. A cauda antiga termina pelo envelope SF2.
+            stereoBuffer[frame * 2] =
+                transitionScratch_[frame * 2] + stereoBuffer[frame * 2] * newGain;
+            stereoBuffer[frame * 2 + 1] =
+                transitionScratch_[frame * 2 + 1] + stereoBuffer[frame * 2 + 1] * newGain;
         }
     }
 
-    if (transition && remaining > 0) {
+    if (hasTransition && remaining > 0) {
         const int before = transitionFramesRemaining_.fetch_sub(numFrames, std::memory_order_acq_rel);
-        if (before <= numFrames) {
-            tsf* expected = transition;
-            if (transitionTsf_.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) {
-                finishedTransitionTsf_.store(transition, std::memory_order_release);
-                transitionFramesRemaining_.store(0, std::memory_order_release);
-            }
+        if (before <= numFrames) transitionFramesRemaining_.store(0, std::memory_order_release);
+    }
+
+    int transitionVoices = hasTransition ? tsf_active_voice_count(transition) : 0;
+    if (hasTransition && transitionVoices == 0) {
+        // Só libera/cacheia o banco antigo depois que todas as notas, inclusive
+        // as retidas pelo CC64, concluíram naturalmente o envelope de release.
+        tsf* expected = transition;
+        if (transitionTsf_.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) {
+            finishedTransitionTsf_.store(transition, std::memory_order_release);
+            transitionFramesRemaining_.store(0, std::memory_order_release);
+            transitionTotalFrames_.store(0, std::memory_order_release);
         }
     }
+
     int voiceCount = current ? tsf_active_voice_count(current) : 0;
-    if (transition && transition != current && remaining > 0 && total > 0 &&
-        numFrames <= static_cast<int>(transitionScratch_.size() / 2)) {
-        voiceCount += tsf_active_voice_count(transition);
-    }
+    if (hasTransition) voiceCount += transitionVoices;
     activeVoiceCount_.store(voiceCount, std::memory_order_release);
     uint64_t steals = current ? tsf_get_voice_steal_count(current) : 0;
     uint64_t drops = current ? tsf_get_voice_drop_count(current) : 0;
