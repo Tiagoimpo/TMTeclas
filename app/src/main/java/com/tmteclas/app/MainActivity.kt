@@ -349,8 +349,9 @@ class MainActivity : ComponentActivity() {
                 // Guarda o SLOT usado no Note On para que o Note Off não dependa
                 // do SLOT selecionado no momento em que a tecla for solta.
                 val activeKeyboardNoteSlots = remember { mutableMapOf<Int, List<Int>>() }
-                val activeMidiNoteSlots = remember { mutableMapOf<Pair<Int, Int>, List<Int>>() }
-                // Estado visual separado por canal para não apagar uma nota ainda sustentada em outro canal.
+                // Cada Note On da mesma tecla mantém seu próprio roteamento até o Note Off correspondente.
+                val activeMidiNoteSlots = remember { mutableMapOf<Pair<Int, Int>, MutableList<List<Int>>>() }
+                val activeMidiDisplayKeyCounts = remember { mutableMapOf<Pair<Int, Int>, Int>() }
                 var activeMidiDisplayKeys by remember { mutableStateOf<Set<Pair<Int, Int>>>(emptySet()) }
                 var midiKeyboardFocusNote by remember { mutableIntStateOf(-1) }
                 var layerModeEnabled by remember(sessionPrefs) { mutableStateOf(sessionPrefs.getBoolean("layer_mode_enabled", false)) }
@@ -539,14 +540,17 @@ class MainActivity : ComponentActivity() {
                                 else activeKeyboardNoteSlots[note] = remaining
                             }
                         }
-                        activeMidiNoteSlots.toMap().forEach { (channelAndNote, slotsForNote) ->
-                            if (slotIndex in slotsForNote) {
-                                val note = channelAndNote.second
-                                safeAudio { AudioBridge.nativeNoteOff(slotIndex, note) }
-                                val remaining = slotsForNote.filterNot { it == slotIndex }
-                                if (remaining.isEmpty()) activeMidiNoteSlots.remove(channelAndNote)
-                                else activeMidiNoteSlots[channelAndNote] = remaining
+                        activeMidiNoteSlots.toMap().forEach { (channelAndNote, noteInstances) ->
+                            for (instanceIndex in noteInstances.indices.reversed()) {
+                                val slotsForInstance = noteInstances[instanceIndex]
+                                if (slotIndex in slotsForInstance) {
+                                    safeAudio { AudioBridge.nativeNoteOff(slotIndex, channelAndNote.second) }
+                                    val remaining = slotsForInstance.filterNot { it == slotIndex }
+                                    if (remaining.isEmpty()) noteInstances.removeAt(instanceIndex)
+                                    else noteInstances[instanceIndex] = remaining
+                                }
                             }
+                            if (noteInstances.isEmpty()) activeMidiNoteSlots.remove(channelAndNote)
                         }
                         toneLoadingStates[slotIndex].value = true
                         toneLoadJobs[slotIndex] = scope.launch {
@@ -860,7 +864,9 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMidiNoteOn = { note, channel, velocity ->
-                            activeMidiDisplayKeys = activeMidiDisplayKeys + (channel to note)
+                            val displayKey = channel to note
+                            activeMidiDisplayKeyCounts[displayKey] = (activeMidiDisplayKeyCounts[displayKey] ?: 0) + 1
+                            activeMidiDisplayKeys = activeMidiDisplayKeys + displayKey
                             midiKeyboardFocusNote = note
                             chordDetector.noteOn(note, channel, velocity)
                             lastMidiSummary = "Nota $note • Vel $velocity (Ch ${channel + 1})"
@@ -883,19 +889,32 @@ class MainActivity : ComponentActivity() {
                                 } else if (channel in 0..7) {
                                     layers.getOrNull(channel)?.takeIf { it.isEnabled && it.volume > 0.005f }?.let { listOf(it.index) } ?: emptyList()
                                 } else emptyList()
-                                activeMidiNoteSlots[channel to note] = targetSlots
+                                activeMidiNoteSlots.getOrPut(channel to note) { mutableListOf() }.add(targetSlots)
                                 targetSlots.forEach { slot -> safeAudio { AudioBridge.nativeNoteOn(slot, note, velocity) } }
                             }
                         },
                         onMidiNoteOff = { note, channel ->
-                            activeMidiDisplayKeys = activeMidiDisplayKeys - (channel to note)
+                            val displayKey = channel to note
+                            val displayCount = (activeMidiDisplayKeyCounts[displayKey] ?: 0) - 1
+                            if (displayCount <= 0) {
+                                activeMidiDisplayKeyCounts.remove(displayKey)
+                                activeMidiDisplayKeys = activeMidiDisplayKeys - displayKey
+                            } else {
+                                activeMidiDisplayKeyCounts[displayKey] = displayCount
+                            }
                             midiKeyboardFocusNote = activeMidiDisplayKeys.lastOrNull()?.second ?: -1
                             chordDetector.noteOff(note, channel)
                             if (channel in 0..7) activeNoteSlot = -1
                             val noteRules = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note && it.channel == channel }
                             if (noteRules.isEmpty()) {
-                                val slots = activeMidiNoteSlots.remove(channel to note)
-                                    ?: if (!layerModeEnabled && channel in 0..7) listOf(channel) else emptyList()
+                                val noteInstances = activeMidiNoteSlots[channel to note]
+                                val slots = if (noteInstances.isNullOrEmpty()) {
+                                    if (!layerModeEnabled && channel in 0..7) listOf(channel) else emptyList()
+                                } else {
+                                    val firstInstance = noteInstances.removeAt(0)
+                                    if (noteInstances.isEmpty()) activeMidiNoteSlots.remove(channel to note)
+                                    firstInstance
+                                }
                                 slots.forEach { slot -> safeAudio { AudioBridge.nativeNoteOff(slot, note) } }
                             }
                         },
@@ -1344,6 +1363,7 @@ class MainActivity : ComponentActivity() {
                                 onPanic = {
                                     activeKeyboardNoteSlots.clear()
                                     activeMidiNoteSlots.clear()
+                                    activeMidiDisplayKeyCounts.clear()
                                     activeMidiDisplayKeys = emptySet()
                                     midiKeyboardFocusNote = -1
                                     safeAudio { AudioBridge.nativeAllNotesOff() }
@@ -1401,13 +1421,17 @@ class MainActivity : ComponentActivity() {
                                             else activeKeyboardNoteSlots[note] = remaining
                                         }
                                     }
-                                    activeMidiNoteSlots.toMap().forEach { (channelAndNote, slotsForNote) ->
-                                        if (slotIndex in slotsForNote) {
-                                            safeAudio { AudioBridge.nativeNoteOff(slotIndex, channelAndNote.second) }
-                                            val remaining = slotsForNote.filterNot { it == slotIndex }
-                                            if (remaining.isEmpty()) activeMidiNoteSlots.remove(channelAndNote)
-                                            else activeMidiNoteSlots[channelAndNote] = remaining
+                                    activeMidiNoteSlots.toMap().forEach { (channelAndNote, noteInstances) ->
+                                        for (instanceIndex in noteInstances.indices.reversed()) {
+                                            val slotsForInstance = noteInstances[instanceIndex]
+                                            if (slotIndex in slotsForInstance) {
+                                                safeAudio { AudioBridge.nativeNoteOff(slotIndex, channelAndNote.second) }
+                                                val remaining = slotsForInstance.filterNot { it == slotIndex }
+                                                if (remaining.isEmpty()) noteInstances.removeAt(instanceIndex)
+                                                else noteInstances[instanceIndex] = remaining
+                                            }
                                         }
+                                        if (noteInstances.isEmpty()) activeMidiNoteSlots.remove(channelAndNote)
                                     }
                                     if (activeNoteSlot == slotIndex) activeNoteSlot = -1
                                 },
