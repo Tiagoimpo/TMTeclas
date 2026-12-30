@@ -2519,4 +2519,10 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [x] Exibir pool, vozes ativas, roubadas e descartadas por PART no relatório de auditoria técnica, com somatórios identificados como soma (não teto global).
 - [ ] Validar em hardware com acordes, camadas, sustain e SF2 de diferentes tamanhos.
 
-**Estado:** instrumentação nativa enviada; build e teste físico pendentes.
+### Verificação após o build 1168 — 30/12/2026
+- [x] Confirmar que o run `52810953125` compilou o commit atual `f4c58b7a21cc28b94491341444565cc3da9c2352` e concluiu todas as etapas com sucesso.
+- [x] Confirmar publicação da release `tmteclas-build-1168` e do APK `TMTeclas.apk`.
+- [x] Revisar estaticamente o caminho SF2 de sustain: CC64 é aplicado ao banco atual e ao banco em transição; Note Off também é encaminhado a ambos, preservando a cauda das notas antigas durante a troca.
+- [ ] Validar em hardware com acordes, camadas, sustain e SF2 de diferentes tamanhos; conferir se descartes/roubos permanecem coerentes durante a execução.
+
+**Estado:** instrumentação compilada e publicada no build 1168; validação acústica e de polifonia real no aparelho permanece pendente.
