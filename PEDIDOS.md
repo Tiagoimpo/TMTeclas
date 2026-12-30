@@ -2537,3 +2537,16 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Arquivo alterado: `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 - Estado: commits enviados; compilação GitHub Actions e teste visual/funcional no aparelho ainda pendentes. Verificar especialmente ajuste contínuo pelo Launchkey, troca de canal durante ajuste, desligar zoom durante foco e exclusão do último canal.
 
+## Pedido 098 — Relatório automático de falhas, travamentos e encerramentos (30/12/2026)
+
+- Na inicialização, consultar o encerramento anterior por meio de `ApplicationExitInfo` (Android 11+), identificando encerramentos por crash Java/Kotlin, crash nativo C/C++, ANR, falta de memória e uso excessivo de recursos.
+- Capturar exceções não tratadas em todas as threads e persistir relatório local em `filesDir/tmteclas_crash.txt`, com gravação temporária/renomeação para reduzir risco de arquivo parcial.
+- Adicionar watchdog da thread principal: se a UI ficar sem heartbeat por pelo menos 8 segundos, registrar possível ANR e stack da thread principal para aparecer na próxima abertura.
+- Registrar falhas capturadas pelo AudioBridgeGuard e exceções do wrapper de áudio, incluindo stack trace e cadeia de causas.
+- Relatório inclui data/hora, origem, versão/build, fabricante/modelo, versão/API do Android, PID, motivo reportado pelo Android, memória/status quando disponíveis e stack/rastro quando o sistema disponibilizar.
+- Ao encontrar relatório pendente, mostrar diálogo de diagnóstico com explicação e ações COPIAR, COMPARTILHAR e LIMPAR; o compartilhamento usa o menu nativo do Android e somente ocorre após ação do usuário. Nenhum dado é enviado automaticamente.
+- Removido o handler Java duplicado anterior, que podia sobrescrever o relatório detalhado do AppCrashHandler com um stack trace simples.
+- Limitação documentada: Android 11+ fornece motivos históricos de saída; em versões anteriores há captura de exceções Java/Kotlin e watchdog, mas não há API equivalente confiável para classificar todos os encerramentos nativos/forçados. Falhas nativas e ANR dependem dos dados que o Android disponibilizar.
+- Arquivos alterados: `MainActivity.kt`, `core/CoreGuardsBundle.kt`.
+- Estado: aguardando compilação GitHub Actions; validar em aparelho com teste controlado de exceção, bloqueio temporário da thread principal, encerramento nativo simulado somente em ambiente de teste e fluxo copiar/compartilhar.
+
