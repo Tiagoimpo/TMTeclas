@@ -64,14 +64,23 @@ class MidiControllerManager(
     private val bankLsb = IntArray(16)
     // Notas recebidas por canal: permite liberar exatamente o que ficou pressionado
     // quando o controlador USB é removido ou a conexão é substituída.
-    private val activeNotesByChannel = Array(16) { linkedSetOf<Int>() }
+    private val activeNotesByChannel = Array(16) { IntArray(128) }
 
     private fun releaseTrackedNotes() {
         for (channel in 0..15) {
-            val notes = activeNotesByChannel[channel].toList()
-            activeNotesByChannel[channel].clear()
-            notes.forEach { note -> mainHandler.post { onMidiNoteOff(note, channel) } }
-            mainHandler.post { onMidiControlChange(64, channel, 0) }
+            val notesToRelease = ArrayList<Int>()
+            val notes = activeNotesByChannel[channel]
+            for (note in 0..127) {
+                val count = notes[note]
+                if (count > 0) {
+                    repeat(count) { notesToRelease.add(note) }
+                    notes[note] = 0
+                }
+            }
+            mainHandler.post {
+                notesToRelease.forEach { note -> onMidiNoteOff(note, channel) }
+                onMidiControlChange(64, channel, 0)
+            }
         }
         runningStatus = 0
         currentStatus = 0
@@ -164,8 +173,12 @@ class MidiControllerManager(
         when (type) {
             0x90 -> {
                 val velocity = data2
-                if (velocity > 0) activeNotesByChannel[channel].add(data1)
-                else activeNotesByChannel[channel].remove(data1)
+                if (velocity > 0) {
+                    val count = activeNotesByChannel[channel][data1]
+                    if (count < Int.MAX_VALUE) activeNotesByChannel[channel][data1] = count + 1
+                } else if (activeNotesByChannel[channel][data1] > 0) {
+                    activeNotesByChannel[channel][data1]--
+                }
                 mainHandler.post {
                     onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, velocity,
                         "Nota $data1 • Vel $velocity • Ch ${channel + 1}"))
@@ -174,7 +187,7 @@ class MidiControllerManager(
                 }
             }
             0x80 -> {
-                activeNotesByChannel[channel].remove(data1)
+                if (activeNotesByChannel[channel][data1] > 0) activeNotesByChannel[channel][data1]--
                 mainHandler.post {
                 onLastMidiEvent(LastMidiEvent("NOTE", data1, channel, 0,
                     "Nota $data1 OFF • Ch ${channel + 1}"))
@@ -183,8 +196,15 @@ class MidiControllerManager(
             }
             0xB0 -> {
                 if (data1 == 120 || data1 == 123) {
-                    val notesToRelease = activeNotesByChannel[channel].toList()
-                    activeNotesByChannel[channel].clear()
+                    val notesToRelease = ArrayList<Int>()
+                    val notes = activeNotesByChannel[channel]
+                    for (note in 0..127) {
+                        val count = notes[note]
+                        if (count > 0) {
+                            repeat(count) { notesToRelease.add(note) }
+                            notes[note] = 0
+                        }
+                    }
                     mainHandler.post { notesToRelease.forEach { onMidiNoteOff(it, channel) } }
                 }
                 if (data1 == 0) bankMsb[channel] = data2
