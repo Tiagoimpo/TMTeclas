@@ -3451,6 +3451,26 @@ fun TMTeclasStageScreen(
                                                 )
                                                 HorizontalDivider()
                                                 DropdownMenuItem(
+                                                    text = { Text("Abrir HOME") },
+                                                    onClick = { showCompactStageMenu = false; showMenuBar = true }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text(if (layerModeEnabled) "Desativar CAMADAS" else "Ativar CAMADAS") },
+                                                    onClick = { showCompactStageMenu = false; onToggleLayerMode() }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Modo do palco: $stageFocusMode") },
+                                                    onClick = {
+                                                        stageFocusMode = when (stageFocusMode) {
+                                                            "NORMAL" -> "PIANO"
+                                                            "PIANO" -> "CANAIS"
+                                                            else -> "NORMAL"
+                                                        }
+                                                        showCompactStageMenu = false
+                                                    }
+                                                )
+                                                HorizontalDivider()
+                                                DropdownMenuItem(
                                                     text = { Text("Exportar cena") },
                                                     onClick = { showCompactStageMenu = false; onExportScene() }
                                                 )
@@ -3475,6 +3495,36 @@ fun TMTeclasStageScreen(
                                     )
                                 }
                                 Text("${(layer.volume * 100).roundToInt()}%", color = palette.accentActive, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                if (layer.index == (stageVisibleChannels.firstOrNull() ?: -1)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                                            ConsoleKnob(
+                                                label = "MASTER",
+                                                value = masterVolume,
+                                                onValueChange = onChangeMasterVolume,
+                                                accentColor = palette.accentPrimary,
+                                                palette = palette,
+                                                size = 27.dp,
+                                                valueText = "${(masterVolume * 100).roundToInt()}%",
+                                                onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier.width(34.dp).height(22.dp)
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(palette.danger.copy(alpha = 0.14f))
+                                                .border(1.dp, palette.danger.copy(alpha = 0.75f), RoundedCornerShape(5.dp))
+                                                .clickable(onClick = onPanic),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("PANIC", color = palette.danger, fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                        }
+                                    }
+                                }
                             }
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -3539,77 +3589,7 @@ fun TMTeclasStageScreen(
                     }
                 }
 
-                Column(
-                    modifier = Modifier
-                        .width(if (isLandscape) 72.dp else 68.dp)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.surfaceElevated)
-                        .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(10.dp))
-                        .padding(vertical = 4.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
-                ) {
-                    // Ordem física da coluna MASTER: HOME, 2º teclado, camadas, modo,
-                    // PANIC e, na base, o volume geral.
-                    Box(
-                        modifier = Modifier.width(42.dp).height(28.dp).clip(RoundedCornerShape(11.dp))
-                            .background(if (showMenuBar) palette.accentPrimary.copy(alpha = 0.24f) else palette.surface)
-                            .border(1.dp, if (showMenuBar) palette.accentPrimary else palette.border, RoundedCornerShape(11.dp))
-                            .clickable { showMenuBar = !showMenuBar },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Home, contentDescription = "Abrir menu Home",
-                            tint = if (showMenuBar) palette.accentPrimary else palette.textPrimary, modifier = Modifier.size(17.dp))
-                    }
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 20.dp else 22.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(if (layerModeEnabled) palette.accentActive.copy(alpha = 0.24f) else palette.surface)
-                            .border(1.dp, if (layerModeEnabled) palette.accentActive else palette.border, RoundedCornerShape(11.dp))
-                            .clickable(onClick = onToggleLayerMode),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("CAMADAS", color = if (layerModeEnabled) palette.accentActive else palette.textSecondary,
-                            fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                    }
-                    OledModeCycleButton(
-                        label = "MODO • $stageFocusMode",
-                        accent = palette.accentPrimary,
-                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 22.dp else 24.dp)
-                            .clip(RoundedCornerShape(11.dp)),
-                        onClick = {
-                            stageFocusMode = when (stageFocusMode) {
-                                "NORMAL" -> "PIANO"
-                                "PIANO" -> "CANAIS"
-                                else -> "NORMAL"
-                            }
-                        }
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Spacer(Modifier.height(5.dp))
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(if (isLandscape) 22.dp else 24.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(palette.danger.copy(alpha = 0.18f))
-                            .border(1.dp, palette.danger, RoundedCornerShape(11.dp))
-                            .clickable(onClick = onPanic),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("PANIC", color = palette.danger, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                    }
-                    Spacer(Modifier.height(3.dp))
-                    ConsoleKnob(
-                        label = "GERAL",
-                        value = masterVolume,
-                        onValueChange = onChangeMasterVolume,
-                        accentColor = palette.accentPrimary,
-                        palette = palette,
-                        size = if (isLandscape) 38.dp else 36.dp,
-                        valueText = "${(masterVolume * 100).roundToInt()}%",
-                        onLongPress = { onRequestMidiLearn("MASTER_VOL", selectedSlotIndex) }
-                    )
-                }
+                Spacer(Modifier.width(2.dp))
             }
             }
 
