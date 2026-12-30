@@ -2472,6 +2472,7 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [x] Ampliar a fila lock-free de comandos de 512 para 2048 posições (potência de dois preservada).
 - [x] Reservar buffers de áudio para pelo menos 8192 frames fora do callback e validar explicitamente scratch de síntese, SF2 e FX.
 - [x] Adicionar contadores nativos consultáveis para overflow da fila e callback acima da capacidade reservada.
+- [x] Corrigir o seletor legado: agora identifica explicitamente o limite do motor auxiliar sem SF2, oferece até 512 vozes e migra o antigo valor padrão 64 para 512; os bancos SF2 mantêm pool independente de até 1024.
 - [ ] Expor os contadores no painel de diagnóstico da aplicação.
 - [ ] Confirmar build Android e testar notas repetidas, acordes longos, sustain, desconexão, CC120/123 e carga de 8 PARTs.
 
