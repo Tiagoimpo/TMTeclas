@@ -2502,3 +2502,21 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - [x] Limitar a 128 comandos processados por callback para impedir que uma fila continuamente alimentada consuma todo o orçamento de tempo real do Oboe.
 - [x] Quando o overflow é detectado, descartar comandos pendentes antes de aplicar PANIC; assim um Note On antigo que estava atrás na fila não é reproduzido depois da limpeza.
 - [ ] Validar sob rajadas MIDI intensas a latência da fila, ausência de notas presas e ausência de xruns.
+
+
+## Pedido 096 — Telemetria real de vozes SF2 aceitas, roubadas e descartadas (30/12/2026)
+
+### Falha identificada
+- O TinySoundFont pode não encontrar voz livre nem voz em release para roubar; nesse caso ignora a região com `continue`, mas a chamada de nota pode continuar retornando sucesso. A contagem de notas MIDI recebidas não detecta esse corte.
+- O crescimento dinâmico do pool no modo sem limite incrementava `voiceNum` antes de confirmar o sucesso do realloc; em falha de memória, o estado interno poderia ficar inconsistente.
+
+### Correções enviadas
+- [x] Contabilizar dentro do TinySoundFont cada voz descartada por falta de slot e cada voz em release roubada.
+- [x] Expor o limite pré-alocado real por instância SF2.
+- [x] Publicar snapshots atômicos de limite, vozes ativas, roubos e descartes por PART, sem consultar ponteiros TSF pela interface.
+- [x] Corrigir o crescimento dinâmico para atualizar `voiceNum` somente depois de realloc bem-sucedido.
+- [x] Reiniciar contadores ao resetar o banco e ao descarregar a instância.
+- [ ] Exibir as métricas no painel de diagnóstico e agregar o total das PARTS.
+- [ ] Validar em hardware com acordes, camadas, sustain e SF2 de diferentes tamanhos.
+
+**Estado:** instrumentação nativa enviada; build e teste físico pendentes.
