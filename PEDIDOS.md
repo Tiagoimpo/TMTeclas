@@ -2633,3 +2633,30 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Conferir orientação retrato/paisagem e grade com 1–8 canais.
 
 **Estado:** alterações de layout enviadas; build e validação visual no aparelho pendentes.
+
+## Pedido 102 — Volume zero como OFF real e consolidação dos controles MASTER (30/12/2026)
+
+### Correção de áudio
+- Volume zero deve impedir Note On local e MIDI de disparar som no SLOT correspondente, inclusive no teclado principal e no modo CAMADAS.
+- Remover qualquer reativação automática de SLOT ou restauração automática de volume quando uma nota é tocada.
+- Um SLOT só recebe notas quando estiver habilitado e com volume acima de zero; volume acima de zero reativa pelo controle de volume, não por Note On.
+- Note Off deve liberar somente os SLOTs que receberam o Note On correspondente, sem fallback que dispare liberação em canal que não tocou.
+
+### Organização da interface
+- Mover o controle MASTER e a ação PANIC da coluna lateral para o primeiro knob.
+- Adicionar o botão **＋ CONFIG** junto ao primeiro knob; abrir painel com volume MASTER, MIDI Learn do MASTER e PANIC / All Notes Off.
+- Manter o knob MIX/SUPER KNOB e seu mapeamento atual, sem remover funções.
+
+### Arquivos alterados
+- `app/src/main/java/com/tmteclas/app/MainActivity.kt`
+- `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`
+
+### Validação obrigatória
+- [ ] Build Android/GitHub Actions verde.
+- [ ] Volume 0 no canal selecionado: teclado principal, MIDI IN e CAMADAS não podem produzir áudio nesse canal.
+- [ ] Volume acima de 0: áudio volta imediatamente sem reiniciar o app.
+- [ ] Testar MUTE manual, SOLO, sustain, Note On/Off repetidos e PANIC sem notas presas.
+- [ ] Confirmar que MASTER, MIDI Learn e PANIC funcionam no painel ＋ CONFIG e que a coluna lateral ficou mais livre.
+- [ ] Testar em retrato/paisagem e validar áudio em equipamento real.
+
+**Estado:** correção e reorganização enviadas para a branch; build e validação física pendentes. Não considerar concluído até build verde e teste no aparelho.
