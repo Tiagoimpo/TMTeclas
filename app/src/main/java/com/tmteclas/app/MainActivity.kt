@@ -166,6 +166,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppCrashHandler.install(this)
         super.onCreate(savedInstanceState)
+        AppCrashHandler.capturePreviousProcessExit(this)
         AppCrashHandler.installMainThreadWatchdog(this)
         // Restaura a orientação escolhida pelo usuário no HOME.
         val orientationPrefs = getSharedPreferences("tmteclas_display", MODE_PRIVATE)
