@@ -3563,18 +3563,6 @@ fun TMTeclasStageScreen(
                             tint = if (showMenuBar) palette.accentPrimary else palette.textPrimary, modifier = Modifier.size(17.dp))
                     }
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(11.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.accentPrimary.copy(alpha = 0.8f), RoundedCornerShape(11.dp))
-                            .clickable { showSecondKeyboard = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("🎹", fontSize = 13.sp)
-                            Text("2º", color = palette.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Box(
                         modifier = Modifier.fillMaxWidth().height(if (isLandscape) 20.dp else 22.dp)
                             .clip(RoundedCornerShape(11.dp))
                             .background(if (layerModeEnabled) palette.accentActive.copy(alpha = 0.24f) else palette.surface)
@@ -3748,7 +3736,6 @@ fun TMTeclasStageScreen(
                     }
                     "FADERS" -> showFadersFullScreen = true
                     "ARRANJADOR" -> showArrangerStudio = true
-                    "2º TECLADO" -> showSecondKeyboard = true
                     "VS" -> showVsExclusive = true
                     "CIFRAS" -> showChordSheet = true
                     "PANIC" -> onPanic()
