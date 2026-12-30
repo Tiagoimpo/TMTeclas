@@ -36,48 +36,80 @@ import androidx.compose.ui.unit.dp
 object AppCrashHandler {
     private const val TAG = "TMTECLAS_FATAL"
 
-    @Volatile
-    private var installed = false
+    @Volatile private var installed = false
+    @Volatile private var appContext: Context? = null
 
     fun install(context: Context) {
+        appContext = context.applicationContext ?: context
         if (installed) return
         installed = true
-        val appCtx = context.applicationContext ?: context
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            writeCrashReport(appCtx, "Thread=${thread.name}", throwable)
+            writeCrashReport(appContext, "Exceção não tratada • thread=${thread.name}", throwable)
             previous?.uncaughtException(thread, throwable)
         }
     }
 
+    fun recordDiagnostic(context: Context?, origin: String, message: String, throwable: Throwable? = null) {
+        val report = buildReport(context ?: appContext, origin, message, throwable)
+        persistReport(context ?: appContext, report)
+        Log.e(TAG, report, throwable)
+    }
+
     fun writeCrashReport(context: Context?, origin: String, throwable: Throwable) {
-        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = buildString {
-            appendLine("=== TM TECLAS DIAGNOSTICO ($stamp) ===")
+        val report = buildReport(context ?: appContext, origin,
+            "${throwable.javaClass.name}: ${throwable.message ?: "sem mensagem"}", throwable)
+        persistReport(context ?: appContext, report)
+        Log.e(TAG, report, throwable)
+    }
+
+    private fun buildReport(context: Context?, origin: String, message: String, throwable: Throwable?): String {
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
+        val packageInfo = try {
+            context?.packageManager?.getPackageInfo(context.packageName, 0)
+        } catch (_: Throwable) { null }
+        val versionName = packageInfo?.versionName ?: "desconhecida"
+        val versionCode = if (android.os.Build.VERSION.SDK_INT >= 28) packageInfo?.longVersionCode?.toString()
+            else @Suppress("DEPRECATION") packageInfo?.versionCode?.toString()
+        return buildString {
+            appendLine("=== TECLAS AO SENHOR • RELATÓRIO DE DIAGNÓSTICO ===")
+            appendLine("Data/hora: $stamp")
             appendLine("Origem: $origin")
-            appendLine("Erro: ${throwable.javaClass.name}: ${throwable.message}")
-            appendLine("--- StackTrace ---")
-            appendLine(
-                try {
-                    throwable.stackTraceToString()
-                } catch (_: Throwable) {
-                    throwable.toString()
+            appendLine("Aplicativo: versão $versionName (build ${versionCode ?: "desconhecida"})")
+            appendLine("Dispositivo: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+            appendLine("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+            appendLine("Processo: ${android.os.Process.myPid()}")
+            appendLine("Erro: $message")
+            if (throwable != null) {
+                appendLine()
+                appendLine("--- STACK TRACE ---")
+                appendLine(try { throwable.stackTraceToString() } catch (_: Throwable) { throwable.toString() })
+                var cause = throwable.cause
+                var depth = 0
+                while (cause != null && depth < 4) {
+                    appendLine("--- CAUSA ${depth + 1}: ${cause.javaClass.name}: ${cause.message} ---")
+                    appendLine(try { cause.stackTraceToString() } catch (_: Throwable) { cause.toString() })
+                    cause = cause.cause
+                    depth++
                 }
-            )
+            }
+            appendLine()
+            appendLine("Relatório gerado localmente. Nenhum dado foi enviado automaticamente.")
         }
-        Log.e(TAG, report)
-        if (context != null) {
-            try {
-                File(context.filesDir, "tmteclas_crash.txt").writeText(report)
-            } catch (_: Throwable) {
+    }
+
+    private fun persistReport(context: Context?, report: String) {
+        if (context == null) return
+        try {
+            val target = File(context.filesDir, "tmteclas_crash.txt")
+            val temp = File(context.filesDir, "tmteclas_crash.tmp")
+            temp.writeText(report)
+            if (!temp.renameTo(target)) {
+                target.writeText(report)
+                temp.delete()
             }
-            try {
-                val dl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                if (dl != null) {
-                    File(dl, "TMTECLAS_ULTIMO_ERRO.txt").writeText(report)
-                }
-            } catch (_: Throwable) {
-            }
+        } catch (t: Throwable) {
+            Log.e(TAG, "Não foi possível salvar o relatório local", t)
         }
     }
 }
@@ -86,6 +118,12 @@ object AppCrashHandler {
 object AudioBridgeGuard {
     @Volatile var isNativeReady: Boolean = false
     @Volatile var lastError: String? = null
+        set(value) {
+            field = value
+            if (!value.isNullOrBlank()) {
+                AppCrashHandler.recordDiagnostic(null, "Falha registrada pelo AudioBridgeGuard", value)
+            }
+        }
 
     fun ensureLoaded(libName: String = "tmteclas_audio"): Boolean {
         if (isNativeReady) return true
