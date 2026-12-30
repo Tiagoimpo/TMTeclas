@@ -2918,7 +2918,9 @@ fun TMTeclasStageScreen(
     onArrangerDuplicateStyle: () -> Unit,
     onArrangerRenameStyle: () -> Unit,
     onArrangerExportStyle: () -> Unit,
-    onArrangerImportStyle: () -> Unit
+    onArrangerImportStyle: () -> Unit,
+    onExportScene: () -> Unit,
+    onImportScene: () -> Unit
 ) {
     val context = LocalContext.current
     val uiSessionPrefs = remember(context) { context.getSharedPreferences("tmteclas_ui_session", Context.MODE_PRIVATE) }
@@ -2973,6 +2975,7 @@ fun TMTeclasStageScreen(
     var showVsExclusive by remember { mutableStateOf(false) }
 
     var showMenuBar by remember { mutableStateOf(false) }
+    var showCompactStageMenu by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     var stageFocusMode by remember(uiSessionPrefs) {
@@ -3237,27 +3240,6 @@ fun TMTeclasStageScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text("CANAIS ${stageVisibleChannels.size}/8", color = palette.accentPrimary, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                Text("−", Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable(enabled = stageVisibleChannels.size > 1) {
-                    pendingStageRemove = layers.firstOrNull { it.index == stageVisibleChannels.last() }
-                }.padding(horizontal = 10.dp, vertical = 3.dp), color = if (stageVisibleChannels.size > 1) palette.textPrimary else palette.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                Text("+", Modifier.clip(RoundedCornerShape(5.dp)).background(palette.surfaceElevated).clickable(enabled = stageVisibleChannels.size < 8) {
-                    val next = (0..7).firstOrNull { it !in stageVisibleChannels }
-                    if (next != null) { stageVisibleChannels.add(next); stageVisibleChannels.sort(); persistStageChannels() }
-                }.padding(horizontal = 10.dp, vertical = 3.dp), color = if (stageVisibleChannels.size < 8) palette.accentActive else palette.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                Spacer(Modifier.weight(1f))
-                Text(if (stageAutoChannelZoom) "ZOOM AUTO • ON" else "ZOOM AUTO • OFF", Modifier.clip(RoundedCornerShape(5.dp))
-                    .background(if (stageAutoChannelZoom) Color(0xFF123B35) else palette.surfaceElevated)
-                    .clickable {
-                        stageAutoChannelZoom = !stageAutoChannelZoom
-                        uiSessionPrefs.edit().putBoolean("stage_auto_channel_zoom", stageAutoChannelZoom).apply()
-                    }.padding(horizontal = 8.dp, vertical = 5.dp), color = if (stageAutoChannelZoom) Color(0xFF86EFAC) else palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
-            }
-            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(channelsFocusHeight),
@@ -3355,7 +3337,70 @@ fun TMTeclasStageScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
-                                Text("VOL", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().height(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("VOL", color = palette.textSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                    if (layer.index == (stageVisibleChannels.firstOrNull() ?: -1)) {
+                                        Box {
+                                            Box(
+                                                modifier = Modifier.size(width = 20.dp, height = 14.dp)
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(palette.surfaceElevated)
+                                                    .border(1.dp, palette.border, RoundedCornerShape(4.dp))
+                                                    .clickable { showCompactStageMenu = true },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text("⋯", color = palette.accentPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black, lineHeight = 12.sp)
+                                            }
+                                            DropdownMenu(
+                                                expanded = showCompactStageMenu,
+                                                onDismissRequest = { showCompactStageMenu = false }
+                                            ) {
+                                                DropdownMenuItem(
+                                                    text = { Text("CANAIS ${stageVisibleChannels.size}/8") },
+                                                    onClick = { showCompactStageMenu = false }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("− Remover último canal") },
+                                                    enabled = stageVisibleChannels.size > 1,
+                                                    onClick = {
+                                                        pendingStageRemove = layers.firstOrNull { it.index == stageVisibleChannels.last() }
+                                                        showCompactStageMenu = false
+                                                    }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("+ Adicionar canal") },
+                                                    enabled = stageVisibleChannels.size < 8,
+                                                    onClick = {
+                                                        val next = (0..7).firstOrNull { it !in stageVisibleChannels }
+                                                        if (next != null) { stageVisibleChannels.add(next); stageVisibleChannels.sort(); persistStageChannels() }
+                                                        showCompactStageMenu = false
+                                                    }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text(if (stageAutoChannelZoom) "Zoom automático: ligado" else "Zoom automático: desligado") },
+                                                    onClick = {
+                                                        stageAutoChannelZoom = !stageAutoChannelZoom
+                                                        uiSessionPrefs.edit().putBoolean("stage_auto_channel_zoom", stageAutoChannelZoom).apply()
+                                                        showCompactStageMenu = false
+                                                    }
+                                                )
+                                                HorizontalDivider()
+                                                DropdownMenuItem(
+                                                    text = { Text("Exportar cena") },
+                                                    onClick = { showCompactStageMenu = false; onExportScene() }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Importar cena") },
+                                                    onClick = { showCompactStageMenu = false; onImportScene() }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                                 BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     WorkstationChannelKnob(
                                         value = layer.volume,
