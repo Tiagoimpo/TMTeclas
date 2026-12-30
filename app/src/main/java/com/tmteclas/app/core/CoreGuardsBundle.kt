@@ -2,6 +2,9 @@ package com.tmteclas.app
 
 import android.content.Context
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +19,10 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -38,6 +45,7 @@ object AppCrashHandler {
 
     @Volatile private var installed = false
     @Volatile private var appContext: Context? = null
+    @Volatile private var watchdogStarted = false
 
     fun install(context: Context) {
         appContext = context.applicationContext ?: context
@@ -48,6 +56,44 @@ object AppCrashHandler {
             writeCrashReport(appContext, "Exceção não tratada • thread=${thread.name}", throwable)
             previous?.uncaughtException(thread, throwable)
         }
+    }
+
+    fun installMainThreadWatchdog(context: Context) {
+        appContext = context.applicationContext ?: context
+        if (watchdogStarted) return
+        synchronized(this) {
+            if (watchdogStarted) return
+            watchdogStarted = true
+        }
+        val mainHandler = Handler(Looper.getMainLooper())
+        val lastHeartbeat = AtomicLong(SystemClock.elapsedRealtime())
+        val alreadyReported = AtomicBoolean(false)
+        val heartbeat = object : Runnable {
+            override fun run() {
+                lastHeartbeat.set(SystemClock.elapsedRealtime())
+                mainHandler.postDelayed(this, 1000L)
+            }
+        }
+        mainHandler.post(heartbeat)
+        Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "TMTeclas-ANR-Watchdog").apply { isDaemon = true }
+        }.scheduleAtFixedRate({
+            val now = SystemClock.elapsedRealtime()
+            val stalledFor = now - lastHeartbeat.get()
+            if (stalledFor >= 8000L && alreadyReported.compareAndSet(false, true)) {
+                val mainThread = Looper.getMainLooper().thread
+                val mainStack = try {
+                    mainThread.stackTrace.joinToString("\\n") { "    at $it" }
+                } catch (_: Throwable) { "Stack da thread principal indisponível." }
+                recordDiagnostic(
+                    appContext,
+                    "Possível travamento/ANR da interface",
+                    "A thread principal ficou sem responder por pelo menos ${stalledFor}ms.\\nThread: ${mainThread.name}\\n--- STACK DA THREAD PRINCIPAL ---\\n$mainStack"
+                )
+            } else if (stalledFor < 3000L) {
+                alreadyReported.set(false)
+            }
+        }, 2L, 2L, TimeUnit.SECONDS)
     }
 
     fun recordDiagnostic(context: Context?, origin: String, message: String, throwable: Throwable? = null) {
@@ -69,8 +115,10 @@ object AppCrashHandler {
             context?.packageManager?.getPackageInfo(context.packageName, 0)
         } catch (_: Throwable) { null }
         val versionName = packageInfo?.versionName ?: "desconhecida"
+        @Suppress("DEPRECATION")
+        val legacyVersionCode = packageInfo?.versionCode
         val versionCode = if (android.os.Build.VERSION.SDK_INT >= 28) packageInfo?.longVersionCode?.toString()
-            else @Suppress("DEPRECATION") packageInfo?.versionCode?.toString()
+            else legacyVersionCode?.toString()
         return buildString {
             appendLine("=== TECLAS AO SENHOR • RELATÓRIO DE DIAGNÓSTICO ===")
             appendLine("Data/hora: $stamp")
