@@ -2550,3 +2550,9 @@ Observação: o SUPER KNOB está ligado ao volume MASTER real (mix geral). Os me
 - Arquivos alterados: `MainActivity.kt`, `core/CoreGuardsBundle.kt`.
 - Estado: aguardando compilação GitHub Actions; validar em aparelho com teste controlado de exceção, bloqueio temporário da thread principal, encerramento nativo simulado somente em ambiente de teste e fluxo copiar/compartilhar.
 
+## Correção — Crash do ConsoleKnob por raio inválido (30/12/2026)
+- Relatório do aparelho identificou `IllegalArgumentException: ending radius must be > 0` em `LiveStageUi.kt`, dentro do desenho do `ConsoleKnob` (linha próxima da 339), ao construir `Brush.radialGradient` com raio calculado a partir do tamanho do Canvas menos a espessura do arco.
+- Corrigido o raio do círculo com piso de 0,5 px e criado `gradientRadius` separado, também garantido estritamente positivo, evitando que medidas transitórias pequenas/zero durante layout ou recomposição provoquem exceção nativa do Android.
+- Mantido o desenho e as proporções normais dos knobs; alteração defensiva somente para dimensões degeneradas.
+- Commit da correção visual: `7d30e6a9898d8fb0063d0cd56e938104d8ca12de`.
+- Validação em aparelho e compilação GitHub Actions pendentes nesta etapa.
