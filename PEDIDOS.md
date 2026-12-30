@@ -2730,3 +2730,15 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 
 **Estado:** implementação enviada; aguardando compilação GitHub Actions e validação visual/funcional no aparelho.
 
+## Pedido 107 — Zoom central com tela completa do canal
+- [x] Substituir o painel simplificado do zoom central por uma visualização ampliada da tela completa do canal.
+- [x] Exibir painel OLED do timbre, nome, banco/programa e indicador visual de nível/estado.
+- [x] Manter knob de volume ampliado e permitir MIDI Learn por pressão longa.
+- [x] Exibir configuração PAN com ciclo Centro/Esquerda/Direita e MIDI Learn por pressão longa.
+- [x] Exibir controles ON/MUTE e SOLO.
+- [x] No primeiro canal visível, incluir também MASTER e PANIC.
+- [x] Permitir abrir a galeria de timbres tocando no painel OLED.
+- [x] Ampliar a janela central para 88% da largura e altura disponíveis, com rolagem interna para não cortar controles.
+- [ ] Validar compilação no GitHub Actions e testar interação no aparelho.
+- Implementação enviada no commit `d0fc7636df7c93651d1c58c31c66a58f1223cca9`.
+- Estado: aguardando validação do build e teste físico.
