@@ -3418,7 +3418,14 @@ fun TMTeclasStageScreen(
                             ChannelLoadingIndicator(toneLoadingStates.getOrNull(layer.index), palette)
 
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().pointerInput(layer.index, stageAutoChannelZoom, stageZoomStyle) {
+                                    detectTapGestures(onTap = {
+                                        if (stageAutoChannelZoom) {
+                                            if (stageZoomStyle == "CENTER") { stageZoomSlot = layer.index; stageZoomTrigger++ }
+                                            else stageFocusedVolumeSlot = layer.index
+                                        }
+                                    })
+                                },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
