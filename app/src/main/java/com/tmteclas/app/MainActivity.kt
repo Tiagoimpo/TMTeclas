@@ -1339,7 +1339,9 @@ class MainActivity : ComponentActivity() {
                                     )
                                 },
                                 confirmButton = {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    androidx.compose.foundation.layout.Row(
+                                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.dp(8))
+                                    ) {
                                         Button(onClick = {
                                             learnTargetAction = pendingLearnAction
                                             learnTargetSlot = pendingLearnSlot
@@ -1356,7 +1358,7 @@ class MainActivity : ComponentActivity() {
                                                     showMidiLearnConfirm = false
                                                     lastMidiSummary = "Mapeamento removido: ${pendingLearnAction}"
                                                 },
-                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B252D))
+                                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF8B252D))
                                             ) { Text("REMOVER MAPEAMENTO") }
                                         }
                                     }
