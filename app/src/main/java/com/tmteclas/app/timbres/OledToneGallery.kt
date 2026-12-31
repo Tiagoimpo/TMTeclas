@@ -213,6 +213,11 @@ fun OledToneGallery(
     val galleryGridState = rememberLazyGridState(initialFirstVisibleItemIndex = preferredEntryIndex.coerceAtLeast(0))
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+        Box(
+            modifier = Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(8.dp)
+        ) {
         Card(
             modifier = Modifier.fillMaxSize()
                 .shadow(28.dp, RoundedCornerShape(22.dp))
@@ -257,10 +262,12 @@ fun OledToneGallery(
                             .background(Brush.linearGradient(listOf(Color(0xFF263647), Color(0xFF101923))))
                             .border(1.dp, Color(0xFF36556A), RoundedCornerShape(8.dp))
                             .clickable(onClick = onDismiss)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .widthIn(min = 64.dp)
+                            .heightIn(min = 40.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("FECHAR", color = Color(0xFFE7F4FA), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text("FECHAR", color = Color(0xFFE7F4FA), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -426,6 +433,7 @@ fun OledToneGallery(
                     }
                 }
             }
+        }
         }
     }
     if (renameKey != null) {
