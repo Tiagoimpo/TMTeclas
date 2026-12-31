@@ -307,6 +307,11 @@ fun OledToneGallery(
                         }
                     }
                 }
+                Text(
+                    "1 TOQUE: SELECIONAR  •  2 TOQUES: SELECIONAR E FECHAR",
+                    color = Color(0xFF6F8A9B), fontSize = 7.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1
+                )
                 LazyVerticalGrid(
                     state = galleryGridState,
                     columns = GridCells.Adaptive(minSize = if (isLandscape) 96.dp else 108.dp),
@@ -344,8 +349,12 @@ fun OledToneGallery(
                                             }
                                         },
                                         onDoubleTap = {
-                                            if (entry.folder) expandedSoundFontPath = item.internalPath
-                                            else if (supported) { assign(item); onDismiss() }
+                                            if (entry.folder) {
+                                                expandedSoundFontPath = item.internalPath
+                                            } else {
+                                                if (supported) assign(item)
+                                                onDismiss()
+                                            }
                                         },
                                         onLongPress = { if (!entry.folder) optionsKey = entry.key }
                                     )
