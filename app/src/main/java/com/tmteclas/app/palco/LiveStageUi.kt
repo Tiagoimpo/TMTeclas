@@ -3191,8 +3191,8 @@ fun TMTeclasStageScreen(
     val channelsFocusHeight by animateDpAsState(
         targetValue = when (stageFocusMode) {
             "PIANO" -> 128.dp
-            "CANAIS" -> 340.dp
-            else -> if (isLandscape) 190.dp else 224.dp
+            "CANAIS" -> if (stageVisibleChannels.isEmpty()) 0.dp else 340.dp
+            else -> if (stageVisibleChannels.isEmpty()) 0.dp else if (isLandscape) 190.dp else 224.dp
         },
         label = "stage-channels-focus"
     )
@@ -3345,6 +3345,27 @@ fun TMTeclasStageScreen(
 
         // A biblioteca ocupa a tela sozinha; o palco não é composto enquanto ela estiver aberta.
         if (!tmTimbresExpanded) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF0A121B)).padding(horizontal = 5.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text("FOCO", color = Color(0xFF8298A8), fontSize = 7.sp, fontWeight = FontWeight.Black)
+            listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
+                val selected = stageFocusMode == mode
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(7.dp))
+                        .background(if (selected) Color(0xFF164457) else Color(0xFF121D29))
+                        .border(1.dp, if (selected) Color(0xFF35CDE8) else Color(0xFF263A4B), RoundedCornerShape(7.dp))
+                        .clickable { stageFocusMode = mode }
+                        .padding(vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(mode, color = if (selected) Color(0xFF67E8F9) else Color(0xFF9AAEBC), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+            }
+        }
         // Conteúdo do PALCO: teclado, controles, Segundo Teclado e mixer.
         Column(
             modifier = Modifier
@@ -3404,6 +3425,21 @@ fun TMTeclasStageScreen(
                     .padding(if (stageFocusMode == "CANAIS") 3.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+            if (stageVisibleChannels.isEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF0B1821)).padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("GRADE VAZIA • 0/8 CANAIS", color = Color(0xFF8CAFC2), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("＋ ADICIONAR", Modifier.clickable {
+                        val next = (0..7).firstOrNull { it !in stageVisibleChannels }
+                        if (next != null) { stageVisibleChannels.add(next); stageVisibleChannels.sort(); persistStageChannels() }
+                    }, color = Color(0xFF67E8F9), fontSize = 8.sp, fontWeight = FontWeight.Black)
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
