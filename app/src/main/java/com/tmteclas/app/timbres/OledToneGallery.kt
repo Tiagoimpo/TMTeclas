@@ -265,31 +265,31 @@ fun OledToneGallery(
             ) {
                 Card(
             modifier = Modifier.fillMaxSize()
-                .padding(4.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .padding(6.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .shadow(28.dp, RoundedCornerShape(18.dp))
                 .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF), Color(0xFF176B8C), Color(0xFF8B5CF6), Color(0xFF43E8FF))), RoundedCornerShape(22.dp)),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF03070C))
         ) {
             Column(
                 Modifier.fillMaxSize()
                     .background(Color(0xFF03070C))
                     .clipToBounds()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(Brush.linearGradient(listOf(Color(0xFF142B3B), Color(0xFF07111B), Color(0xFF15152A))))
                         .border(1.dp, Color(0xFF2D6478), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
-                        Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                        Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF183849), Color(0xFF0B1722))))
                             .clickable { if (expandedSoundFontPath != null) expandedSoundFontPath = null else onDismiss() },
                         contentAlignment = Alignment.Center
@@ -298,8 +298,8 @@ fun OledToneGallery(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("GALERIA OLED", color = Color(0xFF67E8F9), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                            Text("• TIMBRES / PRESETS", color = Color(0xFF8298A8), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("GALERIA OLED", color = Color(0xFF67E8F9), fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text("• TIMBRES / PRESETS", color = Color(0xFF8298A8), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Box(
@@ -307,12 +307,12 @@ fun OledToneGallery(
                             .background(Brush.linearGradient(listOf(Color(0xFF263647), Color(0xFF101923))))
                             .border(1.dp, Color(0xFF36556A), RoundedCornerShape(8.dp))
                             .clickable(onClick = onDismiss)
-                            .padding(horizontal = 10.dp, vertical = 7.dp)
-                            .widthIn(min = 58.dp)
-                            .heightIn(min = 34.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .widthIn(min = 64.dp)
+                            .heightIn(min = 38.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("FECHAR", color = Color(0xFFE7F4FA), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text("FECHAR", color = Color(0xFFE7F4FA), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -321,7 +321,7 @@ fun OledToneGallery(
                             .background(Brush.linearGradient(listOf(Color(0xFF176B82), Color(0xFF0B3546))))
                             .border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(7.dp))
                             .clickable(onClick = onImportSingleFile)
-                            .padding(horizontal = 9.dp, vertical = 7.dp)
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
                     ) { Text("+ SF2", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
                     Box(
                         Modifier.clip(RoundedCornerShape(7.dp))
@@ -334,16 +334,16 @@ fun OledToneGallery(
                         Modifier.weight(1f).clip(RoundedCornerShape(7.dp))
                             .background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A))))
                             .border(1.dp, Color(0xFF315266), RoundedCornerShape(7.dp))
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("⌕", color = Color(0xFF67E8F9), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(5.dp))
                         BasicTextField(
                             value = query, onValueChange = { query = it }, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 9.sp),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
-                            decorationBox = { inner -> Box { if (query.isBlank()) Text("Buscar timbre...", color = Color(0xFF64798A), fontSize = 8.sp); inner() } },
+                            decorationBox = { inner -> Box { if (query.isBlank()) Text("Buscar timbre...", color = Color(0xFF64798A), fontSize = 9.sp); inner() } },
                             modifier = Modifier.weight(1f)
                         )
                         if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 15.sp)
@@ -355,21 +355,21 @@ fun OledToneGallery(
                         Box(Modifier.clip(CircleShape).background(if (active) Brush.linearGradient(listOf(Color(0xFF1C8BA2), Color(0xFF0B3C4B))) else Brush.linearGradient(listOf(Color(0xFF1A2938), Color(0xFF0B141E))))
                             .border(1.dp, if (active) Color(0xFF35CDE8) else Color(0xFF30475A), CircleShape)
                             .clickable { category = label }
-                            .padding(horizontal = 6.dp, vertical = 3.dp)) {
-                            Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            .padding(horizontal = 8.dp, vertical = 5.dp)) {
+                            Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     val columnCount = ((maxWidth + 6.dp) / (108.dp + 6.dp)).toInt().coerceIn(2, 4)
-                    val cardWidth = (maxWidth - 4.dp - 6.dp * (columnCount - 1)) / columnCount
+                    val cardHeight = if (maxHeight < 420.dp) 94.dp else 112.dp
                     LazyVerticalGrid(
                         state = galleryGridState,
                         columns = GridCells.Fixed(columnCount),
                         modifier = Modifier.fillMaxSize().clipToBounds(),
                         contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                     items(entries, key = { it.key }, span = { entry -> if (entry.sectionTitle != null) GridItemSpan(maxLineSpan) else GridItemSpan(1) }) { entry ->
                         val item = entry.item
@@ -384,7 +384,7 @@ fun OledToneGallery(
                                 Text(entry.sectionTitle, color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                             }
                         } else Column(
-                            Modifier.width(cardWidth).height(104.dp)
+                            Modifier.fillMaxWidth().height(cardHeight)
                                 .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Brush.linearGradient(
@@ -414,13 +414,13 @@ fun OledToneGallery(
                                         onLongPress = { if (!entry.folder) optionsKey = entry.key }
                                     )
                                 }
-                                .padding(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
+                                .padding(horizontal = 7.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (entry.folder) "PASTA SF2" else if (item.format.startsWith("WAV", true)) "WAV" else "SF2",
-                                    color = if (entry.folder) Color(0xFFD8B4FE) else Color(0xFF67E8F9), fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                    color = if (entry.folder) Color(0xFFD8B4FE) else Color(0xFF67E8F9), fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 1)
                                 Spacer(Modifier.weight(1f))
                                 if (!entry.folder) Text(if (isFavorite) "★" else "☆", Modifier.clickable {
                                     if (isFavorite) favorites.remove(key) else favorites.add(key)
@@ -448,13 +448,13 @@ fun OledToneGallery(
                                     persist(); optionsKey = null
                                 })
                             }
-                            Box(Modifier.fillMaxWidth().height(25.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.Center) {
                                 if (entry.folder) Icon(Icons.Default.FolderOpen, contentDescription = "Pasta de timbres", tint = Color(0xFFD8B4FE), modifier = Modifier.size(24.dp))
-                                else Text(if (entry.back) "↩" else galleryGlyph(cat, item.displayName), fontSize = 20.sp)
+                                else Text(if (entry.back) "↩" else galleryGlyph(cat, item.displayName), fontSize = 22.sp)
                             }
                             Text(
                                 if (entry.folder) item.sourceName.ifBlank { item.displayName } else displayNames[key] ?: item.displayName,
-                                color = Color(0xFFF1F8FC), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFFF1F8FC), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 11.sp, textAlign = TextAlign.Center
                             )
                             Text(
@@ -464,7 +464,7 @@ fun OledToneGallery(
                                     else -> "BANK ${item.bank} • PRESET ${item.program}"
                                 },
                                 color = if (active) Color(0xFF4ADE80) else Color(0xFF82A6B2),
-                                fontSize = 6.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                                fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
                             )
 
