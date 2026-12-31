@@ -2861,3 +2861,19 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 **Commit:** `0c39b8dde3a7567facd0c37383587dcc051d2f8b`.
 **Escopo:** somente enquadramento da janela; sem alterações no motor de áudio, SF2, MIDI ou canais.
 **Estado:** aguardando GitHub Actions e teste visual no aparelho.
+
+
+## Pedido 115 — Grade responsiva da Galeria OLED (31/12/2026)
+
+### Organização visual
+- [x] Substituir a grade adaptativa que gerava muitas colunas em paisagem por uma grade previsível de 4 colunas em paisagem e 2 em retrato.
+- [x] Aumentar moderadamente a altura dos cartões para melhorar a leitura dos nomes e a identificação dos timbres.
+- [x] Manter rolagem vertical, cabeçalho, importação, busca, filtros, favoritos, pastas SF2, seleção por toque/duplo toque e menu contextual.
+- [ ] Validar visualmente em aparelho real, nas orientações retrato e paisagem, incluindo telas de diferentes proporções.
+- [ ] Confirmar que nenhum cartão, filtro ou botão fica cortado e que a grade usa somente a área restante abaixo dos controles.
+
+### Proteção de escopo
+- Alteração restrita à apresentação da grade em `OledToneGallery.kt`.
+- Não alterar importação/carregamento SF2, motor Oboe/TinySoundFont, MIDI, canais, sustain, Segundo Teclado ou Arranjador.
+
+**Estado:** implementação enviada para build; aguardando GitHub Actions verde e validação visual no aparelho. Não considerar concluído antes dessas verificações.
