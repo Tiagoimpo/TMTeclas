@@ -3698,7 +3698,7 @@ fun TMTeclasStageScreen(
         }
     }
 
-    if (false && stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
+    if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
         val zoomLayer = layers.firstOrNull { it.index == stageZoomSlot }
         if (zoomLayer != null) {
             val zoomShortName = zoomLayer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim()
