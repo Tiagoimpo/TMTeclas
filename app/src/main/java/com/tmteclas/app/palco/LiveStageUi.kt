@@ -3132,11 +3132,11 @@ fun TMTeclasStageScreen(
     var stageZoomSlot by remember { mutableIntStateOf(-1) }
     var stageZoomTrigger by remember { mutableIntStateOf(0) }
     var pendingStageRemove by remember { mutableStateOf<LayerUiState?>(null) }
+    var confirmClearStageChannels by remember { mutableStateOf(false) }
     val stageVisibleChannels = remember(uiSessionPrefs) {
         androidx.compose.runtime.mutableStateListOf<Int>().apply {
             val saved = uiSessionPrefs.getString("stage_visible_channels", null)
             if (saved == null) addAll(0..7) else addAll(saved.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..7 }.distinct().sorted())
-            if (isEmpty()) add(0)
         }
     }
     var previousStageVolumes by remember { mutableStateOf(layers.associate { it.index to it.volume }) }
@@ -3171,7 +3171,7 @@ fun TMTeclasStageScreen(
         }
     }
     LaunchedEffect(stageZoomTrigger, stageZoomStyle, stageZoomSlot, stageAutoChannelZoom) {
-        if (false && stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
+        if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
             val trigger = stageZoomTrigger
             delay(2000)
             if (stageZoomTrigger == trigger) stageZoomSlot = -1
@@ -3189,10 +3189,10 @@ fun TMTeclasStageScreen(
         label = "stage-keyboard-focus"
     )
     val channelsFocusHeight by animateDpAsState(
-        targetValue = when (stageFocusMode) {
+        targetValue = if (stageVisibleChannels.isEmpty()) 0.dp else when (stageFocusMode) {
             "PIANO" -> 128.dp
-            "CANAIS" -> if (stageVisibleChannels.isEmpty()) 0.dp else 340.dp
-            else -> if (stageVisibleChannels.isEmpty()) 0.dp else if (isLandscape) 190.dp else 224.dp
+            "CANAIS" -> 340.dp
+            else -> if (isLandscape) 190.dp else 224.dp
         },
         label = "stage-channels-focus"
     )
@@ -3365,6 +3365,14 @@ fun TMTeclasStageScreen(
                     Text(mode, color = if (selected) Color(0xFF67E8F9) else Color(0xFF9AAEBC), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 }
             }
+            Text(
+                "ZERAR",
+                Modifier.clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFF3A2027))
+                    .clickable(enabled = stageVisibleChannels.isNotEmpty()) { confirmClearStageChannels = true }
+                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                color = Color(0xFFFF9AA5), fontSize = 7.sp, fontWeight = FontWeight.Black
+            )
         }
         // Conteúdo do PALCO: teclado, controles, Segundo Teclado e mixer.
         Column(
@@ -3688,7 +3696,7 @@ fun TMTeclasStageScreen(
         }
     }
 
-    if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
+    if (false && stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
         val zoomLayer = layers.firstOrNull { it.index == stageZoomSlot }
         if (zoomLayer != null) {
             val zoomShortName = zoomLayer.soundName.replace("(SF2)", "").replace("(Pronto)", "").trim()
@@ -3909,6 +3917,23 @@ fun TMTeclasStageScreen(
             onReleaseChannel = onReleaseChannel,
             onPanic = onPanic,
             onDismiss = { showModulesAndFaders = false }
+        )
+    }
+
+    if (confirmClearStageChannels) {
+        AlertDialog(
+            onDismissRequest = { confirmClearStageChannels = false },
+            title = { Text("ZERAR GRADE DE CANAIS") },
+            text = { Text("Os canais sairão da tela do mixer. Timbres, bancos, presets e ajustes salvos serão preservados. Deseja continuar?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    stageVisibleChannels.toList().forEach(onReleaseChannel)
+                    stageVisibleChannels.clear()
+                    persistStageChannels()
+                    confirmClearStageChannels = false
+                }) { Text("ZERAR GRADE") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClearStageChannels = false }) { Text("CANCELAR") } }
         )
     }
 
