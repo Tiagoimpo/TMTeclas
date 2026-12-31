@@ -212,14 +212,11 @@ fun OledToneGallery(
     }
     val galleryGridState = rememberLazyGridState(initialFirstVisibleItemIndex = preferredEntryIndex.coerceAtLeast(0))
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(8.dp)
-        ) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Card(
             modifier = Modifier.fillMaxSize()
+                .safeDrawingPadding()
+                .padding(horizontal = if (isLandscape) 4.dp else 8.dp, vertical = if (isLandscape) 3.dp else 6.dp)
                 .shadow(28.dp, RoundedCornerShape(22.dp))
                 .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF), Color(0xFF176B8C), Color(0xFF8B5CF6), Color(0xFF43E8FF))), RoundedCornerShape(22.dp)),
             shape = RoundedCornerShape(22.dp),
@@ -433,7 +430,6 @@ fun OledToneGallery(
                     }
                 }
             }
-        }
         }
     }
     if (renameKey != null) {
