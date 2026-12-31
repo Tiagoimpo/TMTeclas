@@ -53,27 +53,50 @@ private fun galleryPresetKey(item: ImportedToneItem): String =
     "${item.internalPath}#${item.bank}#${item.program}"
 
 private fun autoToneCategory(item: ImportedToneItem): String {
-    val name = (item.displayName + " " + item.sourceName).lowercase()
-    if ((item.bank == 0 && item.program == 4) || item.bank == 128 || listOf("fx", "effect", "sfx", "noise", "sweep", "whoosh").any(name::contains)) return "FX"
-    if (listOf("electric piano", "ep ", "rhodes", "wurli", "clav").any(name::contains) || (item.bank == 0 && item.program in 4..5)) return "EP"
-    if (listOf("pad", "ambient", "atmosphere", "warmth", "soft layer").any(name::contains) || (item.bank == 0 && item.program == 6)) return "Pads"
-    if (listOf("string", "violin", "cello", "orchestra", "ensemble").any(name::contains) || item.program in 40..51) return "Strings"
-    if (listOf("organ", "hammond", "church", "drawbar").any(name::contains) || item.program in 16..23) return "Órgãos"
-    if (listOf("guitar", "nylon", "steel", "acoustic", "electric guitar").any(name::contains) || item.program in 24..31) return "Guitarra"
-    if (listOf("bass", "finger", "slap", "synth bass").any(name::contains) || item.program in 32..39) return "Baixo"
-    if (listOf("synth", "lead", "wave", "analog", "sequence").any(name::contains) || item.program in 80..103) return "Synth"
-    if (listOf("piano", "grand", "upright", "concert", "keys").any(name::contains) || item.program in 0..3) return "Pianos"
-    return "Synth"
+    // A classificação é por preset: não usa o nome do arquivo SF2, que pode
+    // conter centenas de programas de famílias completamente diferentes.
+    val name = item.displayName.lowercase()
+    val bank = item.bank
+    val program = item.program
+    return when {
+        listOf("electric piano", "rhodes", "wurlitzer", "wurli", "clavinet", "dx piano", "fm piano", "ep1", "ep2", "ep ", "dx7", "fm electric").any(name::contains) -> "EP"
+        listOf("pad", "shimmer", "reverse", "ambient", "atmosphere", "warm layer", "soft layer", "soundscape").any(name::contains) -> "Pads"
+        listOf("violin", "viola", "cello", "contrabass", "string", "orchestra", "ensemble", "bowed").any(name::contains) -> "Strings"
+        listOf("hammond", "drawbar", "tonewheel", "church organ", "pipe organ", "organ").any(name::contains) -> "Órgãos"
+        listOf("guitar", "violao", "violão", "nylon", "steel string", "acoustic guitar", "electric guitar").any(name::contains) -> "Guitarra"
+        listOf("bass", "finger bass", "slap bass", "synth bass", "upright bass").any(name::contains) -> "Baixo"
+        listOf("fx", "effect", "sfx", "noise", "sweep", "whoosh", "impact", "bell", "chime", "reverse cymbal").any(name::contains) -> "FX"
+        listOf("synth", "lead", "analog", "sequence", "arp", "wave", "supersaw").any(name::contains) -> "Synth"
+        listOf("piano", "grand", "upright", "concert", "acoustic", "felt piano").any(name::contains) -> "Pianos"
+        bank == 128 -> "FX"
+        bank == 0 && program in 0..3 -> "Pianos"
+        bank == 0 && program in 4..7 -> "EP"
+        bank == 0 && program in 16..23 -> "Órgãos"
+        bank == 0 && program in 24..31 -> "Guitarra"
+        bank == 0 && program in 32..39 -> "Baixo"
+        bank == 0 && program in 40..51 -> "Strings"
+        bank == 0 && program in 88..95 -> "Pads"
+        bank == 0 && program in 80..87 -> "Synth"
+        bank == 0 && program in 96..103 -> "FX"
+        else -> "Synth"
+    }
 }
 
-private fun galleryGlyph(category: String): String = when (category) {
-    "Pianos", "EP", "Órgãos" -> "🎹"
-    "Pads", "Synth", "FX" -> "〰️"
-    "Strings" -> "🎻"
-    "Guitarra", "Baixo" -> "🎸"
-    else -> "🎼"
+private fun galleryGlyph(category: String, presetName: String): String {
+    val name = presetName.lowercase()
+    return when (category) {
+        "Pianos" -> if (name.contains("upright") || name.contains("vertical")) "🎹" else "🎹"
+        "EP" -> "🎛️"
+        "Pads" -> "🌫️"
+        "Strings" -> "🎻"
+        "Órgãos" -> "🎹"
+        "Guitarra" -> "🎸"
+        "Baixo" -> "🎸"
+        "FX" -> if (name.contains("bell") || name.contains("chime")) "🔔" else "✨"
+        "Synth" -> if (name.contains("bell") || name.contains("mallet")) "🔔" else "〰️"
+        else -> "🎼"
+    }
 }
-
 private data class OfficialLibraryEntry(
     val key: String,
     val item: ImportedToneItem,
@@ -137,8 +160,7 @@ fun OledToneGallery(
         preferredTonePath?.takeIf { path -> toneLibrary.any { it.internalPath == path && it.format.startsWith("SF2", true) } }
     }
     var expandedSoundFontPath by remember(toneLibrary, preferredTonePath) { mutableStateOf(initialSoundFontPath) }
-    val isLandscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
-    val tones = remember(toneLibrary) {
+        val tones = remember(toneLibrary) {
         toneLibrary.filter { it.format.startsWith("SF2", true) || it.format.startsWith("WAV", true) }
             .sortedWith(compareBy<ImportedToneItem> { it.displayName.lowercase() }.thenBy { it.sourceName.lowercase() }.thenBy { it.bank }.thenBy { it.program })
     }
@@ -211,7 +233,6 @@ fun OledToneGallery(
                 addAll(folders)
             }
             if (presets.isNotEmpty()) {
-                add(OfficialLibraryEntry("section:presets", presets.first().item, sectionTitle = "TIMBRES / PRESETS"))
                 addAll(presets)
             }
         }
@@ -269,13 +290,10 @@ fun OledToneGallery(
                         Text(if (expandedSoundFontPath != null) "‹" else "⌂", color = Color(0xFF67E8F9), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("GALERIA OLED", color = Color(0xFF67E8F9), fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                        Text(
-                            if (expandedSoundFontPath != null) tones.firstOrNull { it.internalPath == expandedSoundFontPath }?.sourceName ?: "SF2"
-                            else "SOUND LIBRARY • SF2",
-                            color = Color(0xFF8298A8), fontSize = 7.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("GALERIA OLED", color = Color(0xFF67E8F9), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text("• TIMBRES / PRESETS", color = Color(0xFF8298A8), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                     Box(
                         Modifier.clip(RoundedCornerShape(8.dp))
@@ -336,15 +354,15 @@ fun OledToneGallery(
                     }
                 }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                    val wideGrid = maxWidth >= 600.dp
-                    val columnCount = if (wideGrid) 4 else 3
+                    val columnCount = ((maxWidth + 6.dp) / (108.dp + 6.dp)).toInt().coerceIn(2, 4)
+                    val cardWidth = (maxWidth - 6.dp * (columnCount - 1)) / columnCount
                     LazyVerticalGrid(
                         state = galleryGridState,
                         columns = GridCells.Fixed(columnCount),
                         modifier = Modifier.fillMaxSize().clipToBounds(),
                         contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                     items(entries, key = { it.key }, span = { entry -> if (entry.sectionTitle != null) GridItemSpan(maxLineSpan) else GridItemSpan(1) }) { entry ->
                         val item = entry.item
@@ -359,7 +377,7 @@ fun OledToneGallery(
                                 Text(entry.sectionTitle, color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                             }
                         } else Column(
-                            Modifier.fillMaxWidth().height(if (wideGrid) 104.dp else 112.dp)
+                            Modifier.width(cardWidth).height(104.dp)
                                 .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Brush.linearGradient(
@@ -390,7 +408,7 @@ fun OledToneGallery(
                                     )
                                 }
                                 .padding(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -423,23 +441,23 @@ fun OledToneGallery(
                                     persist(); optionsKey = null
                                 })
                             }
-                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().height(25.dp), contentAlignment = Alignment.Center) {
                                 if (entry.folder) Icon(Icons.Default.FolderOpen, contentDescription = "Pasta de timbres", tint = Color(0xFFD8B4FE), modifier = Modifier.size(24.dp))
-                                else Text(if (entry.back) "↩" else galleryGlyph(cat), fontSize = 22.sp)
+                                else Text(if (entry.back) "↩" else galleryGlyph(cat, item.displayName), fontSize = 20.sp)
                             }
                             Text(
                                 if (entry.folder) item.sourceName.ifBlank { item.displayName } else displayNames[key] ?: item.displayName,
-                                color = Color(0xFFF1F8FC), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 10.sp, textAlign = TextAlign.Center
+                                color = Color(0xFFF1F8FC), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 11.sp, textAlign = TextAlign.Center
                             )
                             Text(
                                 when {
                                     entry.folder -> "${entry.count} PRESETS • ABRIR"
                                     item.format.startsWith("WAV", true) -> "WAV • ARQUIVO"
-                                    else -> "B${item.bank} • P${item.program}"
+                                    else -> "BANK ${item.bank} • PRESET ${item.program}"
                                 },
                                 color = if (active) Color(0xFF4ADE80) else Color(0xFF82A6B2),
-                                fontSize = 5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                                fontSize = 6.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
                             )
 
