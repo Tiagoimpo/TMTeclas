@@ -2847,3 +2847,17 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 **Commit da correção:** `30e92be87359a1763093ffc5f6b953ae8458d8a2`.
 
 **Estado:** aguardando GitHub Actions verde e validação visual no aparelho; não considerar concluído antes dos testes.
+
+
+## Pedido 114 — Igualar o enquadramento da Galeria OLED ao palco principal (30/12/2026)
+
+- [x] Abandonar o dimensionamento anterior baseado em uma caixa interna independente.
+- [x] Usar a mesma política de janela Compose aplicada aos diálogos do palco: `usePlatformDefaultWidth = false`, `decorFitsSystemWindows = false` e `safeDrawingPadding()`.
+- [x] Aplicar as mesmas margens-base da tela principal: 8 dp horizontal / 6 dp vertical em retrato e 4 dp horizontal / 3 dp vertical em paisagem.
+- [x] Manter o cartão da galeria limitado à área útil resultante, preservando a grade com peso para ocupar o espaço restante.
+- [ ] Confirmar em aparelho real que a moldura não ultrapassa a tela e que FECHAR aparece inteiro, em retrato e paisagem.
+
+**Arquivo:** `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`.
+**Commit:** `0c39b8dde3a7567facd0c37383587dcc051d2f8b`.
+**Escopo:** somente enquadramento da janela; sem alterações no motor de áudio, SF2, MIDI ou canais.
+**Estado:** aguardando GitHub Actions e teste visual no aparelho.
