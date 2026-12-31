@@ -2237,8 +2237,18 @@ private fun HomeMenuDialog(
                         Text("HOME • SOUND SYSTEM / STAGE", color = Color(0xFF71899A),
                             fontWeight = FontWeight.Bold, fontSize = 6.sp)
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Fechar Home", tint = palette.textPrimary)
+                    Row(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF263647), Color(0xFF101923))))
+                            .border(1.dp, Color(0xFF36556A), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Fechar configurações", tint = palette.textPrimary,
+                            modifier = Modifier.size(13.dp))
+                        Text("FECHAR", color = palette.textPrimary, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
 
