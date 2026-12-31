@@ -196,7 +196,7 @@ fun OledToneGallery(
                     else add(OfficialLibraryEntry(galleryPresetKey(first), first))
                 }
                 wav.forEach { add(OfficialLibraryEntry(galleryPresetKey(it), it)) }
-            }.sortedBy { it.item.displayName.lowercase() }
+            }.sortedWith(compareByDescending<OfficialLibraryEntry> { it.folder }.thenBy { it.item.displayName.lowercase() })
         }
     }
 
@@ -215,7 +215,9 @@ fun OledToneGallery(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Card(
             modifier = Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(4.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .shadow(28.dp, RoundedCornerShape(18.dp))
                 .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF), Color(0xFF176B8C), Color(0xFF8B5CF6), Color(0xFF43E8FF))), RoundedCornerShape(22.dp)),
             shape = RoundedCornerShape(22.dp),
@@ -223,8 +225,9 @@ fun OledToneGallery(
         ) {
             Column(
                 Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF091724), Color(0xFF03070C), Color(0xFF0A1420))))
-                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                    .background(Color(0xFF03070C))
+                    .clipToBounds()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
@@ -313,11 +316,11 @@ fun OledToneGallery(
                 }
                 LazyVerticalGrid(
                     state = galleryGridState,
-                    columns = GridCells.Fixed(if (isLandscape) 6 else 3),
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    columns = GridCells.Adaptive(minSize = if (isLandscape) 116.dp else 104.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                    contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     items(entries, key = { it.key }) { entry ->
                         val item = entry.item
@@ -328,7 +331,7 @@ fun OledToneGallery(
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
                         Column(
-                            Modifier.fillMaxWidth().height(if (isLandscape) 108.dp else 116.dp)
+                            Modifier.fillMaxWidth().height(if (isLandscape) 104.dp else 112.dp)
                                 .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Brush.linearGradient(
@@ -412,14 +415,7 @@ fun OledToneGallery(
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
                             )
 
-                            if (active) {
-                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
-                                    .background(Color(0xFF0B4937))
-                                    .border(1.dp, Color(0xFF22C55E), RoundedCornerShape(5.dp))
-                                    .padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
-                                    Text("ATIVO · CH ${slot + 1}", color = Color(0xFF86EFAC), fontSize = 6.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                                }
-                            }
+                
                         }
                     }
                 }
