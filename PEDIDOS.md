@@ -2803,3 +2803,30 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Confirmar botão FECHAR da Central Home e preservar todos os controles existentes.
 
 **Estado:** alterações enviadas para a branch `melhorias/audio-midi-completo`; aguardando compilação e teste no aparelho.
+
+
+## Pedido 112 — Correção responsiva e refinamento da Galeria OLED (30/12/2026)
+
+### Prioridade 1 — Enquadramento
+- [x] Ajustar a janela da galeria para respeitar as áreas seguras do Android e evitar conteúdo sob as barras do sistema.
+- [x] Separar a busca em uma linha própria, ocupando toda a largura disponível.
+- [x] Manter os botões de importação em uma linha independente.
+- [x] Conter os filtros em uma faixa horizontal com recorte e rolagem próprios.
+- [ ] Validar no aparelho em retrato/paisagem e diferentes resoluções; confirmar que FECHAR e todos os cartões permanecem totalmente visíveis.
+
+### Cartões e identificação
+- [x] Aumentar o tamanho mínimo dos cartões e a legibilidade dos nomes.
+- [x] Ampliar o nome dos timbres e manter até duas linhas centralizadas.
+- [x] Preservar diferenciação visual entre pastas SF2 e arquivos individuais.
+- [x] Manter destaque visual do timbre ativo e identificação do canal.
+- [x] Preservar banco/programa e controles de favorito existentes.
+
+### Proteção de escopo
+- Não alterar motor Oboe/TinySoundFont, carregamento SF2, cache de áudio, roteamento MIDI, canais, sustain, Segundo Teclado ou Arranjador.
+- Ordenação avançada, tamanho configurável dos cartões, pré-escuta sem atribuição e progresso real de importação ficam para etapas posteriores, após validar a correção responsiva.
+
+**Arquivo alterado:** `app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt`.
+
+**Commit da interface:** `be2f7a1fc5c7ca674174facff1652155ae3a06d7`.
+
+**Estado:** alterações de interface enviadas à branch; aguardar GitHub Actions verde e validação visual no aparelho. Não marcar como finalizada antes desses testes.
