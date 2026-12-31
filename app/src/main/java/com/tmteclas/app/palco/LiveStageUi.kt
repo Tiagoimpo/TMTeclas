@@ -2523,7 +2523,6 @@ private fun ModulesAndFadersScreen(
                 val parsed = saved.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..7 }.distinct().sorted()
                 addAll(parsed)
             }
-            if (isEmpty()) add(0)
         }
     }
     var superKnob by remember(scenePrefs) { mutableFloatStateOf(scenePrefs.getFloat("super_knob", masterVolume).coerceIn(0f, 1f)) }
@@ -3172,7 +3171,7 @@ fun TMTeclasStageScreen(
         }
     }
     LaunchedEffect(stageZoomTrigger, stageZoomStyle, stageZoomSlot, stageAutoChannelZoom) {
-        if (stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
+        if (false && stageAutoChannelZoom && stageZoomStyle == "CENTER" && stageZoomSlot >= 0) {
             val trigger = stageZoomTrigger
             delay(2000)
             if (stageZoomTrigger == trigger) stageZoomSlot = -1
@@ -3887,7 +3886,7 @@ fun TMTeclasStageScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { pendingStageRemove = null }, modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26313A), contentColor = Color.White)) { Text("CANCELAR") }
-                        Button(enabled = stageVisibleChannels.size > 1, onClick = {
+                        Button(enabled = stageVisibleChannels.isNotEmpty(), onClick = {
                             stageVisibleChannels.remove(layer.index)
                             onReleaseChannel(layer.index)
                             persistStageChannels()
@@ -3923,7 +3922,7 @@ fun TMTeclasStageScreen(
                 if (next != null) { stageVisibleChannels.add(next); stageVisibleChannels.sort(); persistStageChannels() }
             },
             onRemoveChannel = {
-                if (stageVisibleChannels.size > 1) {
+                if (stageVisibleChannels.isNotEmpty()) {
                     pendingStageRemove = layers.firstOrNull { it.index == stageVisibleChannels.last() }
                 }
             },
