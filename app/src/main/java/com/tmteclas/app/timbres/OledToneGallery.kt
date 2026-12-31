@@ -251,12 +251,19 @@ fun OledToneGallery(
     val galleryGridState = rememberLazyGridState(initialFirstVisibleItemIndex = preferredEntryIndex.coerceAtLeast(0))
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Camada externa cobre a janela inteira, inclusive as laterais em landscape.
+        // A safe area é aplicada somente ao conteúdo; o fundo OLED nunca é recortado
+        // pelos insets horizontais do displayCutout ou pelas barras do sistema.
         Box(
             Modifier.fillMaxSize()
                 .background(Color(0xFF03070C))
-                .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
-        Card(
+            Box(
+                Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .background(Color(0xFF03070C))
+            ) {
+                Card(
             modifier = Modifier.fillMaxSize()
                 .padding(4.dp)
                 .clip(RoundedCornerShape(22.dp))
@@ -466,6 +473,7 @@ fun OledToneGallery(
                     }
                     }
                 }
+            }
             }
         }
         }
