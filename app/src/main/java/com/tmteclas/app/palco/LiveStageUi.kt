@@ -3695,6 +3695,7 @@ fun TMTeclasStageScreen(
                             ) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        // Painel OLED premium com proporção compacta, acabamento 3D e brilho animado.
                                         Text("TM  •  PERFORMANCE", color = oledCyan, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                                         Text("CHANNEL 0${zoomLayer.index + 1}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                                     }
