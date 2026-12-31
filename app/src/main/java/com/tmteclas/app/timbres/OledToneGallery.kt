@@ -8,6 +8,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -78,7 +79,8 @@ private data class OfficialLibraryEntry(
     val item: ImportedToneItem,
     val folder: Boolean = false,
     val back: Boolean = false,
-    val count: Int = 0
+    val count: Int = 0,
+    val sectionTitle: String? = null
 )
 
 @Composable
@@ -177,7 +179,7 @@ fun OledToneGallery(
                 .any { it.lowercase().contains(q) }
         }
     }
-    val entries = remember(filteredTones, expandedSoundFontPath, soundFontGroups, tones) {
+    val baseEntries = remember(filteredTones, expandedSoundFontPath, soundFontGroups, tones) {
         if (expandedSoundFontPath != null) {
             val selectedGroup = filteredTones.filter { it.internalPath == expandedSoundFontPath && it.format.startsWith("SF2", true) }
             val allGroup = soundFontGroups[expandedSoundFontPath].orEmpty()
@@ -197,6 +199,21 @@ fun OledToneGallery(
                 }
                 wav.forEach { add(OfficialLibraryEntry(galleryPresetKey(it), it)) }
             }.sortedWith(compareByDescending<OfficialLibraryEntry> { it.folder }.thenBy { it.item.displayName.lowercase() })
+        }
+    }
+
+    val entries = remember(baseEntries) {
+        buildList {
+            val folders = baseEntries.filter { it.folder }
+            val presets = baseEntries.filterNot { it.folder }
+            if (folders.isNotEmpty()) {
+                add(OfficialLibraryEntry("section:folders", folders.first().item, sectionTitle = "PASTAS / PACOTES SF2"))
+                addAll(folders)
+            }
+            if (presets.isNotEmpty()) {
+                add(OfficialLibraryEntry("section:presets", presets.first().item, sectionTitle = "TIMBRES / PRESETS"))
+                addAll(presets)
+            }
         }
     }
 
@@ -322,7 +339,7 @@ fun OledToneGallery(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    items(entries, key = { it.key }) { entry ->
+                    items(entries, key = { it.key }, span = { entry -> if (entry.sectionTitle != null) GridItemSpan(maxLineSpan) else GridItemSpan(1) }) { entry ->
                         val item = entry.item
                         val key = galleryPresetKey(item)
                         val cat = categoryOf(item)
@@ -330,7 +347,11 @@ fun OledToneGallery(
                         val active = !entry.folder && !entry.back && currentTone?.soundPath == item.internalPath &&
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
-                        Column(
+                        if (entry.sectionTitle != null) {
+                            Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 1.dp), contentAlignment = Alignment.CenterStart) {
+                                Text(entry.sectionTitle, color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                            }
+                        } else Column(
                             Modifier.fillMaxWidth().height(if (isLandscape) 104.dp else 112.dp)
                                 .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
                                 .clip(RoundedCornerShape(11.dp))
