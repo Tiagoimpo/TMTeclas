@@ -225,43 +225,75 @@ fun OledToneGallery(
                     .padding(horizontal = 8.dp, vertical = 7.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Row(Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF142B3B), Color(0xFF07111B), Color(0xFF15152A))))
-                    .border(1.dp, Color(0xFF2D6478), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 7.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (expandedSoundFontPath != null) {
-                        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(listOf(Color(0xFF183849), Color(0xFF0B1722))))
-                            .clickable { expandedSoundFontPath = null }, contentAlignment = Alignment.Center) {
-                            Text("‹", color = Color(0xFF67E8F9), fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        }
-                    } else {
-                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF111D29))
-                            .clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
-                            Text("‹", color = Color(0xFF67E8F9), fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        }
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF142B3B), Color(0xFF07111B), Color(0xFF15152A))))
+                        .border(1.dp, Color(0xFF2D6478), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        Modifier.size(32.dp).clip(RoundedCornerShape(9.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF183849), Color(0xFF0B1722))))
+                            .clickable { if (expandedSoundFontPath != null) expandedSoundFontPath = null else onDismiss() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (expandedSoundFontPath != null) "‹" else "⌂", color = Color(0xFF67E8F9), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text("GALERIA OLED", color = Color(0xFF67E8F9), fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
-                        Text("SOUND LIBRARY • SF2", color = Color(0xFF71899A), fontSize = 5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        if (expandedSoundFontPath != null) Text(tones.firstOrNull { it.internalPath == expandedSoundFontPath }?.sourceName ?: "SF2", color = Color(0xFF8298A8), fontSize = 6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("GALERIA OLED", color = Color(0xFF67E8F9), fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                        Text(
+                            if (expandedSoundFontPath != null) tones.firstOrNull { it.internalPath == expandedSoundFontPath }?.sourceName ?: "SF2"
+                            else "SOUND LIBRARY • SF2",
+                            color = Color(0xFF8298A8), fontSize = 7.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(Brush.linearGradient(listOf(Color(0xFF176B82), Color(0xFF0B3546)))).border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(7.dp)).clickable(onClick = onImportSingleFile).padding(horizontal = 7.dp, vertical = 6.dp)) {
-                        Text("+SF2", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Box(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF263647), Color(0xFF101923))))
+                            .border(1.dp, Color(0xFF36556A), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("FECHAR", color = Color(0xFFE7F4FA), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(Brush.linearGradient(listOf(Color(0xFF60409A), Color(0xFF291B48)))).border(1.dp, Color(0xFF9B78D1), RoundedCornerShape(7.dp)).clickable(onClick = onImportFolder).padding(horizontal = 7.dp, vertical = 6.dp)) {
-                        Text("+DIR", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    }
-                    Row(Modifier.weight(1.4f).clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A)))).border(1.dp, Color(0xFF315266), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("⌕", color = Color(0xFF67E8F9), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(2.dp))
-                        BasicTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 7.sp),
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF176B82), Color(0xFF0B3546))))
+                            .border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onImportSingleFile)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) { Text("+ IMPORTAR SF2", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+                    Box(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF60409A), Color(0xFF291B48))))
+                            .border(1.dp, Color(0xFF9B78D1), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onImportFolder)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) { Text("+ PASTA", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A))))
+                            .border(1.dp, Color(0xFF315266), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("⌕", color = Color(0xFF67E8F9), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(4.dp))
+                        BasicTextField(
+                            value = query, onValueChange = { query = it }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 9.sp),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
-                            decorationBox = { inner -> Box { if (query.isBlank()) Text("BUSCA", color = Color(0xFF64798A), fontSize = 7.sp); inner() } },
-                            modifier = Modifier.weight(1f))
-                        if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 11.sp)
+                            decorationBox = { inner -> Box { if (query.isBlank()) Text("Buscar timbre", color = Color(0xFF64798A), fontSize = 8.sp); inner() } },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 14.sp)
                     }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
