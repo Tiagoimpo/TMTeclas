@@ -2782,3 +2782,24 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [x] Preservar as ações originais e a confirmação antes de remover canal.
 
 **Estado:** alterações de código enviadas à branch melhorias/audio-midi-completo; aguardando GitHub Actions verde e teste no aparelho. A substituição dos glifos por imagens realistas dos instrumentos continua sendo uma tarefa separada, pois depende da definição do estilo visual das imagens.
+
+## Pedido 111 — Alinhamento da Galeria OLED e fechamento rápido
+
+### Galeria de timbres
+- [x] Reorganizar o cabeçalho em linhas consistentes: navegação/título/fechar e, abaixo, importação de SF2/pasta e busca.
+- [x] Padronizar espaçamentos, alturas, alinhamento e legibilidade dos controles superiores.
+- [x] Adicionar botão explícito FECHAR no cabeçalho da galeria.
+- [x] Manter toque simples para selecionar/ativar e duplo toque para selecionar e fechar a galeria.
+- [x] Exibir uma indicação curta do gesto de um e dois toques.
+- [x] Duplo toque em pasta continua abrindo a pasta; duplo toque em item fecha a galeria, atribuindo o preset quando suportado.
+
+### Central de configurações
+- [x] Adicionar botão textual FECHAR com ícone na Central Home, mantendo o fechamento pelo mesmo callback e sem alterar as configurações.
+
+### Validação
+- [ ] Build GitHub Actions verde.
+- [ ] Testar alinhamento em retrato e paisagem, com busca, filtros e botões de importação.
+- [ ] Confirmar toque simples, duplo toque, abertura de pastas e fechamento explícito da galeria.
+- [ ] Confirmar botão FECHAR da Central Home e preservar todos os controles existentes.
+
+**Estado:** alterações enviadas para a branch `melhorias/audio-midi-completo`; aguardando compilação e teste no aparelho.
