@@ -215,9 +215,8 @@ fun OledToneGallery(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Card(
             modifier = Modifier.fillMaxSize()
-                .safeDrawingPadding()
-                .padding(horizontal = if (isLandscape) 4.dp else 8.dp, vertical = if (isLandscape) 3.dp else 6.dp)
-                .shadow(28.dp, RoundedCornerShape(22.dp))
+                .padding(4.dp)
+                .shadow(28.dp, RoundedCornerShape(18.dp))
                 .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF), Color(0xFF176B8C), Color(0xFF8B5CF6), Color(0xFF43E8FF))), RoundedCornerShape(22.dp)),
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF03070C))
@@ -225,20 +224,20 @@ fun OledToneGallery(
             Column(
                 Modifier.fillMaxSize()
                     .background(Brush.verticalGradient(listOf(Color(0xFF091724), Color(0xFF03070C), Color(0xFF0A1420))))
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(Brush.linearGradient(listOf(Color(0xFF142B3B), Color(0xFF07111B), Color(0xFF15152A))))
                         .border(1.dp, Color(0xFF2D6478), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
-                        Modifier.size(32.dp).clip(RoundedCornerShape(9.dp))
+                        Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF183849), Color(0xFF0B1722))))
                             .clickable { if (expandedSoundFontPath != null) expandedSoundFontPath = null else onDismiss() },
                         contentAlignment = Alignment.Center
@@ -259,47 +258,47 @@ fun OledToneGallery(
                             .background(Brush.linearGradient(listOf(Color(0xFF263647), Color(0xFF101923))))
                             .border(1.dp, Color(0xFF36556A), RoundedCornerShape(8.dp))
                             .clickable(onClick = onDismiss)
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .widthIn(min = 64.dp)
-                            .heightIn(min = 40.dp),
+                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                            .widthIn(min = 58.dp)
+                            .heightIn(min = 34.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("FECHAR", color = Color(0xFFE7F4FA), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(
-                        Modifier.clip(RoundedCornerShape(8.dp))
+                        Modifier.clip(RoundedCornerShape(7.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF176B82), Color(0xFF0B3546))))
-                            .border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(8.dp))
+                            .border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(7.dp))
                             .clickable(onClick = onImportSingleFile)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) { Text("+ IMPORTAR SF2", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+                            .padding(horizontal = 9.dp, vertical = 7.dp)
+                    ) { Text("+ SF2", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
                     Box(
-                        Modifier.clip(RoundedCornerShape(8.dp))
+                        Modifier.clip(RoundedCornerShape(7.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF60409A), Color(0xFF291B48))))
-                            .border(1.dp, Color(0xFF9B78D1), RoundedCornerShape(8.dp))
+                            .border(1.dp, Color(0xFF9B78D1), RoundedCornerShape(7.dp))
                             .clickable(onClick = onImportFolder)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(horizontal = 9.dp, vertical = 7.dp)
                     ) { Text("+ PASTA", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
-                }
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A))))
-                        .border(1.dp, Color(0xFF315266), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("⌕", color = Color(0xFF67E8F9), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(6.dp))
-                    BasicTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
-                        decorationBox = { inner -> Box { if (query.isBlank()) Text("Buscar timbre, banco, programa ou categoria", color = Color(0xFF64798A), fontSize = 9.sp); inner() } },
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 16.sp)
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(7.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A))))
+                            .border(1.dp, Color(0xFF315266), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("⌕", color = Color(0xFF67E8F9), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(5.dp))
+                        BasicTextField(
+                            value = query, onValueChange = { query = it }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 9.sp),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
+                            decorationBox = { inner -> Box { if (query.isBlank()) Text("Buscar timbre...", color = Color(0xFF64798A), fontSize = 8.sp); inner() } },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 15.sp)
+                    }
                 }
                 Row(Modifier.fillMaxWidth().clipToBounds().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     (listOf("Todos") + galleryCategories).forEach { label ->
@@ -307,19 +306,14 @@ fun OledToneGallery(
                         Box(Modifier.clip(CircleShape).background(if (active) Brush.linearGradient(listOf(Color(0xFF1C8BA2), Color(0xFF0B3C4B))) else Brush.linearGradient(listOf(Color(0xFF1A2938), Color(0xFF0B141E))))
                             .border(1.dp, if (active) Color(0xFF35CDE8) else Color(0xFF30475A), CircleShape)
                             .clickable { category = label }
-                            .padding(horizontal = 7.dp, vertical = 4.dp)) {
+                            .padding(horizontal = 6.dp, vertical = 3.dp)) {
                             Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
-                Text(
-                    "1 TOQUE: SELECIONAR  •  2 TOQUES: SELECIONAR E FECHAR",
-                    color = Color(0xFF6F8A9B), fontSize = 7.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1
-                )
                 LazyVerticalGrid(
                     state = galleryGridState,
-                    columns = GridCells.Fixed(if (isLandscape) 4 else 2),
+                    columns = GridCells.Fixed(if (isLandscape) 6 else 3),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -334,7 +328,7 @@ fun OledToneGallery(
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
                         Column(
-                            Modifier.fillMaxWidth().height(if (isLandscape) 132.dp else 136.dp)
+                            Modifier.fillMaxWidth().height(if (isLandscape) 108.dp else 116.dp)
                                 .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Brush.linearGradient(
