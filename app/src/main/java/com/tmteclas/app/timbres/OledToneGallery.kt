@@ -29,7 +29,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -211,14 +213,26 @@ fun OledToneGallery(
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Card(
-            modifier = Modifier.fillMaxSize().background(Color(0xFF030609)),
-            shape = RoundedCornerShape(0.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF030609))
+            modifier = Modifier.fillMaxSize()
+                .shadow(28.dp, RoundedCornerShape(22.dp))
+                .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF), Color(0xFF176B8C), Color(0xFF8B5CF6), Color(0xFF43E8FF))), RoundedCornerShape(22.dp)),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF03070C))
         ) {
-            Column(Modifier.fillMaxSize().padding(0.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF091724), Color(0xFF03070C), Color(0xFF0A1420))))
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF142B3B), Color(0xFF07111B), Color(0xFF15152A))))
+                    .border(1.dp, Color(0xFF2D6478), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     if (expandedSoundFontPath != null) {
-                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF111D29))
+                        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(listOf(Color(0xFF183849), Color(0xFF0B1722))))
                             .clickable { expandedSoundFontPath = null }, contentAlignment = Alignment.Center) {
                             Text("‹", color = Color(0xFF67E8F9), fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         }
@@ -229,16 +243,17 @@ fun OledToneGallery(
                         }
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("BIBLIOTECA", color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                        Text("GALERIA OLED", color = Color(0xFF67E8F9), fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                        Text("SOUND LIBRARY • SF2", color = Color(0xFF71899A), fontSize = 5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         if (expandedSoundFontPath != null) Text(tones.firstOrNull { it.internalPath == expandedSoundFontPath }?.sourceName ?: "SF2", color = Color(0xFF8298A8), fontSize = 6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF15546A)).clickable(onClick = onImportSingleFile).padding(horizontal = 5.dp, vertical = 5.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(Brush.linearGradient(listOf(Color(0xFF176B82), Color(0xFF0B3546)))).border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(7.dp)).clickable(onClick = onImportSingleFile).padding(horizontal = 7.dp, vertical = 6.dp)) {
                         Text("+SF2", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF3B2862)).clickable(onClick = onImportFolder).padding(horizontal = 5.dp, vertical = 5.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(Brush.linearGradient(listOf(Color(0xFF60409A), Color(0xFF291B48)))).border(1.dp, Color(0xFF9B78D1), RoundedCornerShape(7.dp)).clickable(onClick = onImportFolder).padding(horizontal = 7.dp, vertical = 6.dp)) {
                         Text("+DIR", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
-                    Row(Modifier.weight(1.4f).clip(RoundedCornerShape(7.dp)).background(Color(0xFF101A25)).border(1.dp, Color(0xFF203746), RoundedCornerShape(7.dp)).padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1.4f).clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A)))).border(1.dp, Color(0xFF315266), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("⌕", color = Color(0xFF67E8F9), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(2.dp))
                         BasicTextField(value = query, onValueChange = { query = it }, singleLine = true,
@@ -252,8 +267,8 @@ fun OledToneGallery(
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     (listOf("Todos") + galleryCategories).forEach { label ->
                         val active = category == label
-                        Box(Modifier.clip(CircleShape).background(if (active) Color(0xFF0E596D) else Color(0xFF111D29))
-                            .border(1.dp, if (active) Color(0xFF35CDE8) else Color(0xFF263746), CircleShape)
+                        Box(Modifier.clip(CircleShape).background(if (active) Brush.linearGradient(listOf(Color(0xFF1C8BA2), Color(0xFF0B3C4B))) else Brush.linearGradient(listOf(Color(0xFF1A2938), Color(0xFF0B141E))))
+                            .border(1.dp, if (active) Color(0xFF35CDE8) else Color(0xFF30475A), CircleShape)
                             .clickable { category = label }
                             .padding(horizontal = 7.dp, vertical = 4.dp)) {
                             Text(label, color = if (active) Color.White else Color(0xFF9FB2C1), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -277,9 +292,17 @@ fun OledToneGallery(
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
                         Column(
-                            Modifier.fillMaxWidth().height(if (isLandscape) 88.dp else 102.dp).clip(RoundedCornerShape(9.dp))
-                                .background(if (active) Color(0xFF102B35) else if (entry.folder || entry.back) Color(0xFF172337) else Color(0xFF0B141E))
-                                .border(if (active) 1.5.dp else 1.dp, if (active) Color(0xFF22D3EE) else if (entry.folder || entry.back) Color(0xFFB78BFA) else Color(0xFF263E4D), RoundedCornerShape(8.dp))
+                            Modifier.fillMaxWidth().height(if (isLandscape) 94.dp else 108.dp)
+                                .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Brush.linearGradient(
+                                    if (active) listOf(Color(0xFF174657), Color(0xFF0A1C28), Color(0xFF102B35))
+                                    else if (entry.folder || entry.back) listOf(Color(0xFF2B2444), Color(0xFF111827))
+                                    else listOf(Color(0xFF172635), Color(0xFF080F18), Color(0xFF101923))
+                                ))
+                                .border(if (active) 1.6.dp else 1.dp,
+                                    if (active) Color(0xFF42E8FF) else if (entry.folder || entry.back) Color(0xFF9B78D1) else Color(0xFF30495A),
+                                    RoundedCornerShape(11.dp))
                                 .pointerInput(entry.key, active) {
                                     detectTapGestures(
                                         onTap = {
