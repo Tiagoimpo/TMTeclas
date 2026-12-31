@@ -2753,3 +2753,17 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Validar compilação no GitHub Actions e testar fluidez, legibilidade e resposta no aparelho.
 - Implementação refinada e corrigida no commit `5683feee08acdfc99a433975d173cbfb00be8ff6` (restaurado o escopo completo do palco e aplicado o painel premium no diálogo correto).
 - Estado: aguardando build e teste físico. A tentativa anterior #1216 falhou por erro de escopo na edição inicial; correção aplicada no commit acima.
+
+## Pedido 109 — Central TM CONFIG com acabamento OLED premium e arte de instrumentos
+
+### Central de configurações
+- [x] Substituir o visual simples da janela TM CONFIG por uma superfície OLED preta, com gradiente profundo, cantos refinados, borda luminosa em ciano/azul/violeta e elevação 3D.
+- [x] Refinar cabeçalho, identificação SOUND CONTROL • OLED, navegação por seções e botão fechar, mantendo as ações e estados existentes.
+- [x] Aplicar transição de conteúdo suave sem alterar lógica de áudio, MIDI, biblioteca ou configurações.
+
+### Arte dos instrumentos
+- [ ] Substituir os emojis/glifos genéricos por imagens específicas e realistas, coerentes com o nome/tipo de cada instrumento.
+- [ ] Centralizar o mapeamento visual para reutilizar a mesma arte na biblioteca, galeria OLED, mini displays dos canais e Segundo Teclado.
+- [ ] Incluir fallback para timbres desconhecidos e manter carregamento leve/offline.
+
+**Estado:** acabamento OLED da janela TM CONFIG enviado ao branch; imagens realistas ainda pendentes de criação/integração dos arquivos de imagem. O repositório atualmente usa emojis/glifos e não possui uma biblioteca de fotografias de instrumentos.
