@@ -2751,5 +2751,5 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [x] Adicionar animação de entrada e pulsação suave de brilho no painel/indicadores.
 - [x] Refinar área de volume e controles PAN, POWER, SOLO, MASTER e PANIC com estados visuais de alto contraste.
 - [ ] Validar compilação no GitHub Actions e testar fluidez, legibilidade e resposta no aparelho.
-- Implementação enviada no commit `7a186a0948174dbe8edb5bd11101a03af6fe8a27`.
-- Estado: aguardando build e teste físico.
+- Implementação refinada e corrigida no commit `5683feee08acdfc99a433975d173cbfb00be8ff6` (restaurado o escopo completo do palco e aplicado o painel premium no diálogo correto).
+- Estado: aguardando build e teste físico. A tentativa anterior #1216 falhou por erro de escopo na edição inicial; correção aplicada no commit acima.
