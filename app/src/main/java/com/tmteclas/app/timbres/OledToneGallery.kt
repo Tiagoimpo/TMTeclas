@@ -355,7 +355,7 @@ fun OledToneGallery(
                 }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     val columnCount = ((maxWidth + 6.dp) / (108.dp + 6.dp)).toInt().coerceIn(2, 4)
-                    val cardWidth = (maxWidth - 6.dp * (columnCount - 1)) / columnCount
+                    val cardWidth = (maxWidth - 4.dp - 6.dp * (columnCount - 1)) / columnCount
                     LazyVerticalGrid(
                         state = galleryGridState,
                         columns = GridCells.Fixed(columnCount),
