@@ -2183,6 +2183,12 @@ private fun HomeMenuDialog(
     onKeyboardWhiteKeys: (Int) -> Unit, onKeyboardHeight: (Int) -> Unit,
     onKeyboardOctaveShift: (Int) -> Unit, onCheckForUpdates: () -> Unit,
     onPause: () -> Unit, screenOrientation: String, onScreenOrientation: (String) -> Unit,
+    visibleChannels: List<Int>, autoChannelZoom: Boolean, zoomStyle: String,
+    layerModeEnabled: Boolean, focusMode: String,
+    onAddChannel: () -> Unit, onRemoveChannel: () -> Unit,
+    onToggleAutoZoom: () -> Unit, onToggleZoomStyle: () -> Unit,
+    onToggleLayerMode: () -> Unit, onCycleFocusMode: () -> Unit,
+    onExportScene: () -> Unit, onImportScene: () -> Unit,
     onMenu: (String) -> Unit, onDismiss: () -> Unit
 ) {
     var showThemeOptions by remember { mutableStateOf(false) }
@@ -2207,13 +2213,14 @@ private fun HomeMenuDialog(
                 .heightIn(max = if (isLandscape) (configuration.screenHeightDp - 20).coerceAtLeast(260).dp else 680.dp)
                 .safeDrawingPadding()
                 .padding(horizontal = 7.dp, vertical = 7.dp)
-                .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(18.dp)),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = palette.background),
-            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF), Color(0xFF176B8C), Color(0xFF8B5CF6))), RoundedCornerShape(22.dp)),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF03070C)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 24.dp)
         ) {
             Column(
                 Modifier.fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF081522), Color(0xFF03070C), Color(0xFF0A1420))))
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 9.dp)
@@ -2223,12 +2230,12 @@ private fun HomeMenuDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        "HOME • CENTRAL DE CONTROLE",
-                        color = palette.textPrimary,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (isLandscape) 11.sp else 13.sp
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("CENTRAL DE CONTROLE", color = Color(0xFF67E8F9),
+                            fontWeight = FontWeight.Black, fontSize = if (isLandscape) 11.sp else 13.sp)
+                        Text("HOME • SOUND SYSTEM / STAGE", color = Color(0xFF71899A),
+                            fontWeight = FontWeight.Bold, fontSize = 6.sp)
+                    }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "Fechar Home", tint = palette.textPrimary)
                     }
@@ -2334,10 +2341,51 @@ private fun HomeMenuDialog(
                     }
                 }
 
-                HorizontalDivider(color = palette.border)
-                Text("NAVEGAÇÃO", color = palette.textSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                HorizontalDivider(color = Color(0xFF26394A))
+                Text("CONTROLE DO PALCO", color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MacMenuButton("− CANAL", Color(0xFFFF9A9A), Modifier.weight(1f).height(36.dp)
+                        .background(Color(0xFF24151B), RoundedCornerShape(8.dp))) { onRemoveChannel() }
+                    Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF102A35)).border(1.dp, Color(0xFF22D3EE), RoundedCornerShape(8.dp))
+                        .clickable { onAddChannel() }, contentAlignment = Alignment.Center) {
+                        Text("+ CANAL", color = Color(0xFF67E8F9), fontSize = 8.sp, fontWeight = FontWeight.Black)
+                    }
+                    Box(Modifier.weight(1.2f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                        .background(if (autoChannelZoom) Color(0xFF123528) else Color(0xFF1A2634))
+                        .border(1.dp, if (autoChannelZoom) Color(0xFF22C55E) else Color(0xFF34495A), RoundedCornerShape(8.dp))
+                        .clickable { onToggleAutoZoom() }, contentAlignment = Alignment.Center) {
+                        Text(if (autoChannelZoom) "ZOOM ON" else "ZOOM OFF",
+                            color = if (autoChannelZoom) Color(0xFF86EFAC) else Color(0xFF9FB2C1),
+                            fontSize = 8.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        (if (zoomStyle == "CENTER") "ZOOM CENTRAL" else "FOCO NO CANAL") to onToggleZoomStyle,
+                        (if (layerModeEnabled) "CAMADAS ON" else "CAMADAS OFF") to onToggleLayerMode,
+                        ("FOCO • $focusMode") to onCycleFocusMode
+                    ).forEach { (label, action) ->
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF101A27)).border(1.dp, Color(0xFF2B4658), RoundedCornerShape(8.dp))
+                            .clickable(onClick = action).padding(vertical = 9.dp, horizontal = 3.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text(label, color = Color(0xFFB8D4E0), fontSize = 7.sp, fontWeight = FontWeight.Black,
+                                maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MacMenuButton("EXPORTAR CENA", Color(0xFF67E8F9), Modifier.weight(1f).height(34.dp)
+                        .background(Color(0xFF10212D), RoundedCornerShape(8.dp))) { onExportScene() }
+                    MacMenuButton("IMPORTAR CENA", Color(0xFFC4B5FD), Modifier.weight(1f).height(34.dp)
+                        .background(Color(0xFF1C1730), RoundedCornerShape(8.dp))) { onImportScene() }
+                }
+                Text("CANAIS VISÍVEIS: ${visibleChannels.size}/8", color = Color(0xFF8298A8),
+                    fontSize = 7.sp, fontWeight = FontWeight.Bold)
 
-                HorizontalDivider(color = palette.border)
+                HorizontalDivider(color = Color(0xFF26394A))
+                Text("NAVEGAÇÃO E SISTEMA", color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black)
                 val orientationCycle = listOf("PORTRAIT", "LANDSCAPE_RIGHT", "LANDSCAPE_LEFT")
                 val orientationLabel = when (screenOrientation) {
                     "PORTRAIT" -> "VERTICAL"
@@ -3474,6 +3522,16 @@ fun TMTeclasStageScreen(
                                                 onDismissRequest = { showCompactStageMenu = false }
                                             ) {
                                                 DropdownMenuItem(
+                                                    text = {
+                                                        Column {
+                                                            Text("CONFIGURAÇÕES", fontWeight = FontWeight.Black)
+                                                            Text("Central única • palco, canais, zoom e sistema", fontSize = 10.sp)
+                                                        }
+                                                    },
+                                                    onClick = { showCompactStageMenu = false; showMenuBar = true }
+                                                )
+                                            } {
+                                                DropdownMenuItem(
                                                     text = { Text("CANAIS ${stageVisibleChannels.size}/8") },
                                                     onClick = { showCompactStageMenu = false }
                                                 )
@@ -3930,6 +3988,33 @@ fun TMTeclasStageScreen(
             onKeyboardHeight = { keyboardHeightDp = it }, onKeyboardOctaveShift = { keyboardOctaveShift = it },
             onCheckForUpdates = onCheckForUpdates, onPause = onPanic,
             screenOrientation = screenOrientation, onScreenOrientation = ::setScreenOrientation,
+            visibleChannels = stageVisibleChannels.toList(),
+            autoChannelZoom = stageAutoChannelZoom, zoomStyle = stageZoomStyle,
+            layerModeEnabled = layerModeEnabled, focusMode = stageFocusMode,
+            onAddChannel = {
+                val next = (0..7).firstOrNull { it !in stageVisibleChannels }
+                if (next != null) { stageVisibleChannels.add(next); stageVisibleChannels.sort(); persistStageChannels() }
+            },
+            onRemoveChannel = {
+                if (stageVisibleChannels.size > 1) {
+                    pendingStageRemove = layers.firstOrNull { it.index == stageVisibleChannels.last() }
+                }
+            },
+            onToggleAutoZoom = {
+                stageAutoChannelZoom = !stageAutoChannelZoom
+                uiSessionPrefs.edit().putBoolean("stage_auto_channel_zoom", stageAutoChannelZoom).apply()
+                if (!stageAutoChannelZoom) { stageFocusedVolumeSlot = -1; stageZoomSlot = -1 }
+            },
+            onToggleZoomStyle = {
+                stageZoomStyle = if (stageZoomStyle == "CENTER") "FOCUS" else "CENTER"
+                uiSessionPrefs.edit().putString("stage_zoom_style", stageZoomStyle).apply()
+                stageFocusedVolumeSlot = -1; stageZoomSlot = -1
+            },
+            onToggleLayerMode = onToggleLayerMode,
+            onCycleFocusMode = {
+                stageFocusMode = when (stageFocusMode) { "NORMAL" -> "PIANO"; "PIANO" -> "CANAIS"; else -> "NORMAL" }
+            },
+            onExportScene = onExportScene, onImportScene = onImportScene,
             onDismiss = { showMenuBar = false },
             onMenu = { item ->
                 showMenuBar = false
