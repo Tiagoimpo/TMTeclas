@@ -230,9 +230,13 @@ fun OledToneGallery(
     val galleryGridState = rememberLazyGridState(initialFirstVisibleItemIndex = preferredEntryIndex.coerceAtLeast(0))
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(Color(0xFF03070C))
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
         Card(
             modifier = Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(4.dp)
                 .clip(RoundedCornerShape(22.dp))
                 .shadow(28.dp, RoundedCornerShape(18.dp))
@@ -331,14 +335,17 @@ fun OledToneGallery(
                         }
                     }
                 }
-                LazyVerticalGrid(
-                    state = galleryGridState,
-                    columns = GridCells.Adaptive(minSize = if (isLandscape) 116.dp else 104.dp),
-                    modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
-                    contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                    val wideGrid = maxWidth >= 600.dp
+                    val columnCount = if (wideGrid) 4 else 3
+                    LazyVerticalGrid(
+                        state = galleryGridState,
+                        columns = GridCells.Fixed(columnCount),
+                        modifier = Modifier.fillMaxSize().clipToBounds(),
+                        contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                     items(entries, key = { it.key }, span = { entry -> if (entry.sectionTitle != null) GridItemSpan(maxLineSpan) else GridItemSpan(1) }) { entry ->
                         val item = entry.item
                         val key = galleryPresetKey(item)
@@ -352,7 +359,7 @@ fun OledToneGallery(
                                 Text(entry.sectionTitle, color = Color(0xFF67E8F9), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                             }
                         } else Column(
-                            Modifier.fillMaxWidth().height(if (isLandscape) 104.dp else 112.dp)
+                            Modifier.fillMaxWidth().height(if (wideGrid) 104.dp else 112.dp)
                                 .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Brush.linearGradient(
@@ -439,8 +446,10 @@ fun OledToneGallery(
                 
                         }
                     }
+                    }
                 }
             }
+        }
         }
     }
     if (renameKey != null) {
