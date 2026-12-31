@@ -2830,3 +2830,20 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 **Commit da interface:** `be2f7a1fc5c7ca674174facff1652155ae3a06d7`.
 
 **Estado:** alterações de interface enviadas à branch; aguardar GitHub Actions verde e validação visual no aparelho. Não marcar como finalizada antes desses testes.
+
+
+## Pedido 113 — Correção definitiva do enquadramento da Galeria OLED (30/12/2026)
+
+### Ajuste da janela
+- [x] Envolver a galeria em uma área que aplica os insets de tela segura do Android e margem interna, impedindo que a moldura ultrapasse a área útil.
+- [x] Aumentar a área de toque do botão FECHAR e sua legibilidade.
+- [ ] Validar em aparelho real, retrato e paisagem; confirmar que o botão FECHAR e as bordas da galeria aparecem integralmente.
+- [ ] Confirmar que a grade continua ocupando apenas o espaço restante, sem encobrir os controles superiores.
+
+### Escopo protegido
+- Alteração restrita ao layout da janela e ao botão FECHAR em `OledToneGallery.kt`.
+- Não modificar motor de áudio, SF2, MIDI, canais, sustain, Segundo Teclado ou Arranjador.
+
+**Commit da correção:** `30e92be87359a1763093ffc5f6b953ae8458d8a2`.
+
+**Estado:** aguardando GitHub Actions verde e validação visual no aparelho; não considerar concluído antes dos testes.
