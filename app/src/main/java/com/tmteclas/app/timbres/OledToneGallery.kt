@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -211,7 +212,7 @@ fun OledToneGallery(
     }
     val galleryGridState = rememberLazyGridState(initialFirstVisibleItemIndex = preferredEntryIndex.coerceAtLeast(0))
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         Card(
             modifier = Modifier.fillMaxSize()
                 .shadow(28.dp, RoundedCornerShape(22.dp))
@@ -268,35 +269,35 @@ fun OledToneGallery(
                             .background(Brush.linearGradient(listOf(Color(0xFF176B82), Color(0xFF0B3546))))
                             .border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(8.dp))
                             .clickable(onClick = onImportSingleFile)
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) { Text("+ IMPORTAR SF2", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
                     Box(
                         Modifier.clip(RoundedCornerShape(8.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF60409A), Color(0xFF291B48))))
                             .border(1.dp, Color(0xFF9B78D1), RoundedCornerShape(8.dp))
                             .clickable(onClick = onImportFolder)
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) { Text("+ PASTA", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
-                    Row(
-                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                            .background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A))))
-                            .border(1.dp, Color(0xFF315266), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("⌕", color = Color(0xFF67E8F9), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(4.dp))
-                        BasicTextField(
-                            value = query, onValueChange = { query = it }, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 9.sp),
-                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
-                            decorationBox = { inner -> Box { if (query.isBlank()) Text("Buscar timbre", color = Color(0xFF64798A), fontSize = 8.sp); inner() } },
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 14.sp)
-                    }
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF152536), Color(0xFF08111A))))
+                        .border(1.dp, Color(0xFF315266), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("⌕", color = Color(0xFF67E8F9), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(6.dp))
+                    BasicTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF67E8F9)),
+                        decorationBox = { inner -> Box { if (query.isBlank()) Text("Buscar timbre, banco, programa ou categoria", color = Color(0xFF64798A), fontSize = 9.sp); inner() } },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (query.isNotBlank()) Text("×", Modifier.clickable { query = "" }, color = Color(0xFF9FB2C1), fontSize = 16.sp)
+                }
+                Row(Modifier.fillMaxWidth().clipToBounds().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     (listOf("Todos") + galleryCategories).forEach { label ->
                         val active = category == label
                         Box(Modifier.clip(CircleShape).background(if (active) Brush.linearGradient(listOf(Color(0xFF1C8BA2), Color(0xFF0B3C4B))) else Brush.linearGradient(listOf(Color(0xFF1A2938), Color(0xFF0B141E))))
@@ -314,7 +315,7 @@ fun OledToneGallery(
                 )
                 LazyVerticalGrid(
                     state = galleryGridState,
-                    columns = GridCells.Adaptive(minSize = if (isLandscape) 96.dp else 108.dp),
+                    columns = GridCells.Adaptive(minSize = if (isLandscape) 116.dp else 112.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -329,7 +330,7 @@ fun OledToneGallery(
                             currentTone.presetBank == item.bank && currentTone.presetProgram == item.program
                         val supported = item.format.startsWith("SF2", true) && item.bank >= 0 && item.program >= 0
                         Column(
-                            Modifier.fillMaxWidth().height(if (isLandscape) 94.dp else 108.dp)
+                            Modifier.fillMaxWidth().height(if (isLandscape) 112.dp else 124.dp)
                                 .shadow(if (active) 13.dp else 6.dp, RoundedCornerShape(11.dp))
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Brush.linearGradient(
@@ -399,8 +400,8 @@ fun OledToneGallery(
                             }
                             Text(
                                 if (entry.folder) item.sourceName.ifBlank { item.displayName } else displayNames[key] ?: item.displayName,
-                                color = Color(0xFFF1F8FC), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 9.sp, textAlign = TextAlign.Center
+                                color = Color(0xFFF1F8FC), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 10.sp, textAlign = TextAlign.Center
                             )
                             Text(
                                 when {
