@@ -2221,6 +2221,7 @@ private fun HomeMenuDialog(
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color(0xFF081522), Color(0xFF03070C), Color(0xFF0A1420))))
+                    .animateContentSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 9.dp)
@@ -3508,28 +3509,14 @@ fun TMTeclasStageScreen(
                                     if (layer.index == (stageVisibleChannels.firstOrNull() ?: -1)) {
                                         Box {
                                             Box(
-                                                modifier = Modifier.size(width = 20.dp, height = 14.dp)
-                                                    .clip(RoundedCornerShape(4.dp))
-                                                    .background(palette.surfaceElevated)
-                                                    .border(1.dp, palette.border, RoundedCornerShape(4.dp))
-                                                    .clickable { showCompactStageMenu = true },
+                                                modifier = Modifier.size(width = 22.dp, height = 16.dp)
+                                                    .clip(RoundedCornerShape(5.dp))
+                                                    .background(Brush.linearGradient(listOf(Color(0xFF176477), Color(0xFF0A1722))))
+                                                    .border(1.dp, Color(0xFF42DFF7), RoundedCornerShape(5.dp))
+                                                    .clickable { showMenuBar = true },
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text("⋯", color = palette.accentPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black, lineHeight = 12.sp)
-                                            }
-                                            DropdownMenu(
-                                                expanded = showCompactStageMenu,
-                                                onDismissRequest = { showCompactStageMenu = false }
-                                            ) {
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Column {
-                                                            Text("CONFIGURAÇÕES", fontWeight = FontWeight.Black)
-                                                            Text("Central única • palco, canais, zoom e sistema", fontSize = 10.sp)
-                                                        }
-                                                    },
-                                                    onClick = { showCompactStageMenu = false; showMenuBar = true }
-                                                )
+                                                Text("⚙", color = Color(0xFF8DEEFF), fontSize = 10.sp, fontWeight = FontWeight.Black)
                                             }
                                         }
                                     }
