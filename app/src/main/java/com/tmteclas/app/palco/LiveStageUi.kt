@@ -1437,45 +1437,61 @@ private fun TmTimbresConfigSheet(
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = palette.surface),
-        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF03070C)),
+        shape = RoundedCornerShape(22.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 24.dp),
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxSize()
             .safeDrawingPadding()
-            .border(1.5.dp, palette.accentPrimary, RoundedCornerShape(12.dp))
+            .border(
+                1.5.dp,
+                Brush.linearGradient(listOf(Color(0xFF43E8FF), Color(0xFF176B8C), Color(0xFF8B5CF6), Color(0xFF43E8FF))),
+                RoundedCornerShape(22.dp)
+            )
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFF08121C), Color(0xFF03070C), Color(0xFF0B1420))))
+                .animateContentSize()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("TM CONFIG", color = palette.accentPrimary, fontWeight = FontWeight.ExtraBold,
-                    fontSize = 10.sp, maxLines = 1, modifier = Modifier.widthIn(min = 54.dp), overflow = TextOverflow.Ellipsis)
+                Column(Modifier.widthIn(min = 70.dp)) {
+                    Text("TM CONFIG", color = Color(0xFF67E8F9), fontWeight = FontWeight.Black,
+                        fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("SOUND CONTROL • OLED", color = Color(0xFF71899A), fontWeight = FontWeight.Bold,
+                        fontSize = 5.sp, maxLines = 1, softWrap = false)
+                }
                 Row(
                     modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
                     ConfigSection.entries.forEach { sec ->
                         val active = activeSection == sec
-                        Box(Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(if (active) palette.accentPrimary else palette.surfaceElevated)
-                            .border(1.dp, if (active) palette.accentPrimary else palette.border, RoundedCornerShape(6.dp))
-                            .clickable { onSelectSection(sec) }.padding(horizontal = 6.dp, vertical = 6.dp)) {
-                            Text(sec.label, color = if (active) palette.background else palette.textPrimary,
-                                fontWeight = FontWeight.ExtraBold, fontSize = 8.sp, maxLines = 1, softWrap = false)
+                        Box(Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(Brush.linearGradient(
+                                if (active) listOf(Color(0xFF176477), Color(0xFF082B38))
+                                else listOf(Color(0xFF1A2634), Color(0xFF0A111A))
+                            ))
+                            .border(1.dp, if (active) Color(0xFF42E8FF) else Color(0xFF26394A), RoundedCornerShape(8.dp))
+                            .clickable { onSelectSection(sec) }.padding(horizontal = 7.dp, vertical = 7.dp)) {
+                            Text(sec.label, color = if (active) Color.White else Color(0xFF9FB2C1),
+                                fontWeight = FontWeight.Black, fontSize = 8.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }
                 Row(
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                        .background(palette.surfaceElevated)
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF263647), Color(0xFF101923))))
+                        .border(1.dp, Color(0xFF36556A), RoundedCornerShape(8.dp))
                         .clickable(onClick = onClose)
-                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                        .padding(horizontal = 7.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
