@@ -2767,3 +2767,18 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Incluir fallback para timbres desconhecidos e manter carregamento leve/offline.
 
 **Estado:** acabamento OLED da janela TM CONFIG enviado ao branch; imagens realistas ainda pendentes de criação/integração dos arquivos de imagem. O repositório atualmente usa emojis/glifos e não possui uma biblioteca de fotografias de instrumentos.
+
+## Pedido 110 — Galeria OLED premium e centralização de configurações no primeiro canal
+
+### Galeria de timbres
+- [x] Aplicar moldura OLED com borda luminosa em gradiente, superfície preta profunda e sombra 3D.
+- [x] Refinar cabeçalho, busca, botões de importação, filtros e cartões de timbre com gradientes e estados visuais ativos.
+- [x] Preservar pesquisa, filtros, favoritos, recentes, renomeação, categorias, importação, seleção simples/duplo toque e remoção lógica da biblioteca.
+
+### Primeiro canal / central Home
+- [x] Trocar o menu com várias entradas no primeiro canal por um único botão de configurações que abre a central unificada.
+- [x] Reunir na central as opções que antes ficavam no menu Home e no menu compacto: gerenciamento de canais, zoom automático e estilo de zoom, camadas, foco do palco, importar/exportar cenas, tema, formato/tamanho/oitava do teclado, orientação da tela, módulos, TM CONFIG, atualização, pausa e status MIDI.
+- [x] Aplicar o acabamento OLED 3D à central Home.
+- [x] Preservar as ações originais e a confirmação antes de remover canal.
+
+**Estado:** alterações de código enviadas à branch melhorias/audio-midi-completo; aguardando GitHub Actions verde e teste no aparelho. A substituição dos glifos por imagens realistas dos instrumentos continua sendo uma tarefa separada, pois depende da definição do estilo visual das imagens.
