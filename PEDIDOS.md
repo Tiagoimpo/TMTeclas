@@ -2742,3 +2742,14 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Validar compilação no GitHub Actions e testar interação no aparelho.
 - Implementação enviada no commit `d0fc7636df7c93651d1c58c31c66a58f1223cca9`.
 - Estado: aguardando validação do build e teste físico.
+
+
+## Pedido 108 — Acabamento premium do zoom central OLED
+- [x] Reduzir a largura do painel e limitar a largura máxima para manter proporção compacta e elegante.
+- [x] Aplicar acabamento visual de workstation: preto OLED, gradientes profundos, bordas luminosas, superfícies elevadas e cantos refinados.
+- [x] Reorganizar a tela OLED do timbre em destaque horizontal, com arte, nome, banco/programa e medidor visual.
+- [x] Adicionar animação de entrada e pulsação suave de brilho no painel/indicadores.
+- [x] Refinar área de volume e controles PAN, POWER, SOLO, MASTER e PANIC com estados visuais de alto contraste.
+- [ ] Validar compilação no GitHub Actions e testar fluidez, legibilidade e resposta no aparelho.
+- Implementação enviada no commit `7a186a0948174dbe8edb5bd11101a03af6fe8a27`.
+- Estado: aguardando build e teste físico.
