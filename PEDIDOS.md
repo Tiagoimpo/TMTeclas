@@ -2917,3 +2917,13 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 
 **Arquivo:** `app/src/main/java/com/tmteclas/app/TabRegistry.kt`.
 **Estado:** alteração enviada à branch; aguardando validação do build.
+
+## Pedido 118 — Melhorar leitura dos instrumentos na Tela Principal (02/01/2027)
+
+- [x] Aumentar o símbolo visual do instrumento no mini display OLED de cada canal (17sp para 25sp).
+- [x] Aumentar o nome do timbre para leitura mais fácil (6sp para 9sp), mantendo até duas linhas e reticências.
+- [x] Preservar seleção do timbre, canais, controles, navegação e funcionamento do áudio.
+- [ ] Confirmar GitHub Actions verde e validar legibilidade no aparelho.
+
+**Arquivo:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
+**Estado:** alteração enviada à branch; aguardando validação do build e teste visual no aparelho.
