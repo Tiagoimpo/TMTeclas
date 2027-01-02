@@ -2927,3 +2927,23 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 
 **Arquivo:** `app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt`.
 **Estado:** alteração enviada à branch; aguardando validação do build e teste visual no aparelho.
+
+
+## Pedido 119 — Refinar leitura e busca na Galeria OLED de Timbres (02/01/2027)
+
+### Interface da biblioteca
+- [x] Aumentar a altura dos cartões para acomodar nomes de presets longos.
+- [x] Permitir nomes de instrumentos em até duas linhas, com leitura centralizada.
+- [x] Ampliar os símbolos de instrumentos e ícones de pastas.
+- [x] Permitir localizar também o nome personalizado/renomeado na busca.
+- [ ] Implementar fluxo de pré-escuta sem atribuição definitiva, sem interromper ou alterar o timbre ativo do canal.
+- [ ] Melhorar indicação visual de carregamento e resultado de falha ao atribuir SF2.
+
+### Proteção de escopo
+- Preservar layout geral, enquadramento, filtros, favoritos, pastas, importação, gestos e fechamento da galeria.
+- Não alterar motor Oboe/TinySoundFont, MIDI, sustain, canais, MASTER, PANIC, Segundo Teclado ou Arranjador nesta etapa visual.
+- Validar SF2 grandes e importação em aparelho real; não declarar estabilidade sem teste.
+
+**Arquivo alterado:** app/src/main/java/com/tmteclas/app/timbres/OledToneGallery.kt.
+**Commit da interface:** fdbb20bea13fda51a9f629dea55bdae5873180fc.
+**Estado:** melhoria visual e de busca enviada à branch; aguardando GitHub Actions verde e teste visual no aparelho. Os itens de pré-escuta e feedback de carregamento continuam pendentes.
