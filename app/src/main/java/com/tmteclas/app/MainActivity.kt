@@ -318,6 +318,38 @@ class MainActivity : ComponentActivity() {
                 val sessionPrefs = remember(context) {
                     context.getSharedPreferences("tmteclas_audio_session", android.content.Context.MODE_PRIVATE)
                 }
+                // A cena Montage ativa é a fonte de verdade para os timbres no início.
+                // Copia seu snapshot para a sessão antes de criar os estados dos canais,
+                // permitindo que o carregamento nativo abaixo abra diretamente os SF2 da cena.
+                remember(sessionPrefs) {
+                    runCatching {
+                        val scenePrefs = context.getSharedPreferences("tmteclas_montage_scenes", android.content.Context.MODE_PRIVATE)
+                        val activeScene = scenePrefs.getInt("active_scene", 0).coerceIn(0, 7)
+                        val rawScene = scenePrefs.getString("scene_$activeScene", null)
+                        if (!rawScene.isNullOrBlank()) {
+                            val sceneData = org.json.JSONArray(rawScene)
+                            val editor = sessionPrefs.edit()
+                            for (entryIndex in 0 until sceneData.length()) {
+                                val item = sceneData.optJSONObject(entryIndex) ?: continue
+                                val slot = item.optInt("i", -1)
+                                if (slot !in 0..7) continue
+                                editor.putString("slot_${slot}_name", item.optString("n", ""))
+                                    .putString("slot_${slot}_path", item.optString("p", ""))
+                                    .putInt("slot_${slot}_preset_bank", item.optInt("b", -1))
+                                    .putInt("slot_${slot}_preset_program", item.optInt("g", -1))
+                                    .putBoolean("slot_${slot}_enabled", item.optBoolean("e", true))
+                                    .putFloat("slot_${slot}_volume", item.optDouble("v", if (slot == 0) 1.0 else 0.85).toFloat().coerceIn(0f, 1f))
+                                    .putFloat("slot_${slot}_pan", item.optDouble("a", 0.0).toFloat().coerceIn(-1f, 1f))
+                                    .putInt("slot_${slot}_transpose", item.optInt("t", 0).coerceIn(-24, 24))
+                            }
+                            check(editor.commit()) { "Não foi possível restaurar os timbres da cena Montage ativa." }
+                            android.util.Log.i("TMTECLAS_SCENE", "Cena Montage ${activeScene + 1} preparada para restauração dos timbres.")
+                        }
+                    }.onFailure {
+                        android.util.Log.e("TMTECLAS_SCENE", "Falha ao preparar a cena Montage no início do app.", it)
+                    }
+                    Unit
+                }
                 val layers = remember(sessionPrefs) {
                     mutableStateListOf<LayerUiState>().apply {
                         for (i in 0 until 8) {
