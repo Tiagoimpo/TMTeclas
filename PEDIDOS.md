@@ -2881,3 +2881,29 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - Não alterar importação/carregamento SF2, motor Oboe/TinySoundFont, MIDI, canais, sustain, Segundo Teclado ou Arranjador.
 
 **Estado:** nova reorganização enviada para build; aguardando GitHub Actions verde e validação visual no aparelho. Não considerar concluído antes dessas verificações.
+
+
+## Pedido 116 — Centralizar modos de FOCO e ocultar teclado no botão único (02/01/2027)
+
+### Interface do PALCO
+- Substituir os botões separados NORMAL, PIANO e CANAIS por um único botão **FOCO**.
+- Abrir no botão FOCO um menu com NORMAL, PIANO e CANAIS.
+- Incluir no mesmo menu **OCULTAR TECLADO / MOSTRAR TECLADO** e **ZERAR GRADE DE CANAIS**, preservando a confirmação já existente antes de zerar.
+- Mostrar no rótulo do botão quando o teclado estiver oculto.
+- Ao ocultar o teclado, retirar sua composição da tela e transferir a altura liberada para a grade CH1–CH8; ao mostrar novamente, restaurar o teclado e o layout do modo de foco selecionado.
+- Persistir a visibilidade do teclado entre reinicializações do app.
+
+### Proteção de escopo
+- Não alterar áudio, MIDI, sustain, roteamento, timbres, MASTER, PANIC, Segundo Teclado ou Arranjador.
+- Preservar as funções dos modos NORMAL, PIANO e CANAIS.
+- Não excluir canais, timbres ou configurações ao ocultar o teclado.
+
+### Validação
+- [ ] Build Android/GitHub Actions verde.
+- [ ] Testar NORMAL, PIANO e CANAIS pelo menu único.
+- [ ] Ocultar e mostrar teclado; confirmar que CH1–CH8 aproveitam a altura liberada.
+- [ ] Fechar e reabrir o app; confirmar que a opção de visibilidade é restaurada.
+- [ ] Confirmar que ZERAR GRADE continua exigindo confirmação.
+- [ ] Conferir retrato/paisagem e confirmar que áudio, MIDI, MASTER, PANIC e Arranjador permanecem intactos.
+
+**Estado:** implementação enviada; aguardando build verde e validação visual/funcional no aparelho.

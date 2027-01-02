@@ -3125,8 +3125,15 @@ fun TMTeclasStageScreen(
     var stageFocusMode by remember(uiSessionPrefs) {
         mutableStateOf(uiSessionPrefs.getString("stage_focus_mode", "NORMAL") ?: "NORMAL")
     }
+    var showFocusOptions by remember { mutableStateOf(false) }
+    var stageKeyboardVisible by remember(uiSessionPrefs) {
+        mutableStateOf(uiSessionPrefs.getBoolean("stage_keyboard_visible", true))
+    }
     LaunchedEffect(stageFocusMode) {
         uiSessionPrefs.edit().putString("stage_focus_mode", stageFocusMode).apply()
+    }
+    LaunchedEffect(stageKeyboardVisible) {
+        uiSessionPrefs.edit().putBoolean("stage_keyboard_visible", stageKeyboardVisible).apply()
     }
     var stageAutoChannelZoom by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getBoolean("stage_auto_channel_zoom", true)) }
     var stageZoomStyle by remember(uiSessionPrefs) { mutableStateOf(uiSessionPrefs.getString("stage_zoom_style", "FOCUS") ?: "FOCUS") }
@@ -3191,10 +3198,14 @@ fun TMTeclasStageScreen(
         label = "stage-keyboard-focus"
     )
     val channelsFocusHeight by animateDpAsState(
-        targetValue = if (stageVisibleChannels.isEmpty()) 0.dp else when (stageFocusMode) {
-            "PIANO" -> 128.dp
-            "CANAIS" -> 340.dp
-            else -> if (isLandscape) 190.dp else 224.dp
+        targetValue = if (stageVisibleChannels.isEmpty()) 0.dp else {
+            val normalHeight = when (stageFocusMode) {
+                "PIANO" -> 128.dp
+                "CANAIS" -> 340.dp
+                else -> if (isLandscape) 190.dp else 224.dp
+            }
+            // Ao ocultar o piano, a grade dos canais absorve a altura liberada.
+            if (stageKeyboardVisible) normalHeight else normalHeight + keyboardFocusHeight
         },
         label = "stage-channels-focus"
     )
@@ -3353,28 +3364,43 @@ fun TMTeclasStageScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text("FOCO", color = Color(0xFF8298A8), fontSize = 7.sp, fontWeight = FontWeight.Black)
-            listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
-                val selected = stageFocusMode == mode
+            Box {
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(7.dp))
-                        .background(if (selected) Color(0xFF164457) else Color(0xFF121D29))
-                        .border(1.dp, if (selected) Color(0xFF35CDE8) else Color(0xFF263A4B), RoundedCornerShape(7.dp))
-                        .clickable { stageFocusMode = mode }
-                        .padding(vertical = 6.dp),
+                    Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF164457), Color(0xFF101D2B))))
+                        .border(1.dp, Color(0xFF35CDE8), RoundedCornerShape(8.dp))
+                        .clickable { showFocusOptions = true }
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(mode, color = if (selected) Color(0xFF67E8F9) else Color(0xFF9AAEBC), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text(
+                        "FOCO • ${if (stageKeyboardVisible) stageFocusMode else "SEM TECLADO"}",
+                        color = Color(0xFF67E8F9), fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1
+                    )
+                }
+                DropdownMenu(
+                    expanded = showFocusOptions,
+                    onDismissRequest = { showFocusOptions = false }
+                ) {
+                    listOf("NORMAL", "PIANO", "CANAIS").forEach { mode ->
+                        DropdownMenuItem(
+                            text = { Text(if (stageFocusMode == mode) "✓ $mode" else mode) },
+                            onClick = { stageFocusMode = mode; showFocusOptions = false }
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(if (stageKeyboardVisible) "OCULTAR TECLADO" else "MOSTRAR TECLADO") },
+                        onClick = { stageKeyboardVisible = !stageKeyboardVisible; showFocusOptions = false }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("ZERAR GRADE DE CANAIS", color = Color(0xFFE87986)) },
+                        enabled = stageVisibleChannels.isNotEmpty(),
+                        onClick = { confirmClearStageChannels = true; showFocusOptions = false }
+                    )
                 }
             }
-            Text(
-                "ZERAR",
-                Modifier.clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF3A2027))
-                    .clickable(enabled = stageVisibleChannels.isNotEmpty()) { confirmClearStageChannels = true }
-                    .padding(horizontal = 7.dp, vertical = 6.dp),
-                color = Color(0xFFFF9AA5), fontSize = 7.sp, fontWeight = FontWeight.Black
-            )
+            Spacer(Modifier.weight(1f))
         }
         // Conteúdo do PALCO: teclado, controles, Segundo Teclado e mixer.
         Column(
@@ -3387,33 +3413,35 @@ fun TMTeclasStageScreen(
             // Foco e modo de camadas ficam no painel MASTER; a faixa superior permanece livre.
             // Controles individuais de SLOT ficam nos próprios módulos.
             // Piano permanece montado nos três modos; somente altura e destaque mudam.
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        if (stageFocusMode == "PIANO") Brush.linearGradient(
-                            listOf(Color(0xFF102B3D), Color(0xFF142033), Color(0xFF080D16))
-                        ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+            if (stageKeyboardVisible) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (stageFocusMode == "PIANO") Brush.linearGradient(
+                                listOf(Color(0xFF102B3D), Color(0xFF142033), Color(0xFF080D16))
+                            ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+                        )
+                        .border(
+                            if (stageFocusMode == "PIANO") 2.dp else 0.dp,
+                            if (stageFocusMode == "PIANO") palette.accentPrimary else Color.Transparent,
+                            RoundedCornerShape(16.dp)
+                        )
+                        .padding(if (stageFocusMode == "PIANO") 3.dp else 0.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    CustomizablePianoKeyboard(
+                        onNoteOn = onTriggerQuickPad,
+                        onNoteOff = onReleaseQuickPad,
+                        activeMidiNotes = activeMidiNotes,
+                        height = keyboardFocusHeight,
+                        startNote = effectiveStartNote,
+                        whiteKeyCount = keyboardWhiteKeys,
+                        keyFormat = keyboardFormat,
+                        accentColor = palette.accentPrimary,
+                        palette = palette
                     )
-                    .border(
-                        if (stageFocusMode == "PIANO") 2.dp else 0.dp,
-                        if (stageFocusMode == "PIANO") palette.accentPrimary else Color.Transparent,
-                        RoundedCornerShape(16.dp)
-                    )
-                    .padding(if (stageFocusMode == "PIANO") 3.dp else 0.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                CustomizablePianoKeyboard(
-                    onNoteOn = onTriggerQuickPad,
-                    onNoteOff = onReleaseQuickPad,
-                    activeMidiNotes = activeMidiNotes,
-                    height = keyboardFocusHeight,
-                    startNote = effectiveStartNote,
-                    whiteKeyCount = keyboardWhiteKeys,
-                    keyFormat = keyboardFormat,
-                    accentColor = palette.accentPrimary,
-                    palette = palette
-                )
+                }
             }
 
             // Faixas intermediárias removidas: controles concentrados no menu TEMAS.
