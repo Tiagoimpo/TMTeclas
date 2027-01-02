@@ -187,7 +187,7 @@ fun OledToneGallery(
         persist()
     }
 
-    val filteredTones = remember(tones, category, query, favorites.toList(), recentIds.toList(), categoryOverrides.toMap(), hiddenEntries.toList()) {
+    val filteredTones = remember(tones, category, query, favorites.toList(), recentIds.toList(), categoryOverrides.toMap(), displayNames.toMap(), hiddenEntries.toList()) {
         val q = query.trim().lowercase()
         val visibleTones = tones.filter { galleryPresetKey(it) !in hiddenEntries }
         val ordered = when (category) {
@@ -197,7 +197,7 @@ fun OledToneGallery(
             else -> visibleTones.filter { categoryOf(it) == category }
         }
         ordered.filter { item ->
-            q.isBlank() || listOf(item.displayName, item.sourceName, item.folderPath, item.format, item.bank.toString(), item.program.toString())
+            q.isBlank() || listOf(item.displayName, displayNames[galleryPresetKey(item)].orEmpty(), item.sourceName, item.folderPath, item.format, item.bank.toString(), item.program.toString())
                 .any { it.lowercase().contains(q) }
         }
     }
@@ -362,7 +362,8 @@ fun OledToneGallery(
                 }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     val columnCount = ((maxWidth + 6.dp) / (108.dp + 6.dp)).toInt().coerceIn(2, 4)
-                    val cardHeight = if (maxHeight < 420.dp) 94.dp else 112.dp
+                    // Cartões um pouco mais altos para nomes longos e leitura rápida no palco.
+                    val cardHeight = if (maxHeight < 420.dp) 104.dp else 122.dp
                     LazyVerticalGrid(
                         state = galleryGridState,
                         columns = GridCells.Fixed(columnCount),
@@ -448,14 +449,14 @@ fun OledToneGallery(
                                     persist(); optionsKey = null
                                 })
                             }
-                            Box(Modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.Center) {
-                                if (entry.folder) Icon(Icons.Default.FolderOpen, contentDescription = "Pasta de timbres", tint = Color(0xFFD8B4FE), modifier = Modifier.size(24.dp))
-                                else Text(if (entry.back) "↩" else galleryGlyph(cat, item.displayName), fontSize = 22.sp)
+                            Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
+                                if (entry.folder) Icon(Icons.Default.FolderOpen, contentDescription = "Pasta de timbres", tint = Color(0xFFD8B4FE), modifier = Modifier.size(26.dp))
+                                else Text(if (entry.back) "↩" else galleryGlyph(cat, item.displayName), fontSize = 25.sp)
                             }
                             Text(
                                 if (entry.folder) item.sourceName.ifBlank { item.displayName } else displayNames[key] ?: item.displayName,
-                                color = Color(0xFFF1F8FC), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 11.sp, textAlign = TextAlign.Center
+                                color = Color(0xFFF1F8FC), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 11.sp, textAlign = TextAlign.Center
                             )
                             Text(
                                 when {
