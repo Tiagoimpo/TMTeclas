@@ -3547,16 +3547,17 @@ fun TMTeclasStageScreen(
                                     Box(Modifier.size(4.dp).clip(CircleShape).background(if (layer.isEnabled) Color(0xFF22C55E) else Color(0xFF64748B)))
                                     Text("×", Modifier.clickable { pendingStageRemove = layer }.padding(start = 3.dp), color = Color(0xFFFF7777), fontSize = 9.sp, fontWeight = FontWeight.Black)
                                 }
-                                Text(toneArtworkGlyph(layer.soundName), fontSize = 17.sp, maxLines = 1)
+                                // Símbolo do instrumento em destaque e nome ampliado para leitura rápida no palco.
+                                Text(toneArtworkGlyph(layer.soundName), fontSize = 25.sp, maxLines = 1)
                                 Text(
                                     shortName.ifBlank { "SEM TIMBRE" },
                                     color = if (layer.isEnabled) Color(0xFFE6FBFF) else Color(0xFF82909D),
-                                    fontSize = 6.sp,
+                                    fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
-                                    lineHeight = 7.sp
+                                    lineHeight = 10.sp
                                 )
                                 Text(bankProgramLabel, color = Color(0xFF7FA8B2), fontSize = 4.sp, maxLines = 1, softWrap = false)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
