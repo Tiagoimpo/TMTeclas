@@ -2907,3 +2907,13 @@ O arquivo de cena guarda as referências aos SF2 e seus presets, mas não duplic
 - [ ] Conferir retrato/paisagem e confirmar que áudio, MIDI, MASTER, PANIC e Arranjador permanecem intactos.
 
 **Estado:** implementação enviada; aguardando build verde e validação visual/funcional no aparelho.
+
+## Pedido 117 — Identificar a tela inicial como Tela Principal (02/01/2027)
+
+- [x] Alterar somente o rótulo do registro central da tela inicial de "TELA INICIAL • PALCO PRINCIPAL" para "TELA PRINCIPAL".
+- [x] Atualizar o tipo de identificação desse registro para "TELA PRINCIPAL".
+- [x] Preservar destino, navegação, layout, botões e todas as funcionalidades existentes.
+- [ ] Confirmar GitHub Actions verde.
+
+**Arquivo:** `app/src/main/java/com/tmteclas/app/TabRegistry.kt`.
+**Estado:** alteração enviada à branch; aguardando validação do build.
