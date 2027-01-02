@@ -54,7 +54,7 @@ object AppTabRegistry {
 
     // Registro central das entradas de navegação e das seções oficiais do TM CONFIG.
     val entries = listOf(
-        AppTabRecord("home_main", "TELA INICIAL • PALCO PRINCIPAL", "TMTeclasStageScreen / controles principais", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
+        AppTabRecord("home_main", "TELA PRINCIPAL", "TMTeclasStageScreen / controles principais", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA PRINCIPAL"),
         AppTabRecord("home_channels", "CANAIS CH1–CH8", "Grade principal de canais e timbres", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
         AppTabRecord("home_keyboard", "TECLADO PRINCIPAL", "Teclado musical principal", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
         AppTabRecord("home_second_keyboard", "SEGUNDO TECLADO", "Acesso e execução do segundo teclado / canal 09", "app/src/main/java/com/tmteclas/app/palco/LiveStageUi.kt", kind = "TELA INICIAL"),
